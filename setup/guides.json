@@ -1,11 +1,11 @@
 {
-  "updated": "2026-10-28",
+  "updated": "2026-11-28",
   "platforms": [
     {
       "id": "android",
       "title": "Google / Android TV",
       "brand": "SONY · TCL · PHILIPS · DRUGI",
-      "summary": "APK · bez laptopa nakon objave paketa",
+      "summary": "APK · instalacija na samom TV-u",
       "references": [
         {
           "label": "Android TV aplikacije",
@@ -18,8 +18,8 @@
       ],
       "routes": {
         "both": {
-          "status": "TV PAKET U PRIPREMI",
-          "description": "Jedan TV APK za Android TV i Google TV, od Androida 8.0. Mobitel služi za ovaj vodič; datoteka se preuzima i instalira na televizoru. Paket još nije objavljen niti provjeren na fizičkom Android TV-u.",
+          "status": "PROBNI APK 0.1.0",
+          "description": "Jedan TV APK za Android TV i Google TV, od Androida 8.0. Mobitel služi za ovaj vodič; datoteka se preuzima i instalira na televizoru. Probni APK provjeren je u Google TV emulatoru (Android 14); na fizičkom televizoru još nije potvrđen.",
           "steps": [
             {
               "title": "Provjeri sustav",
@@ -36,13 +36,19 @@
               ]
             },
             {
-              "title": "Preuzmi TV APK kad bude objavljen",
-              "body": "LUMA APK još se priprema. Preuzimanje će biti dostupno na ovom koraku nakon objave.",
-              "note": "LUMA trenutačno nije objavljena u Google Play trgovini. Oznaka pripreme paketa nije potvrda rada na svim modelima."
+              "title": "Preuzmi TV APK",
+              "body": "U Downloaderu na televizoru upiši adresu ivegoie.github.io/luma-tv/luma.apk i odaberi Go.",
+              "note": "LUMA nije u Google Play trgovini. Ovo je probno izdanje s razvojnim potpisom; rad nije potvrđen na svim modelima.",
+              "actions": [
+                {
+                  "label": "LUMA TV APK",
+                  "href": "https://ivegoie.github.io/luma-tv/luma.apk"
+                }
+              ]
             },
             {
               "title": "Potvrdi instalaciju na TV-u",
-              "body": "Kad APK bude dostupan, preuzmi ga u Downloaderu. Na zahtjev sustava dopusti instalaciju samo Downloaderu i potvrdi instalaciju LUME. Nakon instalacije možeš ponovno isključiti to dopuštenje.",
+              "body": "Kad Downloader preuzme datoteku, odaberi Install. Na zahtjev sustava dopusti instalaciju samo Downloaderu i potvrdi instalaciju LUME. Nakon instalacije možeš ponovno isključiti to dopuštenje.",
               "note": "Ne uklanjaj postojeći Stremio. LUMA ima vlastitu ikonu i podatke."
             },
             {
