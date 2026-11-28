@@ -141,7 +141,9 @@ Spremljena adresa servera i torrent prekidač pri pokretanju se poništavaju, pa
 
 U navigaciji je novi odjeljak Dokumentarci. Učitava kataloge filmova i serija koji nude žanr Documentary i slaže ih kao Filmove i Serije: popularno, Novo, zatim redovi po podžanru (npr. Kriminalistički, Biografski, Povijesni, Sport, Glazbeni) i ostali katalozi. „Preporučeno za tebe" prikazuje se kad postoji povijest gledanja. Podžanrovi se računaju iz učitanih naslova (do 100 po katalogu), pa nisu potpun popis. Ako nijedan dodatak nema takav katalog, stranica to i kaže.
 
-Trailer na naslovnoj slici: naslov i gumbi ostaju vidljivi dolje lijevo (naslov se smanji), a ocjena i opis se povuku. Slika se pretapa u trailer koji već svira ispod nje, umjesto da nestane prije početka; YouTube okvir više ne skače s desne strane na cijelu širinu. Fokus ostaje na gumbu na kojem je bio. Tekst naslovne slike sada je stalno poravnat uz donji rub. Prijelaz je čisti CSS, pa radi i na TV-ima bez GSAP-a (ondje kraći, bez animiranog prelamanja).
+Trailer na naslovnoj slici (kao na Netflixu): učita se nevidljivo u veličini cijelog ekrana i, tek kad stvarno krene, pretopi se preko cijele stranice – tekst, gumbi, navigacija i redovi nestaju ispod njega. Prva tipka daljinskog (strelice, Natrag) ili pomak miša samo vraća stranicu; OK otvara naslov, a medijske tipke i dalje upravljaju trailerom. Fokus ostaje gdje je bio. Prijelaz je čisti CSS, pa radi i na TV-ima bez GSAP-a (ondje kraći).
+
+Novi odjeljak Djeca radi kao Dokumentarci, nad žanrom Family (ili Kids/Children ako ga dodatak tako zove). To je žanr iz dodatka, a ne roditeljska zaštita: ne filtrira po dobnoj oznaci.
 
 Ispravljeno: „Odbrojavanje" se u Postavkama nije moglo dohvatiti daljinskim jer je gumb bio uži od susjednih; sve kontrole u redovima sada imaju istu širinu.
 

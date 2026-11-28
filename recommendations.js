@@ -1,7 +1,7 @@
 /* Recommendations use watched titles and configured catalogs. No separate profile service. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'));else root.LumaRecommendations=factory(root.LumaCore);}(typeof window!=='undefined'?window:this,function(C){
   'use strict';
-  var labels={action:'Akcija',adventure:'Avantura',animation:'Animacija',biography:'Biografski',comedy:'Komedija',crime:'Kriminalistički',documentary:'Dokumentarci',drama:'Drama',family:'Obiteljski',fantasy:'Fantazija',history:'Povijesni',horror:'Horor',music:'Glazbeni',musical:'Mjuzikli',mystery:'Misterij',news:'Vijesti',realitytv:'Reality',romance:'Romantika',scifi:'Znanstvena fantastika',sport:'Sport',thriller:'Trileri',war:'Ratni',western:'Vesterni'};
+  var labels={action:'Akcija',adventure:'Avantura',animation:'Animacija',biography:'Biografski',comedy:'Komedija',crime:'Kriminalistički',documentary:'Dokumentarci',drama:'Drama',family:'Obiteljski',fantasy:'Fantazija',history:'Povijesni',horror:'Horor',music:'Glazbeni',musical:'Mjuzikli',mystery:'Misterij',news:'Vijesti',realitytv:'Reality',romance:'Romantika',scifi:'Znanstvena fantastika',short:'Kratki filmovi',sport:'Sport',thriller:'Trileri',war:'Ratni',western:'Vesterni'};
   function genreKey(value){var k=String(value||'').toLowerCase().replace(/[^a-z0-9čćžšđ]/g,'');return k==='sciencefiction'||k==='scififantasy'?'scifi':k;}
   function genres(meta){return (meta&&meta.genres||[]).map(genreKey).filter(Boolean);}
   function genreLabel(value){return labels[genreKey(value)]||String(value);}

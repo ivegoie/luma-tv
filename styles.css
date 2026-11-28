@@ -148,7 +148,6 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:#20242f}
 .category-heading{padding:1.4rem var(--edge) .6rem;margin:0;font-size:1.6rem}
 .hero-loading{background:linear-gradient(110deg,#0b0c10,#181c26,#0b0c10);background-size:200% 100%;animation:luma-hero-loading 1.8s ease-in-out infinite}
 @keyframes luma-hero-loading{0%,100%{background-position:0 0}50%{background-position:100% 0}}
-.hero>.hero-preview{position:absolute;inset:0;z-index:0}
 .hero>.hero-preview[hidden],.hero-preview-status[hidden]{display:none}
 .hero-preview>.trailer-media{height:100%;padding:0}
 .hero-preview video{object-fit:cover}
@@ -158,20 +157,11 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:#20242f}
 .hero:focus{outline:none}
 .hero:focus .hero-actions>.primary{outline:3px solid #fff;outline-offset:4px}
 
-/* Trailer playing: the artwork fades off the player that is already running underneath; title and actions stay, the rest recedes. */
-.browse-screen .hero{align-items:flex-end;padding-bottom:2.4rem}
-.hero>.hero-art,.hero>.hero-shade{z-index:1;transition:opacity 700ms ease}
-.hero-trailer-full>.hero-art{opacity:0}
-.hero-trailer-full>.hero-shade{opacity:.6}
-.hero-copy h1{transform-origin:left bottom;transition:transform 500ms var(--motion-ease)}
-.hero-copy .meta-line,.hero-description{max-height:8rem;transition:opacity 260ms ease,max-height 500ms var(--motion-ease),margin 500ms var(--motion-ease)}
-.hero-trailer-full .hero-copy h1{transform:scale(.6)}
-.hero-trailer-full .hero-copy .meta-line,.hero-trailer-full .hero-description{opacity:0;max-height:0;margin-top:0;margin-bottom:0;overflow:hidden}
-/* TVs: compositor-only steps, no animated reflow. */
-.tv-lite .hero>.hero-art,.tv-lite .hero>.hero-shade{transition-duration:300ms}
-.tv-lite .hero-copy h1{transition-duration:200ms}
-.tv-lite .hero-copy .meta-line,.tv-lite .hero-description{transition:opacity 150ms ease}
-@media(prefers-reduced-motion:reduce){.hero>.hero-art,.hero>.hero-shade,.hero-copy h1,.hero-copy .meta-line,.hero-description{transition:none!important}}
+/* Trailer (Netflix-style): it loads unseen at full-screen size and fades in over the whole page once it really plays. Any key brings the page back. */
+.hero>.hero-preview{position:fixed;inset:0;z-index:9;background:#000;opacity:0;pointer-events:none;transition:opacity 600ms ease}
+.hero-trailer-full>.hero-preview{opacity:1}
+.tv-lite .hero>.hero-preview{transition-duration:200ms}
+@media(prefers-reduced-motion:reduce){.hero>.hero-preview{transition:none}}
 
 .card-title,.card-sub{transition:opacity 200ms ease,transform 220ms var(--motion-ease)}
 .card-slot.is-trailer-playing .card-title,.card-slot.is-trailer-playing .card-sub{opacity:0;transform:translateY(-.25rem);pointer-events:none}
