@@ -1,6 +1,6 @@
 {
   "name": "luma-tv",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "private": true,
   "description": "Independent TV frontend for the Stremio HTTP addon ecosystem",
   "scripts": {

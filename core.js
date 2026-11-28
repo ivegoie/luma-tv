@@ -85,11 +85,20 @@
       if(!item)return;var k=item.ytId||item.url;if(seen[k])return;seen[k]=true;out.push(item);
     });return out.filter(function(t){return t.kind==='video';}).concat(out.filter(function(t){return t.kind==='youtube';})).slice(0,12);
   }
+  function castNames(meta) {
+    var names=[],seen=Object.create(null);
+    function add(value){var name=typeof value==='string'?value:value&&value.name;if(typeof name!=='string')return;name=name.trim().slice(0,120);var key=name.toLowerCase();if(name&&!seen[key]&&names.length<40){seen[key]=true;names.push(name);}}
+    (Array.isArray(meta&&meta.cast)?meta.cast:[]).slice(0,60).forEach(add);
+    (Array.isArray(meta&&meta.app_extras&&meta.app_extras.cast)?meta.app_extras.cast:[]).slice(0,60).forEach(add);
+    (Array.isArray(meta&&meta.links)?meta.links:[]).slice(0,100).forEach(function(link){if(link&&/^(cast|actors)$/i.test(link.category||''))add(link);});
+    return names;
+  }
   function cleanMeta(m, source) {
     if (!m || typeof m.id !== 'string' || typeof m.type !== 'string' || typeof m.name !== 'string') return null;
     return {
       id:m.id.slice(0,500), type:m.type.slice(0,60), name:m.name.slice(0,300),
       originalTitle:String(m.originalTitle||m.original_name||'').slice(0,300),aliases:(Array.isArray(m.aliases)?m.aliases:[]).filter(function(a){return typeof a==='string';}).slice(0,8).map(function(a){return a.slice(0,300);}),
+      cast:castNames(m),
       description:String(m.description || '').slice(0,7000), poster:safeImage(m.poster), background:safeImage(m.background),
       releaseInfo:String(m.releaseInfo || '').slice(0,80), imdbRating:String(m.imdbRating || '').slice(0,12),
       runtime:String(m.runtime || '').slice(0,80), language:String(m.language || '').slice(0,120), originalLanguage:String(m.originalLanguage || m.original_language || '').slice(0,60), genres:Array.isArray(m.genres) ? m.genres.slice(0,5).map(String) : [],
@@ -163,5 +172,5 @@
     if (!isFinite(s) || s < 0) return '0:00';
     s=Math.floor(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);
   }
-  return {DEFAULT_ADDON:DEFAULT_ADDON,httpURL:httpURL,manifestURL:manifestURL,serverURL:serverURL,resourceURL:resourceURL,supports:supports,extras:extras,catalogArgs:catalogArgs,validateManifest:validateManifest,cleanMeta:cleanMeta,youtubeId:youtubeId,trailerSources:trailerSources,uniqueMetas:uniqueMetas,key:key,safeImage:safeImage,playbackPlan:playbackPlan,planSources:planSources,storageAdapter:storageAdapter,resumePoint:resumePoint,formatTime:formatTime};
+  return {DEFAULT_ADDON:DEFAULT_ADDON,httpURL:httpURL,manifestURL:manifestURL,serverURL:serverURL,resourceURL:resourceURL,supports:supports,extras:extras,catalogArgs:catalogArgs,validateManifest:validateManifest,castNames:castNames,cleanMeta:cleanMeta,youtubeId:youtubeId,trailerSources:trailerSources,uniqueMetas:uniqueMetas,key:key,safeImage:safeImage,playbackPlan:playbackPlan,planSources:planSources,storageAdapter:storageAdapter,resumePoint:resumePoint,formatTime:formatTime};
 }));

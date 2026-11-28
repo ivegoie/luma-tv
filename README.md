@@ -30,7 +30,7 @@ Prijava i sinkronizacija idu izravno prema Stremiju. Repozitorij ne sadrži kori
 
 ## Održavanje
 
-Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.5**.
+Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.6**.
 
 LUMA je neovisni projekt; nije službena aplikacija Stremija, VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka hls.js i pako nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
 
@@ -62,7 +62,7 @@ Izravni video/HLS trailer ima prednost kad ga metapodaci dodatka već sadrže. Z
 
 [Otvori mobilni vodič](https://ivegoie.github.io/luma-tv/setup/). Odaberi iPhone ili Android te sustav televizora; prikazuje se jedan korak odjednom. Vodič pokriva Google/Android TV, VIDAA, webOS, Tizen, Fire OS, Vega, Roku, tvOS i druge sustave. Status dostupnosti razlikuje pripremljen projekt, objavljen paket i potvrđenu instalaciju. Nema tvrdnje o univerzalnoj mobilnoj web instalaciji.
 
-Izvorni TV projekti nalaze se u `platforms/`. APK i IPK još nisu objavljeni niti ispitani na fizičkim Android/LG televizorima. Za VIDAA je zadržan postojeći Sidee pomoćnik. Izrada TV APK/IPK paketa ostaje odgođena. Za novi desktop LUMA Setup postoji zasebna izrada s pravom čitanja repozitorija.
+Izvorni TV projekti nalaze se u `platforms/`. Probni Android TV / Google TV APK objavljen je na `https://ivegoie.github.io/luma-tv/luma.apk` i provjeren u Google TV emulatoru, ne na fizičkom televizoru. IPK još nije objavljen niti ispitan. Za VIDAA je zadržan postojeći Sidee pomoćnik. Izrada IPK paketa ostaje odgođena. Za novi desktop LUMA Setup postoji zasebna izrada s pravom čitanja repozitorija.
 
 ## LUMA Setup za Windows i Mac
 
@@ -123,3 +123,12 @@ Dijagnostika odvaja Prvi katalog od Svježi katalog: prvi može biti spremljeni 
 ## Veći tekst fokusirane kartice · 0.7.5
 
 Naziv fokusiranog filma ili serije povećan je s 0,91 na 1,2 rem, a godina/prateći tekst s 0,75 na 0,95 rem. Promjenom fokusa prethodna kartica vraća običnu veličinu. Postojeće lagane animacije i skrivanje teksta tijekom trailera ostaju. Provjereno u pregledniku pri prelasku fokusa između kartica.
+
+
+## Pretraga po glumcu · 0.7.6
+
+U isto polje može se unijeti naziv filma/serije ili ime glumca. Rezultati uključuju potvrđene podudarnosti u glumačkoj postavi, bez prihvaćanja nepovezanih popularnih naslova. Zadržano je čekanje 5 sekundi nakon zadnjeg unosa; tipka Traži i Enter pretražuju odmah.
+
+Koriste se samo već konfigurirani Stremio dodaci. Ako katalog ne sadrži glumce u kratkim metapodacima, dohvaćaju se detalji kandidata: najviše 24 dodatna zahtjeva po upitu (12 na slabijoj vezi), po 2 istodobno (1 na slabijoj vezi). Promjena upita ili računa odbacuje zakašnjele rezultate. Nema novog računa, ključa ili stalnog servera. Dostupni filmovi ovise o rezultatima dodatka; ovo nije potpuna filmografija svih glumaca.
+
+Provjereni su živi Cinemeta odgovori za Jim Carrey (The Mask), Adam Sandler (Happy Gilmore, Grown Ups i drugi) i regresija Hardcore Henry. Svih 178 automatskih testova prolazi. Prikaz i pretraga na fizičkom TV-u nisu ponovno ispitani.

@@ -37,3 +37,39 @@ test('five-second debounce survives a view rebind, cancels old input, and suppor
   const advance=ms=>{now+=ms;for(const [i,j] of [...jobs])if(j.at<=now){jobs.delete(i);j.fn();}};
   d.input('Hardcore');advance(4000);assert.equal(d.pending(),true);d.input('Hardcore Henry');advance(4999);assert.deepEqual(calls,[]);advance(1);assert.deepEqual(calls,['Hardcore Henry']);d.input('Other');d.cancel();advance(6000);assert.equal(calls.length,1);d.flush('The 100');assert.equal(calls.at(-1),'The 100');
 });
+test('actor names find films without requiring the actor name in the title',()=>{
+  const mask=meta('tt0110475','The Mask','movie',{cast:['Jim Carrey','Cameron Diaz']}),happy=meta('tt0116483','Happy Gilmore','movie',{cast:['Adam Sandler']}),unrelated=meta('other','Other','movie',{description:'A documentary about Jim Carrey',cast:['Someone Else']});
+  assert.deepEqual(S.rank([{items:[unrelated,happy,mask]}],'jim carrey'),[mask]);
+  assert.deepEqual(S.rank([{items:[mask,happy]}],'ADAM SANDLER'),[happy]);
+  assert.ok(S.score(mask,'Carrey'));assert.ok(S.score(mask,'Jim Carr'));assert.equal(S.score(meta('x','Other','movie',{cast:['Jim Smith','Tim Carrey']}),'Jim Carrey'),0);
+});
+test('actor matches respect release years and exact movie names still rank first',()=>{
+  const exact=meta('a','Jim Carrey'),mask=meta('b','The Mask','movie',{cast:['Jim Carrey'],releaseInfo:'1994'});
+  assert.deepEqual(S.rank([{items:[mask,exact]}],'Jim Carrey'),[exact,mask]);
+  assert.ok(S.score(mask,'Jim Carrey 1994'));assert.equal(S.score(mask,'Jim Carrey 2000'),0);
+  assert.ok(S.score(meta('c','Film','movie',{cast:[{name:'Penélope Cruz'}]}),'penelope cruz'));
+});
+const settle=async check=>{const deadline=Date.now()+1500;while(!check()){assert.ok(Date.now()<deadline,'cast search settled');await new Promise(r=>setTimeout(r,2));}};
+const searchRow=()=>({addon:{url:'https://addon.test/manifest.json',manifest:{id:'com.linvo.cinemeta'}},items:[]});
+test('catalog previews are enriched progressively and only verified matching cast is admitted',async()=>{
+  const row=searchRow(),calls=[];let changed=0;
+  const search=S.createCastSearch({query:'Jim Carrey',get:async url=>{calls.push(url);return {meta:meta(url,url==='mask'?'The Mask':'Other','movie',{cast:[url==='mask'?'Jim Carrey':'Other Actor']})};},providers:m=>[m.id],changed:()=>changed++});
+  search.add(row,[meta('mask','The Mask'),meta('other','Other'),meta('inline','Inline','movie',{cast:['Other Actor']}),meta('title','Jim Carrey')]);
+  await settle(()=>!search.pending());assert.deepEqual(calls.sort(),['mask','other']);assert.deepEqual(row.items.map(m=>m.name),['The Mask']);assert.equal(row.items[0]._source,row.addon.url);assert.equal(changed,2);
+});
+test('repeated previews share a lookup and missing metadata falls back without accepting another title',async()=>{
+  const row=searchRow(),calls=[];
+  const search=S.createCastSearch({query:'Jim Carrey',get:async url=>{calls.push(url);return {meta:meta(url==='first'?'wrong':'mask','The Mask','movie',{cast:['Jim Carrey']})};},providers:()=>['first','second']});
+  search.add(row,[meta('mask','The Mask'),meta('mask','The Mask')]);search.add(searchRow(),[meta('mask','The Mask')]);
+  await settle(()=>!search.pending());assert.deepEqual(calls,['first','second']);assert.equal(row.items.length,1);assert.equal(row.items[0].id,'mask');
+});
+test('cast lookups enforce a total request budget and bounded concurrency including fallbacks',async()=>{
+  const row=searchRow();let calls=0,active=0,peak=0;
+  const search=S.createCastSearch({query:'Adam Sandler',limit:3,concurrency:1,providers:m=>[m.id,m.id+'-fallback'],get:async()=>{calls++;active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,2));active--;throw Error('Unavailable');}});
+  search.add(row,Array.from({length:50},(_,i)=>meta('id'+i,'Film '+i)));await settle(()=>!search.pending());assert.equal(calls,3);assert.equal(peak,1);assert.deepEqual(row.items,[]);
+});
+test('changing a query or account discards late cast replies and queued lookups',async()=>{
+  const row=searchRow();let valid=true,reply,calls=0,changes=0;
+  const search=S.createCastSearch({query:'Jim Carrey',concurrency:1,valid:()=>valid,providers:m=>[m.id],changed:()=>changes++,get:()=>{calls++;return new Promise(r=>reply=r);}});
+  search.add(row,[meta('mask','The Mask'),meta('other','Other')]);await settle(()=>!!reply);valid=false;reply({meta:meta('mask','The Mask','movie',{cast:['Jim Carrey']})});await settle(()=>!search.pending());assert.equal(calls,1);assert.equal(changes,0);assert.deepEqual(row.items,[]);
+});

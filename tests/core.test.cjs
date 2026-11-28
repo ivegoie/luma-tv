@@ -1,6 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const C=require('../core.js');
+test('cast names survive metadata cleaning without mixing directors or copying profile links',()=>{
+  const m=C.cleanMeta({id:'tt1',type:'movie',name:'Film',cast:['Jim Carrey',{name:'Cameron Diaz'},null,{}],app_extras:{cast:[{name:'Jim Carrey'},{name:'Peter Riegert'}]},links:[{category:'Cast',name:'Another Actor',url:'https://private.test/?key=secret'},{category:'Directors',name:'Director'}]});
+  assert.deepEqual(m.cast,['Jim Carrey','Cameron Diaz','Peter Riegert','Another Actor']);assert.equal(JSON.stringify(m).includes('private.test'),false);
+  assert.equal(C.castNames({cast:Array.from({length:100},(_,i)=>'Name '+i)}).length,40);
+});
 test('configured addon paths and query tokens survive resource requests',()=>{
   const u=C.resourceURL('https://addon.example/private%2Fconfig/manifest.json?token=abc','stream','series','tt123:1:2');
   assert.equal(u,'https://addon.example/private%2Fconfig/stream/series/tt123%3A1%3A2.json?token=abc');
