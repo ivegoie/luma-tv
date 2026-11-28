@@ -152,24 +152,26 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:#20242f}
 .hero>.hero-preview[hidden],.hero-preview-status[hidden]{display:none}
 .hero-preview>.trailer-media{height:100%;padding:0}
 .hero-preview video{object-fit:cover}
-.hero-youtube>.hero-preview{left:36%}
-.hero-youtube>.hero-art,.hero-youtube>.hero-shade{display:none}
-.browse-screen .hero-youtube .hero-copy{width:31%;max-width:none}
-.hero-youtube .hero-copy h1{font-size:2.5rem}
 .hero-preview-status{font-size:.8rem;color:#c4c7d0;margin:1rem 0 0}
-@media(max-width:899px),(max-height:480px){.hero.hero-youtube{display:flex;flex-direction:column;align-items:stretch}.hero-youtube>.hero-preview{position:relative;inset:auto;width:100%;order:2;margin-top:1rem}.hero-youtube>.hero-preview>.trailer-media{height:50vw;min-height:200px}.browse-screen .hero-youtube .hero-copy{width:100%;max-width:38rem}}
 @media(prefers-reduced-motion:reduce){.hero-loading{animation:none}}
 
 .hero:focus{outline:none}
 .hero:focus .hero-actions>.primary{outline:3px solid #fff;outline-offset:4px}
-.hero-with-trailer:not(.hero-youtube)>.hero-art{visibility:hidden}
 
-/* Information exits before the unobscured player takes the full banner. */
-.hero.hero-trailer-full>.hero-preview{position:absolute;inset:0;width:100%;height:100%;margin:0;order:0}
-.hero.hero-trailer-full>.hero-preview>.trailer-media{height:100%;padding:0}
-.hero.hero-trailer-full>.hero-copy[hidden]{display:none}
-.hero-copy[aria-hidden=true]{pointer-events:none}
-.hero.hero-trailer-full>.hero-shade{display:none}
+/* Trailer playing: the artwork fades off the player that is already running underneath; title and actions stay, the rest recedes. */
+.browse-screen .hero{align-items:flex-end;padding-bottom:2.4rem}
+.hero>.hero-art,.hero>.hero-shade{z-index:1;transition:opacity 700ms ease}
+.hero-trailer-full>.hero-art{opacity:0}
+.hero-trailer-full>.hero-shade{opacity:.6}
+.hero-copy h1{transform-origin:left bottom;transition:transform 500ms var(--motion-ease)}
+.hero-copy .meta-line,.hero-description{max-height:8rem;transition:opacity 260ms ease,max-height 500ms var(--motion-ease),margin 500ms var(--motion-ease)}
+.hero-trailer-full .hero-copy h1{transform:scale(.6)}
+.hero-trailer-full .hero-copy .meta-line,.hero-trailer-full .hero-description{opacity:0;max-height:0;margin-top:0;margin-bottom:0;overflow:hidden}
+/* TVs: compositor-only steps, no animated reflow. */
+.tv-lite .hero>.hero-art,.tv-lite .hero>.hero-shade{transition-duration:300ms}
+.tv-lite .hero-copy h1{transition-duration:200ms}
+.tv-lite .hero-copy .meta-line,.tv-lite .hero-description{transition:opacity 150ms ease}
+@media(prefers-reduced-motion:reduce){.hero>.hero-art,.hero>.hero-shade,.hero-copy h1,.hero-copy .meta-line,.hero-description{transition:none!important}}
 
 .card-title,.card-sub{transition:opacity 200ms ease,transform 220ms var(--motion-ease)}
 .card-slot.is-trailer-playing .card-title,.card-slot.is-trailer-playing .card-sub{opacity:0;transform:translateY(-.25rem);pointer-events:none}
@@ -223,6 +225,3 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:#20242f}
 .tv-lite .card-title,.tv-lite .card-sub,.tv-lite .motion-image{transition:opacity 160ms ease}
 @media(prefers-reduced-motion:reduce){.tv-lite *{animation:none!important;transition:none!important}.tv-lite button:not(.card):focus,.tv-lite button:not(.card):active,.tv-lite .stream:focus,.tv-lite .episode:focus{transform:none}}
 
-.hero-copy{transition:opacity 160ms ease,transform 160ms ease}
-.hero-copy.hero-copy-out{opacity:0;transform:translateY(-4px);pointer-events:none;animation:none!important}
-@media(prefers-reduced-motion:reduce){.hero-copy{transition:none!important}}
