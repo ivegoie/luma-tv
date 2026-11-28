@@ -30,7 +30,7 @@ Prijava i sinkronizacija idu izravno prema Stremiju. Repozitorij ne sadrži kori
 
 ## Održavanje
 
-Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.6**.
+Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.7**.
 
 LUMA je neovisni projekt; nije službena aplikacija Stremija, VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka hls.js i pako nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
 
@@ -132,3 +132,15 @@ U isto polje može se unijeti naziv filma/serije ili ime glumca. Rezultati uklju
 Koriste se samo već konfigurirani Stremio dodaci. Ako katalog ne sadrži glumce u kratkim metapodacima, dohvaćaju se detalji kandidata: najviše 24 dodatna zahtjeva po upitu (12 na slabijoj vezi), po 2 istodobno (1 na slabijoj vezi). Promjena upita ili računa odbacuje zakašnjele rezultate. Nema novog računa, ključa ili stalnog servera. Dostupni filmovi ovise o rezultatima dodatka; ovo nije potpuna filmografija svih glumaca.
 
 Provjereni su živi Cinemeta odgovori za Jim Carrey (The Mask), Adam Sandler (Happy Gilmore, Grown Ups i drugi) i regresija Hardcore Henry. Svih 178 automatskih testova prolazi. Prikaz i pretraga na fizičkom TV-u nisu ponovno ispitani.
+
+## Čišće Postavke i Dokumentarci · 0.7.7
+
+Postavke sada imaju četiri odjeljka: Račun, Reprodukcija, Dodaci i Dijagnostika. Uklonjeni su server i torrenti, video putem poveznice, mjerenja brzine, ručni unos adrese dodatka, uređivanje kategorija i Pomoć. Automatski traileri i Titlovi premješteni su u Reprodukciju, a dijagnostika i test slike i zvuka otvaraju se gumbom „Otvori". Dodaci se dodaju prijavom Stremio računa.
+
+Spremljena adresa servera i torrent prekidač pri pokretanju se poništavaju, pa prethodno uključen server ne ostaje aktivan bez prekidača. Spremljeni redoslijed i skrivene kategorije više se ne primjenjuju; početna koristi zadani redoslijed.
+
+U navigaciji je novi odjeljak Dokumentarci: po jedan red za svaki katalog filmova ili serija koji nudi žanr Documentary. Ako nijedan dodatak nema takav katalog, stranica to i kaže.
+
+Ispravljeno: „Odbrojavanje" se u Postavkama nije moglo dohvatiti daljinskim jer je gumb bio uži od susjednih; sve kontrole u redovima sada imaju istu širinu.
+
+Provjereno u pregledniku (1920×1080 i 1280×720) tipkama daljinskog i sa Cinemetom; 178 automatskih testova prolazi. Nije ispitano na fizičkom TV-u.
