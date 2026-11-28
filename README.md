@@ -139,7 +139,7 @@ Postavke sada imaju četiri odjeljka: Račun, Reprodukcija, Dodaci i Dijagnostik
 
 Spremljena adresa servera i torrent prekidač pri pokretanju se poništavaju, pa prethodno uključen server ne ostaje aktivan bez prekidača. Spremljeni redoslijed i skrivene kategorije više se ne primjenjuju; početna koristi zadani redoslijed.
 
-U navigaciji je novi odjeljak Dokumentarci: po jedan red za svaki katalog filmova ili serija koji nudi žanr Documentary. Ako nijedan dodatak nema takav katalog, stranica to i kaže.
+U navigaciji je novi odjeljak Dokumentarci. Učitava kataloge filmova i serija koji nude žanr Documentary i slaže ih kao Filmove i Serije: popularno, Novo, zatim redovi po podžanru (npr. Kriminalistički, Biografski, Povijesni, Sport, Glazbeni) i ostali katalozi. „Preporučeno za tebe" prikazuje se kad postoji povijest gledanja. Podžanrovi se računaju iz učitanih naslova (do 100 po katalogu), pa nisu potpun popis. Ako nijedan dodatak nema takav katalog, stranica to i kaže.
 
 Ispravljeno: „Odbrojavanje" se u Postavkama nije moglo dohvatiti daljinskim jer je gumb bio uži od susjednih; sve kontrole u redovima sada imaju istu širinu.
 

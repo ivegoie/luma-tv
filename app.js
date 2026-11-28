@@ -294,22 +294,30 @@
     else append(content,textBlock('Tvoja lista čeka prvu priču.','Otvori film ili seriju i odaberi + Moja lista.'));
     append(screen,content);
   }
-  // Dokumentarci: one shelf per addon catalog that offers a Documentary genre filter.
-  var documentaryCache={key:'',rows:[]};
-  function documentaryRows(){var key=state.generation+'|'+viewerScope()+'|'+state.addons.length;if(documentaryCache.key===key)return documentaryCache.rows;var rows=[];
+  // Dokumentarci: every addon catalog with a Documentary genre filter is loaded once, then grouped like Filmovi/Serije.
+  var documentaryCache={key:'',rows:[],loading:false};
+  function documentaryRows(){var key=state.generation+'|'+viewerScope()+'|'+state.addons.length;if(documentaryCache.key===key)return documentaryCache;var rows=[];
     state.addons.forEach(function(addon){(addon.manifest.catalogs||[]).forEach(function(catalog){if(['movie','series'].indexOf(catalog.type)<0||!catalogVisible(catalog))return;
       var field=C.extras(catalog).filter(function(e){return e.name==='genre'&&Array.isArray(e.options);})[0],genre=field&&field.options.filter(function(v){return R.genreKey(v)==='documentary';})[0],args=C.catalogArgs(catalog);if(!genre||args===null)return;
       var row={addon:addon,catalog:catalog,extra:Object.assign({},args,{genre:genre}),items:[],title:rowTitle({addon:addon,catalog:catalog,extra:{}})};
-      row._load=function(){if(row.loaded)return Promise.resolve();return json(C.resourceURL(addon.url,'catalog',catalog.type,catalog.id,row.extra)).then(function(data){var raw=Array.isArray(data.metas)?data.metas:[];row.items=C.uniqueMetas(raw,addon.url).slice(0,100);row.skip=raw.length;row.canMore=raw.length>0&&C.extras(catalog).some(function(e){return e.name==='skip';});row.loaded=true;
-        if(state.page==='documentary'&&row.items.length&&!document.getElementById('hero')&&!state.layers.length)render();});};
+      row._load=function(){return row._promise||(row._promise=json(C.resourceURL(addon.url,'catalog',catalog.type,catalog.id,row.extra)).then(function(data){var raw=Array.isArray(data.metas)?data.metas:[];row.items=C.uniqueMetas(raw,addon.url).slice(0,100);row.skip=raw.length;row.canMore=raw.length>0&&C.extras(catalog).some(function(e){return e.name==='skip';});row.loaded=true;},function(error){row._promise=null;throw error;}));};
       rows.push(row);});});
-    documentaryCache={key:key,rows:rows};return rows;
+    return documentaryCache={key:key,rows:rows,loading:false};
   }
-  function renderDocumentaries(screen){var rows=documentaryRows(),first=rows.map(function(row){return row.items[0];}).filter(Boolean)[0];
+  function renderDocumentaries(screen){var cache=documentaryRows(),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
+    if(pending.length||!rows.length&&!state.ready){
+      if(pending.length&&!cache.loading){cache.loading=true;Promise.all(pending.map(function(row){return row._load().catch(function(error){if(!N.isCanceled(error))row.error=error.message;});})).then(function(){cache.loading=false;if(cache===documentaryCache&&state.page==='documentary'&&!state.layers.length&&!state.player)render();});}
+      var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam dokumentarce…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;
+    }
+    var model=recommendations.build(rows,watchedEntries(),null,experience.opinions()),first=model.popular[0];
     if(first){screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);}
-    var content=el('div','page-content browse-catalogs');
-    rows.forEach(function(row,i){append(content,shelf(row,'documentary-'+i));});
-    if(!rows.length)append(content,state.ready?textBlock('Nema dokumentaraca.','Nijedan tvoj dodatak ne nudi katalog dokumentaraca.'):el('span','loading','Povezujem tvoje kataloge…'));
+    function top(row){return /^(top|popular|trending)$/i.test(row.catalog.id);}
+    function add(row,id){if(row._load||row.items.length)append(content,shelf(row,'documentary-'+id));}
+    if(model.preferredGenres.length)add({title:'Preporučeno za tebe',items:model.recommended},'recommended');
+    rows.filter(top).forEach(function(row,i){add(row,'top-'+i);});add({title:'Novo',items:model.fresh},'new');
+    model.genres.filter(function(row){return row.genre!=='documentary';}).forEach(function(row){add(row,row.id);});
+    rows.filter(function(row){return !top(row);}).forEach(function(row,i){add(row,'more-'+i);});
+    if(!rows.length)append(content,textBlock('Nema dokumentaraca.','Nijedan tvoj dodatak ne nudi katalog dokumentaraca.'));
     append(screen,content);
   }
   function loadCatalogs(){
