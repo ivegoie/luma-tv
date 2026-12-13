@@ -340,3 +340,5 @@ h1,h2,h3,strong,b{font-weight:600}
 .kids-nav{font-weight:700}
 .tv-lite .kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:none}
 @media(prefers-reduced-motion:reduce){.kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:none}}
+/* Which dub a title has, on the poster where a long name cannot cut it off. */
+.dub-badge{position:absolute;top:.5rem;left:.5rem;z-index:2;padding:.15rem .55rem;border-radius:.4rem;background:#14173a;color:#fff;font-size:.8rem;font-weight:700}

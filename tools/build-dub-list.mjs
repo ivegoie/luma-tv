@@ -1,4 +1,4 @@
-// Builds dub-hr.json: children's and animated titles for which a Croatian-dubbed source is publicly listed.
+// Builds dub-hr.json: children's and animated titles for which a Croatian, Bosnian or Serbian dubbed source is publicly listed.
 // LUMA shows these on the Djeca page when the viewer asks for Croatian dubbing. Run: node tools/build-dub-list.mjs
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -17,13 +17,16 @@ async function json(url) {
   return null;
 }
 
-// A file made for Croatian viewers, not a multi-language pack: TV browsers rarely let the viewer switch audio tracks.
-function dubbed(stream) {
-  const langs = E.audioLanguages(stream), text = [stream.name, stream.title, stream.behaviorHints && stream.behaviorHints.filename].join(' ');
-  return langs.includes('hr') && (langs.length === 1 || /sinkroniz|hrvatski[ ._-]?sink|HR[ ._-]?(?:sync|sink|dub)/i.test(text));
+// Which of Croatian, Bosnian and Serbian a file is dubbed in. Only files made for those viewers count, not multi-language
+// packs: TV browsers rarely let the viewer switch audio tracks.
+const DUBS = ['hr', 'bs', 'sr'];
+function dubs(stream) {
+  const langs = E.audioLanguages(stream), own = langs.filter(l => DUBS.includes(l));
+  const text = [stream.name, stream.title, stream.behaviorHints && stream.behaviorHints.filename].join(' ');
+  return own.length && (own.length === langs.length || /sin[kh]roniz|(?:hrvatski|srpski|bosanski)[ ._-]?sink|HR[ ._-]?(?:sync|sink|dub)/i.test(text)) ? own : [];
 }
 
-const pages = [['movie', 'Animation', 8], ['movie', 'Family', 4], ['series', 'Animation', 4], ['series', 'Family', 2]]; // 50 titles a page
+const pages = [['movie', 'Animation', 30], ['movie', 'Family', 10], ['series', 'Animation', 8], ['series', 'Family', 5]]; // 50 titles a page
 const titles = new Map();
 for (const [type, genre, count] of pages) for (let p = 0; p < count; p++) {
   const data = await json(`${CATALOG}/catalog/${type}/top/genre=${genre}${p ? `&skip=${p * 50}` : ''}.json`);
@@ -35,7 +38,7 @@ console.log(`${titles.size} titles to check`);
 const found = []; let checked = 0, failed = 0;
 for (const title of titles.values()) {
   const data = await json(`${STREAMS}/stream/${title.type}/${title.id}${title.type === 'series' ? ':1:1' : ''}.json`);
-  if (!data) failed++; else if ((data.streams || []).some(dubbed)) found.push(title);
+  if (!data) failed++; else { const dub = DUBS.filter(l => (data.streams || []).some(s => dubs(s).includes(l))); if (dub.length) found.push({ ...title, dub }); }
   if (++checked % 25 === 0) console.log(`${checked}/${titles.size} checked, ${found.length} dubbed, ${failed} unanswered`);
   await sleep(1200);
 }
