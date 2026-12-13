@@ -6,7 +6,7 @@
   'use strict';
   var codecPromise=null;
   function ready(){if(pako)return Promise.resolve();if(codecPromise)return codecPromise;if(!loadCodec)return Promise.reject(new Error('Stremio zapis epizoda nije dostupan.'));codecPromise=loadCodec().then(function(codec){pako=codec;},function(error){codecPromise=null;throw error;});return codecPromise;}
-  var API='https://api.strem.io/api/',LINK='https://link.stremio.com/api/v2/';
+  var API='https://api.strem.io/api/',LINK='https://link.stremio.com/api/v2/',PROFILES='https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/profiles';
   function copy(x){return JSON.parse(JSON.stringify(x));}
   function stamp(x){var n=typeof x==='number'?x:Date.parse(x||'');return isFinite(n)?n:0;}
   function amount(x){return typeof x==='number'&&isFinite(x)&&x>=0?Math.round(x):0;}
@@ -98,6 +98,8 @@
     function watched(){var items=effective(),out=[];Object.keys(items).forEach(function(id){var item=items[id];if(!validItem(item)||item.removed&&!item.temp)return;var s=item.state,at=stamp(s.lastWatched);if(!at&&!amount(s.timeWatched)&&!amount(s.overallTimeWatched)&&!amount(s.timesWatched))return;var meta=C.cleanMeta({id:item._id,type:item.type,name:item.name,poster:item.poster,posterShape:item.posterShape,behaviorHints:item.behaviorHints});if(meta)out.push({meta:meta,at:at||stamp(item._mtime)});});return out.sort(function(a,b){return b.at-a.at;}).slice(0,40);}
     // Titles watched to the end at least once (Stremio counts a title watched after 70% of its length).
     function finished(){var items=effective(),out=[];Object.keys(items).forEach(function(id){var item=items[id];if(!validItem(item)||item.removed&&!item.temp)return;var s=item.state;if(!amount(s.timesWatched)&&!amount(s.flaggedWatched))return;var meta=C.cleanMeta({id:item._id,type:item.type,name:item.name,poster:item.poster,posterShape:item.posterShape,behaviorHints:item.behaviorHints});if(meta)out.push({meta:meta,at:stamp(s.lastWatched)||stamp(item._mtime)});});return out.sort(function(a,b){return b.at-a.at;});}
+    // LUMA's own profile database. The sign-in key goes along so the server can check which account is asking; it stays inside this module.
+    function profiles(body){var t;try{t=ticket();}catch(e){return Promise.reject(e);}return send('POST',options.profilesURL||PROFILES,Object.assign({},body,{authKey:t.key})).then(function(r){assert(t);return r;});}
     function getItem(id){var edit=data.pending[id],item=data.items[id];return edit?mergeItem(item,edit):item?copy(item):null;}
     function flushInside(t){var edits=copy(data.pending),ids=Object.keys(edits);if(!ids.length)return Promise.resolve();
       var chain=Promise.resolve();for(var start=0;start<ids.length;start+=100)(function(batch){chain=chain.then(function(){return post('datastoreGet',{collection:'libraryItem',ids:batch,all:false},t);}).then(function(remote){
@@ -155,7 +157,7 @@
         if(r&&r.error){if(r.error.code===101)return null;throw err('Stremio povezivanje nije dostupno (kod '+r.error.code+').',r.error.code);}
         var v=result(r);return v&&typeof v.authKey==='string'?v.authKey:null;
       });}
-    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink};
+    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,profiles:profiles,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink};
   }
   return {ready:ready,codecReady:function(){return !!pako;},createClient:createClient,mergeItem:mergeItem,views:views,addonList:addonList,unpackWatched:unpackWatched,packWatched:packWatched,episodeIds:episodeIds};
 }));

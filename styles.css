@@ -405,3 +405,10 @@ button:focus .dub-badge{color:#fff}
 .avatar-choice[aria-pressed=true]{background:var(--raised-3)}
 .avatar-choice:focus{background:#fff}
 .avatar-picker + .actions{margin:0 0 1.4rem}
+/* Profile code: shown in account settings, typed on a number pad to bring the profile to another device. */
+.profile-code{font-size:1.3rem;font-weight:600;margin:0 0 .3rem;letter-spacing:.04em}
+.code-entry{display:flex;justify-content:center;gap:.7rem;margin:2rem 0}
+.code-entry span{width:3.6rem;height:4.6rem;display:flex;align-items:center;justify-content:center;border-radius:.6rem;background:var(--raised-2);font-size:2.2rem;font-weight:700}
+.code-pad{display:grid;grid-template-columns:repeat(3,6rem);gap:.7rem;justify-content:center}
+.code-pad button{height:4.4rem;font-size:1.5rem;font-weight:600;border-radius:.6rem}
+.code-pad .code-wide{font-size:1rem}

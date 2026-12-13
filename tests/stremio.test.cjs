@@ -53,3 +53,14 @@ test('removing from continue watching rewinds the item, keeps what was watched, 
   assert.equal(out.state.timeOffset,0);assert.equal(out.state.video_id,base.state.video_id);assert.equal(out.state.timesWatched,1);assert.equal(out.state.watched,base.state.watched);
   assert.deepEqual(Object.keys(S.views({[meta.id]:out}).history),[]);assert.equal(Object.keys(S.views({[meta.id]:base}).history).length,1);
   const later=S.mergeItem(base,{meta,at:9000,rewind:{at:5000},progress:{at:9000,videoId:'tt-series:1:2',time:200,duration:600,timeWatched:10,overallTimeWatched:10}});assert.equal(later.state.timeOffset,200000);});
+test('profile database calls carry the sign-in key only to the profile service and need a sign-in',async()=>{
+  const calls=[],map=new Map(),store={read:(k,d)=>map.has(k)?clone(map.get(k)):d,write:(k,v)=>map.set(k,clone(v))};
+  const request=async(method,url,body)=>{calls.push({url,body:clone(body)});const path=new URL(url).pathname.split('/').pop();
+    if(path==='getUser')return {result:{_id:'user-1',email:'user-1@example.test'}};if(path==='addonCollectionGet')return {result:{addons:[],lastModified:iso(1)}};if(path==='datastoreMeta')return {result:[]};
+    if(path==='profiles')return {id:'row-1',code:'123456',updated_at:'now'};throw new Error('Unexpected endpoint '+path);};
+  const client=S.createClient({store,request,now:()=>Date.now()});
+  await assert.rejects(()=>client.profiles({action:'pull',id:'row-1'}));assert.equal(calls.length,0);
+  await client.connect('secret-key',true);const row=await client.profiles({action:'pull',id:'row-1'});assert.equal(row.code,'123456');
+  const sent=calls.filter(c=>/\/profiles$/.test(c.url));assert.equal(sent.length,1);assert.equal(new URL(sent[0].url).host,'nhhwewykhznnlsorgtax.supabase.co');assert.deepEqual(sent[0].body,{action:'pull',id:'row-1',authKey:'secret-key'});
+  assert.ok(!JSON.stringify(client.status()).includes('secret-key'));
+});
