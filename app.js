@@ -105,6 +105,14 @@
   }
   function drain(){requests.refresh();}
   function json(url,options){return requests.get(url,options);}
+  // Croatian descriptions come from a public TMDB metadata addon. The addon's own text is the fallback, held back briefly so the language does not flash.
+  var HR_META='https://tmdb.elfhosted.com/%7B%22language%22%3A%22hr-HR%22%7D/manifest.json',hrText=Object.create(null);
+  function describe(node,meta,fallback){var key=meta&&meta.type+':'+meta.id;node.dataset.title=key||'';node.textContent=fallback;
+    if(!meta||meta._sample||!/^tt\d+$/.test(meta.id)||['movie','series'].indexOf(meta.type)<0||hrText[key]==='')return;
+    if(hrText[key]){node.textContent=hrText[key];return;}
+    function settle(){clearTimeout(timer);if(node.dataset.title!==key)return;node.textContent=hrText[key]||fallback;node.style.visibility='';}
+    node.style.visibility='hidden';var timer=setTimeout(settle,700);
+    json(C.resourceURL(HR_META,'meta',meta.type,meta.id),{priority:2}).then(function(data){var text=data&&data.meta&&String(data.meta.description||'').trim();if(Object.keys(hrText).length>400)hrText=Object.create(null);hrText[key]=text&&text.length>20?text.slice(0,4000):'';},function(){}).then(settle);}
   function hostName(url){try{return C.httpURL(url).host;}catch(_){return 'Nevaljana adresa';}}
   function currentScope(){if(state.player&&state.player.nextPanel&&!state.player.nextPanel.hidden)return state.player.nextPanel;if(state.player&&state.player.menu())return state.player.menu();return state.layers.length?state.layers[state.layers.length-1].node:app;}
   function focusable(scope){return Array.prototype.slice.call((scope||currentScope()).querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]')).filter(function(n){return n.getClientRects().length>0&&!n.closest('[hidden],[aria-hidden="true"]');});}
@@ -167,7 +175,7 @@
     else {bookmarks.unshift(C.cleanMeta(meta));bookmarks=bookmarks.slice(0,150);toast('Spremljeno u Moju listu na ovom TV-u.');}
     store.write('bookmarks',bookmarks);warnStorage();if(b)setSaved(b,isSaved(meta));
   }
-  function metaLine(meta){var n=el('div','meta-line');if(meta.imdbRating)append(n,append(el('span','rating'),icon('star'),el('span','',meta.imdbRating)));if(meta.releaseInfo)append(n,el('span','',meta.releaseInfo));if(meta.runtime)append(n,el('span','',meta.runtime));append(n,el('span','tag',meta.type==='series'?'Serija':'Film'));if(meta.genres.length)append(n,el('span','',meta.genres.slice(0,2).join(' / ')));return n;}
+  function metaLine(meta){var n=el('div','meta-line');if(meta.imdbRating)append(n,append(el('span','rating'),icon('star'),el('span','',meta.imdbRating)));if(meta.releaseInfo)append(n,el('span','',meta.releaseInfo));if(meta.runtime)append(n,el('span','',meta.runtime));append(n,el('span','tag',meta.type==='series'?'Serija':'Film'));if(meta.genres.length)append(n,el('span','',meta.genres.slice(0,2).map(R.genreLabel).join(' / ')));return n;}
   function image(url,cls,alt){var img=el('img',cls);img.alt=alt||'';img.referrerPolicy='no-referrer';img.loading='lazy';img.decoding='async';if(cls==='poster-fit'||cls==='detail-backdrop'){img.classList.add('motion-image');img.addEventListener('load',function(){img.classList.add('is-loaded');});}img.fetchPriority='low';imageLoader.observe(img,url,cls==='detail-backdrop'?'hero':'card');return img;}
   function card(meta, id, progress){
     var slot=el('div','card-slot'),b=button('',function(){if(cardTrailerBlocked&&cardTrailer&&focusedCard===b){cardTrailer.play();return;}openDetails(meta,!!progress,progress&&progress.videoId);},'card',id),art=el('div','card-art'),status=el('span','card-preview-status');
@@ -219,7 +227,7 @@
     var focused=hero.contains(document.activeElement)?document.activeElement.dataset.focus:null;
     hero._lumaArtwork=meta.background||meta.poster;paintHero(hero);
     var copy=hero.querySelector('.hero-copy');copy.textContent='';
-    append(copy,el('h1','',meta.name),metaLine(meta),el('p','hero-description',meta.description||''));
+    var heroText=el('p','hero-description');describe(heroText,meta,meta.description||'');append(copy,el('h1','',meta.name),metaLine(meta),heroText);
     function activate(fn){return function(){if(heroTrailerBlocked&&heroTrailer){heroTrailer.play();return;}fn();};}
     var acts=el('div','actions hero-actions');append(acts,action(config.oneClick?(latestProgress(meta)?'Nastavi':'Reproduciraj'):(meta.type==='series'?'Odaberi epizodu':'Prikaži izvore'),'play',activate(function(){openDetails(meta,true);}), 'primary','hero-play'),action('Više informacija','info',activate(function(){openDetails(meta);}), 'quiet','hero-detail'));append(copy,acts);
     if(!meta._sample){append(acts,action('Trailer','trailer',activate(function(){openTrailer(meta);}), 'quiet','hero-trailer'));}
@@ -375,7 +383,7 @@
     function fill(m){current=m;layer.meta=m;layer.body.textContent='';var old=layer.node.querySelector('.detail-backdrop');if(old)old.remove();old=layer.node.querySelector('.detail-shade');if(old)old.remove();
       if(m.background){var bg=image(m.background,'detail-backdrop');layer.node.insertBefore(bg,layer.node.firstChild);layer.node.insertBefore(el('div','detail-shade'),layer.node.children[1]);}
       var content=el('div','detail-content');append(content,el('h1','',m.name),metaLine(m));
-      var desc=el('p','description-full',m.description||'Opis nije dostupan iz povezanih dodataka.');if(m.description.length>650)desc.tabIndex=0;append(content,desc);
+      var desc=el('p','description-full');describe(desc,m,m.description||'Opis nije dostupan iz povezanih dodataka.');if(m.description.length>650)desc.tabIndex=0;append(content,desc);
       var actions=el('div','actions'),resume=latestProgress(m),ep=resume&&m.videos.find(function(v){return v.id===resume.videoId;});
       if(resume&&(m.type!=='series'||ep))append(actions,action('Nastavi'+(ep?' · S'+ep.season+' E'+ep.episode:'')+(resume.time>=10?' · '+C.formatTime(resume.time):''),'play',function(){openStreams(m,resume.videoId,ep,config.oneClick);},'primary','detail-resume'));
       if(m.type!=='series')append(actions,action(resume?'Od početka':'Reproduciraj','play',function(){openStreams(m,m.id,null,config.oneClick,!!resume);},resume?'quiet':'primary','detail-play'));else if(!resume){var firstEpisode=episodeForPlay(m);if(firstEpisode)append(actions,action('Reproduciraj','play',function(){openStreams(m,firstEpisode.id,firstEpisode,config.oneClick);},'primary','detail-play'));}

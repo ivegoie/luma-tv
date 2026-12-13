@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict'),R=require('../recommendations.js');
+test('genre names from addons are shown in Croatian and unknown ones are left as given',()=>{assert.equal(R.genreLabel('Sci-Fi'),'Znanstvena fantastika');assert.equal(R.genreLabel('Science Fiction'),'Znanstvena fantastika');assert.equal(R.genreLabel('Action & Adventure'),'Akcija i avantura');assert.equal(R.genreLabel('Action'),'Akcija');assert.equal(R.genreLabel('Bollywood'),'Bollywood');});
