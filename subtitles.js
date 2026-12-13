@@ -3,7 +3,8 @@
   'use strict';
   function isCroatian(language,label){
     var lang=String(language||'').toLowerCase().trim().replace(/_/g,'-');
-    if(/^(hr|hrv|cro|croatian|hrvatski)(-|$)/.test(lang))return true;
+    // Some addons (SubSync) append a variant note to the code: "hrv #1 original".
+    if(/^(hr|hrv|cro|croatian|hrvatski)(-|\s|$)/.test(lang))return true;
     return (!lang||lang==='und')&&/\b(hrvatski|croatian|hrv|hr)\b/i.test(label||'');
   }
   function extras(stream){var h=stream&&stream.behaviorHints||{},out={};
@@ -72,9 +73,10 @@
     function emit(){if(closed)return;options.onChange({automatic:automatic,off:!automatic&&!selected&&!busy,selected:selected&&selected.id,label:selected?selected.label:'',offset:offset,loading:!!busy||pending>0,error:error,failedProviders:failedProviders,choices:inventory().slice().sort(function(a,b){return Number(isCroatian(b.lang,b.label))-Number(isCroatian(a.lang,a.label))||priority(b)-priority(a);}).map(function(t){return {id:t.id,label:(isCroatian(t.lang,t.label)?'Hrvatski'+(t.label&&!/^(hr|hrv|cro|croatian|hrvatski)$/i.test(t.label)?' · '+t.label:''):t.label)+(t.provider?' · '+t.provider:''),croatian:isCroatian(t.lang,t.label),failed:!!failed[t.id]};})});}
     function disable(){restoreTimes();if(hls){hls.subtitleTrack=-1;hls.subtitleDisplay=false;}for(var i=0;i<video.textTracks.length;i++)video.textTracks[i].mode='disabled';if(options.onCue){lastCue='';options.onCue('');}}
     function priority(t){return t.kind==='external'?t.match:2000;}
-    function refresh(){if(closed)return;inventory();if(!selected&&!busy)disable();else if(selected&&selected.kind!=='hls'){for(var i=0;i<video.textTracks.length;i++){if(video.textTracks[i]!==selected.track&&owned.indexOf(video.textTracks[i])<0)video.textTracks[i].mode='disabled';}}if(automatic){var candidates=tracks.filter(function(t){return isCroatian(t.lang,t.label)&&!failed[t.id]&&priority(t)>-500;}).sort(function(a,b){return priority(b)-priority(a);}),candidate=candidates[0],current=busy||selected;if(candidate&&(!current||candidate!==current&&priority(candidate)>priority(current))){choose(candidate,false);return;}}positionCues();emit();}
+    function refresh(){if(closed)return;inventory();if(!selected&&!busy)disable();else if(selected&&selected.kind!=='hls'){for(var i=0;i<video.textTracks.length;i++){if(video.textTracks[i]!==selected.track&&owned.indexOf(video.textTracks[i])<0)video.textTracks[i].mode='disabled';}}if(automatic){var candidates=tracks.filter(function(t){return isCroatian(t.lang,t.label)&&!failed[t.id]&&priority(t)>-500;}).sort(function(a,b){return priority(b)-priority(a)||tracks.indexOf(a)-tracks.indexOf(b);}),candidate=candidates[0],current=busy||selected;if(candidate&&(!current||candidate!==current&&priority(candidate)>priority(current))){choose(candidate,false);return;}}positionCues();emit();}
     function schedule(){clearTimeout(refreshTimer);refreshTimer=setTimeout(refresh,0);}
-    function requestText(url,encoding){return new Promise(function(resolve,reject){var x=new XMLHttpRequest();requests.push(x);x.open('GET',url,true);x.timeout=12000;x.responseType='arraybuffer';
+    function requestText(url,encoding){return new Promise(function(resolve,reject){var x=new XMLHttpRequest();requests.push(x);x.open('GET',url,true);x.timeout=120000; // on-demand translation (SubSync + Claude) answers slowly; proxies cut off at 100 s anyway
+      x.responseType='arraybuffer';
       x.onprogress=function(e){if(e.loaded>2000000){x.abort();reject(new Error('Datoteka titlova je prevelika.'));}};
       x.onload=function(){if(x.status<200||x.status>=300){reject(new Error('Titlovi nisu dostupni.'));return;}try{var bytes=x.response;if(!bytes||bytes.byteLength>2000000)throw new Error('Neispravna datoteka titlova.');var text;
         if(typeof TextDecoder!=='undefined'){var charset=String(encoding||'utf-8').toLowerCase().replace(/^cp(\d+)$/,'windows-$1'),u8=new Uint8Array(bytes);
