@@ -412,7 +412,7 @@ button:focus .dub-badge{color:#fff}
 .code-pad{display:grid;grid-template-columns:repeat(3,6rem);gap:.7rem;justify-content:center}
 .code-pad button{height:4.4rem;font-size:1.5rem;font-weight:600;border-radius:.6rem}
 .code-pad .code-wide{font-size:1rem}
-/* Djeca in winter: every flake falls at its own speed and sways on its own; crystals turn. Row stickers wear a cap of snow. */
+/* Winter, every page: every flake falls at its own speed and sways on its own; crystals turn. On Djeca the row stickers also wear a cap of snow. */
 .snowfall{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;pointer-events:none;overflow:hidden}
 .snowfall[hidden],#app[aria-hidden=true]~.snowfall{display:none}
 .flake{position:absolute;top:-3rem;animation:flake-fall linear infinite;will-change:transform}
