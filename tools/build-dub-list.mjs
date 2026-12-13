@@ -19,10 +19,11 @@ async function json(url) {
 
 const DUBS = ['hr', 'bs', 'sr']; // E.dubbedIn decides what counts as a real dub
 
-const pages = [['movie', 'Animation', 30], ['movie', 'Family', 10], ['series', 'Animation', 8], ['series', 'Family', 5]]; // 50 titles a page
+const pages = [['movie', 'Animation', 70], ['movie', 'Family', 30], ['series', 'Animation', 24], ['series', 'Family', 10]]; // 50 titles a page, most popular first
 const titles = new Map();
 for (const [type, genre, count] of pages) for (let p = 0; p < count; p++) {
   const data = await json(`${CATALOG}/catalog/${type}/top/genre=${genre}${p ? `&skip=${p * 50}` : ''}.json`);
+  if (!data || !(data.metas || []).length) break; // the catalogue has no more pages for this genre
   for (const m of (data && data.metas) || []) if (/^tt\d+$/.test(m.id) && !titles.has(m.id))
     titles.set(m.id, { id: m.id, type, name: m.name, poster: m.poster, releaseInfo: m.releaseInfo, genres: (m.genres || m.genre || []).slice(0, 3) });
 }
