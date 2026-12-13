@@ -283,19 +283,24 @@ h1,h2,h3,strong,b{font-weight:600}
 .toggle[aria-pressed=true],.season-tabs button[aria-pressed=true],.feedback-actions button[aria-pressed=true],.player-subtitles button[aria-pressed=true],.settings-tab[aria-selected=true]{box-shadow:none;background:var(--raised-3);color:#fff}
 .toggle[aria-pressed=true]:focus,.season-tabs button[aria-pressed=true]:focus,.feedback-actions button[aria-pressed=true]:focus,.player-subtitles button[aria-pressed=true]:focus,.settings-tab[aria-selected=true]:focus{background:#fff;color:#111}
 .stream-note{margin:.3rem 0 0;font-size:.9rem;color:var(--text)}
-/* Search results: four titles across, moving down the page. No sideways scrolling with the remote. */
-.rail.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4rem .9rem;overflow:visible;padding:.5rem 0 1.5rem}
+/* Titles are upright posters in a grid that moves down the page: seven across on a full page, four beside the search keyboard. No sideways rows. */
+.rail.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1.3rem .9rem;overflow:visible;padding:.5rem var(--edge) 1.4rem}
+.search-results .rail.grid{grid-template-columns:repeat(4,minmax(0,1fr));padding:.5rem 0 1.4rem}
 .rail.grid .card-slot,.rail.grid .card-slot.is-focused{flex-basis:auto;min-width:0;width:auto;z-index:auto}
-.rail.grid .card-slot .card-art,.rail.grid .card-slot.is-focused .card-art{height:7.5rem;min-height:0}
-@supports(aspect-ratio:16/9){.rail.grid .card-slot .card-art,.rail.grid .card-slot.is-focused .card-art{height:auto;aspect-ratio:16/9}}
+.rail.grid .card-slot .card-art,.rail.grid .card-slot.is-focused .card-art{height:15rem;min-height:0}
+@supports(aspect-ratio:2/3){.rail.grid .card-slot .card-art,.rail.grid .card-slot.is-focused .card-art{height:auto;aspect-ratio:2/3}}
+.rail.grid .card-art:after{display:none}
+.rail.grid .card .poster-fit{object-position:center}
 .rail.grid .card-slot.is-focused .card-title{font-size:.9rem;line-height:inherit}
 .rail.grid .card-slot.is-focused .card-sub{font-size:.8rem;line-height:inherit}
 .rail.grid .card-title,.rail.grid .card-sub{padding-left:.6rem;padding-right:.6rem}
 .rail.grid .card{border-radius:.5rem;overflow:hidden}
-/* A grid card cannot grow like a rail card, so focus fills its caption white like every other control. */
+/* A poster in a grid cannot grow, so focus fills its caption white like every other control. */
 .rail.grid .card:focus{background:#fff;color:#111}
 .rail.grid .card:focus .card-sub{color:#454a57}
-.rail.grid .more-card{min-height:7.5rem}
+.rail.grid .more-card{height:15rem;align-self:start;border-radius:.5rem;margin:0;flex:none;width:auto}
+@supports(aspect-ratio:2/3){.rail.grid .more-card{height:auto;aspect-ratio:2/3}}
+.shelf.is-lazy .rail.grid{min-height:20rem}
 /* The keyboard fits one screen, and stays in view while the results scroll. */
 .search-screen.is-editing{padding-bottom:0}
 .search-screen.is-editing .page-content{padding-top:6.2rem;padding-bottom:1rem}
