@@ -372,7 +372,3 @@ button:focus .dub-badge{color:#fff}
 .kids-screen.browse-screen .hero{height:50vh}
 .kids-screen .rail.grid .card,.kids-screen .rail.grid .card-art,.kids-screen .rail.grid .more-card{border-radius:1.3rem}
 .kids-screen .rail.grid .card-slot.is-focused>.card:focus{box-shadow:0 .55rem 0 #0b0e2e}
-/* Djeca: Fredoka (OFL, self-hosted) for the big title and the row stickers only; it reads poorly at text sizes. */
-@font-face{font-family:Fredoka;font-style:normal;font-weight:500 700;font-display:swap;src:url(assets/fonts/fredoka-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:Fredoka;font-style:normal;font-weight:500 700;font-display:swap;src:url(assets/fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-.kids-screen .hero-copy h1,.kids-screen .shelf-head h2{font-family:Fredoka,Figtree,system-ui,sans-serif;font-weight:600;letter-spacing:.01em}
