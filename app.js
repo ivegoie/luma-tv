@@ -369,15 +369,19 @@
   // Djeca shows a title as dubbed only after that check found a dubbed source, and tags it with the languages actually found.
   var dubCheck=null,dubTimer=null,dubRender=null,dubStatusNode=null;
   function dubProviders(type,id){return state.addons.filter(function(a){return C.supports(a.manifest,'stream',type,id);});}
-  function dubState(){var scope=dubProviders('movie','tt0000001').map(function(a){return a.url;}).sort().join('|');if(!dubCheck||dubCheck.scope!==scope){var saved=store.read('dubcheck2',null);dubCheck=saved&&saved.scope===scope&&saved.ok&&saved.no&&Date.now()-saved.at<7*864e5?saved:{scope:scope,at:Date.now(),ok:{},no:{}};}return dubCheck;}
-  function dubPending(){var st=dubState();return (dubList||[]).filter(function(m){return !st.ok[m.id]&&!st.no[m.id];});}
+  // The check runs once per set of source addons and its answers are kept for good; only a changed addon set starts it again.
+  function dubSettled(){return !!state.addonDiscovery&&!state.addonDiscovery.loading;}
+  function dubState(){var saved;if(!dubSettled()){if(dubCheck)return dubCheck;saved=store.read('dubcheck2',null);return saved&&saved.ok&&saved.no?saved:{scope:'',ok:{},no:{}};} // addons still loading: show what is saved, decide nothing
+    var scope=dubProviders('movie','tt0000001').map(function(a){return a.url;}).sort().join('|');if(!dubCheck||dubCheck.scope!==scope){saved=store.read('dubcheck2',null);dubCheck=saved&&saved.scope===scope&&saved.ok&&saved.no?saved:{scope:scope,at:Date.now(),ok:{},no:{}};}return dubCheck;}
+  var dubSkip=Object.create(null); // titles an addon failed to answer for; asked again on the next launch, never recorded as "no dub"
+  function dubPending(){var st=dubState();return (dubList||[]).filter(function(m){return !st.ok[m.id]&&!st.no[m.id]&&!dubSkip[m.id];});}
   function dubProgress(){if(!dubStatusNode||!dubStatusNode.isConnected||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+Object.keys(st.ok).length:'';dubStatusNode.parentNode.hidden=!left;}
   function dubNext(){dubTimer=null;if(!config.kidsDub||!dubList)return;var st=dubState(),next=dubPending()[0];if(!next){dubProgress();if(state.page==='kids'&&!state.layers.length&&!state.player)render();return;}
-    if(state.player||document.hidden||!state.ready){dubTimer=setTimeout(dubNext,5000);return;}
+    if(state.player||document.hidden||!state.ready||!dubSettled()){dubTimer=setTimeout(dubNext,5000);return;}
     var providers=dubProviders(next.type,next.id),videoId=next.type==='series'?next.id+':1:1':next.id;
     Promise.all(providers.map(function(a){return json(C.resourceURL(a.url,'stream',next.type,videoId),{priority:2}).then(function(d){return Array.isArray(d&&d.streams)?d.streams.slice(0,600):[];},function(){return null;});})).then(function(lists){
       var answered=lists.filter(Boolean),found=DUB_ORDER.filter(function(l){return answered.some(function(list){return list.some(function(stream){return E.dubbedIn(stream,DUB_ORDER).indexOf(l)>=0&&!C.playbackPlan(stream,config,location.protocol).error;});});}),wait=providers.length?1500:0;
-      if(providers.length&&!answered.length)wait=15000; // nobody answered (offline, cancelled, rate limit): ask again later instead of recording "no"
+      if(!found.length&&answered.length<providers.length){dubSkip[next.id]=1;if(!answered.length)wait=15000;} // an addon did not answer (offline, rate limit): not a "no", ask again next launch
       else{if(found.length)st.ok[next.id]=found;else st.no[next.id]=1;store.write('dubcheck2',st);dubProgress();
         if(found.length&&state.page==='kids'&&!state.layers.length&&!state.player){clearTimeout(dubRender);dubRender=setTimeout(function(){if(state.page==='kids'&&!state.layers.length&&!state.player&&!app.querySelector('.rail.grid .card:focus'))render();},2500);}}
       dubTimer=setTimeout(dubNext,wait);});}
@@ -553,7 +557,7 @@
     var qualityButton=button(qualityLabel(),function(){var values=networkPolicy().slow?[1080,720]:[2160,1080,720];config.maxQuality=values[(values.indexOf(networkPolicy().quality)+1)%values.length];saveSettings();qualityButton.textContent=qualityLabel();},'quiet','quality-limit');settingRow(playbackSettings,'Kvaliteta',qualityButton);
     settingRow(playbackSettings,'Kompatibilniji izvori',switchButton('Kompatibilniji izvori',function(){return config.compatibleSources?'Uključeno':'Isključeno';},function(){config.compatibleSources=!config.compatibleSources;},'compatible-sources'));
     var languageButton=button(config.audioLanguage==='original'?'Izvorni jezik':'Engleski',function(){config.audioLanguage=config.audioLanguage==='original'?'en':'original';saveSettings();languageButton.textContent=config.audioLanguage==='original'?'Izvorni jezik':'Engleski';},'quiet','audio-language');settingRow(playbackSettings,'Zvuk',languageButton);
-    var dubButton=button(config.kidsDub?'Sinkronizirano (HRV, BiH, SRB)':'Izvorni jezik',function(){config.kidsDub=!config.kidsDub;saveSettings();dubButton.textContent=config.kidsDub?'Sinkronizirano (HRV, BiH, SRB)':'Izvorni jezik';},'quiet','kids-dub');settingRow(playbackSettings,'Zvuk za dječje i animirane',dubButton);
+    var dubButton=button(config.kidsDub?'Sinkronizirano (HRV, BiH, SRB)':'Izvorni jezik',function(){config.kidsDub=!config.kidsDub;saveSettings();if(config.kidsDub)loadDubList();dubButton.textContent=config.kidsDub?'Sinkronizirano (HRV, BiH, SRB)':'Izvorni jezik';},'quiet','kids-dub');settingRow(playbackSettings,'Zvuk za dječje i animirane',dubButton);
     settingRow(autoSettings,'Automatska sljedeća epizoda',switchButton('Automatska sljedeća epizoda',function(){return config.autoNext?'Uključeno':'Isključeno';},function(){config.autoNext=!config.autoNext;},'auto-next'));
     var delayButton=button(config.nextDelay+' s',function(){var delays=[5,10,15];config.nextDelay=delays[(delays.indexOf(config.nextDelay)+1)%delays.length];saveSettings();delayButton.textContent=config.nextDelay+' s';},'quiet','next-delay');settingRow(autoSettings,'Odbrojavanje',delayButton);
     settingRow(autoSettings,'Preskoči uvod',switchButton('Preskoči uvod · IntroDB',function(){return config.introDB?'Uključeno':'Isključeno';},function(){config.introDB=!config.introDB;},'skip-intro-setting'));
@@ -710,5 +714,5 @@
   window.addEventListener('offline',function(){toast('Mrežna veza je prekinuta. Provjeri vezu televizora.');});
   window.addEventListener('online',function(){toast('Mrežna veza je ponovno dostupna');if(account.status().connected)syncAccount();});
   setInterval(function(){if(account.status().connected&&!document.hidden&&!state.player)syncAccount();},60000);
-  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();
+  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();
 }());
