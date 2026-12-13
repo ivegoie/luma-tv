@@ -209,7 +209,7 @@
     if(meta._sample)append(art,el('span','sample-badge','Probni video'));
     if(progress&&progress.duration){var p=el('div','progress'),bar=el('i');bar.style.width=Math.min(100,progress.time/progress.duration*100)+'%';append(p,bar);append(art,p);}
     if(meta._dub)append(art,el('span','dub-badge',meta._dub));
-    append(b,art,el('span','card-title',meta.name+(meta._dub?' ('+meta._dub+')':'')),el('span','card-sub',meta.releaseInfo||(meta.type==='series'?'Serija':'Film')),status);append(slot,b);
+    append(b,art,el('span','card-title',meta.name),el('span','card-sub',meta.releaseInfo||(meta.type==='series'?'Serija':'Film')),status);append(slot,b);
     var pointerFocus=false;b.addEventListener('mousedown',function(){pointerFocus=true;});b.addEventListener('touchstart',function(){pointerFocus=true;},{passive:true});b.addEventListener('blur',function(){pointerFocus=false;});
     b.addEventListener('focus',function(){var fromPointer=pointerFocus;pointerFocus=false;stopHeroTrailer();stopCardTrailer();focusedCard=b;focusedCardMeta=meta;M.layout(document.getElementById('main'),function(){slot.classList.add('is-focused');});paintHero(document.getElementById('hero'));imageLoader.refresh();M.scrollFocus(b,false);clearTimeout(heroTimer);});
     slot.addEventListener('focusout',function(e){if(e.relatedTarget&&slot.contains(e.relatedTarget))return;if(focusedCard===b){stopCardTrailer();focusedCard=null;focusedCardMeta=null;clearTimeout(heroTimer);}M.layout(document.getElementById('main'),function(){slot.classList.remove('is-focused');status.hidden=true;status.textContent='';});});return slot;
@@ -307,7 +307,7 @@
     stopPreviews();clearTimeout(heroTimer);
     var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
     app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||12};});
-    app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';append(app,screen);
+    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';append(app,screen);
     if(state.page==='settings')renderSettings(screen);
     else if(state.page==='search')renderSearch(screen);
     else if(state.page==='saved')renderSaved(screen);
@@ -397,7 +397,7 @@
     if(dubList&&st.run&&dubPending().length){toast('Provjera već traje · '+(dubList.length-dubPending().length)+' od '+dubList.length);return;}
     st.seen={};st.run=1;st.retried=0;dubSkip=Object.create(null);store.write('dubcheck2',st);
     if(dubList)dubKick();else loadDubList();toast('Provjeravam sinkronizirane crtiće, traje oko sedam minuta');}
-  function loadDubList(){if(dubList||dubLoading)return;dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){var raw=(data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500);dubList=C.uniqueMetas(raw,'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;dubKick();if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
+  function loadDubList(){if(dubList||dubLoading)return;dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){var raw=(data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500);dubList=C.uniqueMetas(raw,'luma:dub');dubList.forEach(function(m){if(!m.background)m.background='https://images.metahub.space/background/medium/'+m.id+'/img';});},function(){dubList=[];}).then(function(){dubLoading=false;dubKick();if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
   function dubStrip(content){var strip=el('div','status-strip');dubStatusNode=el('span','loading','');append(strip,dubStatusNode);append(content,strip);dubProgress();}
   function renderDubbed(screen){screen.classList.add('kids-screen');var content=el('div','page-content browse-catalogs');
     if(!dubList){append(content,el('h1','','Djeca'),el('p','loading','Učitavam popis…'));append(screen,content);return;}
