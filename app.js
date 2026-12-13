@@ -378,7 +378,7 @@
   var dubSkip=Object.create(null); // titles an addon failed to answer for; asked once more at the end of the run, never recorded as "no dub" on the first failure
   function dubPending(){var st=dubState();return st.run?(dubList||[]).filter(function(m){return !st.seen[m.id]&&!dubSkip[m.id];}):[];}
   function dubKick(){if(!dubTimer&&config.kidsDub&&dubList&&dubState().run)dubTimer=setTimeout(dubNext,400);}
-  function dubProgress(){if(!dubStatusNode||!dubStatusNode.isConnected||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+dubList.filter(function(m){return st.seen[m.id]&&st.ok[m.id];}).length:'';dubStatusNode.parentNode.hidden=!left;}
+  function dubProgress(){if(!dubStatusNode||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+dubList.filter(function(m){return st.seen[m.id]&&st.ok[m.id];}).length:'';dubStatusNode.parentNode.hidden=!left;}
   function dubNext(){dubTimer=null;if(!config.kidsDub||!dubList)return;var st=dubState();if(!st.run)return;
     // shortcut: with no source addon loaded (signed out, offline) the run waits instead of recording 265 empty answers
     if(state.player||document.hidden||!state.ready||!dubSettled()||navigator.onLine===false||!dubProviders('movie','tt0000001').length){dubTimer=setTimeout(dubNext,5000);return;}

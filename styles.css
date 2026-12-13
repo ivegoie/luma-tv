@@ -346,3 +346,4 @@ h1,h2,h3,strong,b{font-weight:600}
 .source-heading{margin:1.2rem 0 0;font-size:1.2rem;color:var(--text)}
 .source-heading:first-child{margin-top:0}
 .stream-from{margin:.3rem 0 0;font-size:.8rem;color:var(--text-3)}
+.status-strip[hidden]{display:none}
