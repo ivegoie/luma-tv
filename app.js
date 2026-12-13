@@ -536,6 +536,7 @@
       [['Ranije −0,5 s',-.5,'earlier'],['Kasnije +0,5 s',.5,'later'],['Vrati na 0',null,'reset']].forEach(function(item){var b=button(item[0],function(){subtitleController.setOffset(item[1]==null?0:(view.offset||0)+item[1]);},'quiet','subtitle-time-'+item[2]);b.disabled=!view.selected;append(timing,b);});append(subtitleMenu,timing);
       view.choices.forEach(function(t){option(t.label+(t.failed?' · pokušaj opet':''),t.id,!view.automatic&&view.selected===t.id);});
       var message=view.loading?'Tražim i učitavam titlove…':view.error||(!view.choices.some(function(t){return t.croatian;})?'Hrvatski titlovi nisu pronađeni za ovaj izvor.':'');
+      if(view.synced&&!message)message='Vrijeme titla je automatski usklađeno. Za izvorno vrijeme odaberi titl ručno s popisa.';
       if(view.failedProviders&&!view.loading)message+=(message?' ':'')+'Neki dodaci nisu odgovorili.';
       if(message)append(subtitleMenu,el('p','subtitle-note',message));
       subs.textContent=view.selected?(view.choices.find(function(t){return t.id===view.selected&&t.croatian;})?'Titlovi · HR':'Titlovi · uključeni'):'Titlovi';
