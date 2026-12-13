@@ -30,9 +30,14 @@
   var state = {page:'home',addons:[],rows:[],errors:[],hero:null,ready:false,generation:0,searchGeneration:0,query:'',layers:[],player:null},sourceFailures=Object.create(null);
   // A source that kills the TV's browser leaves no error to catch. A marker written before playback and cleared once the video runs
   // tells the next start which source did it; that source is then never picked automatically again (it stays under "Ostali izvori").
-  var crashedStart=store.read('starting','');
-  (function(){var list=store.read('crashed',[]);if(!Array.isArray(list))list=[];if(crashedStart){store.write('starting','');list=list.filter(function(k){return k!==crashedStart;}).concat(String(crashedStart)).slice(-30);store.write('crashed',list);setTimeout(function(){toast('Zadnji izvor je srušio aplikaciju. LUMA ga više neće sama birati');},2500);}list.forEach(function(k){sourceFailures[String(k)]=true;});}());
-  function startSettled(key){if(store.read('starting','')===key)store.write('starting','');}
+  var crashedStart=store.read('starting',null);
+  (function(){var list=store.read('crashed',[]);if(!Array.isArray(list))list=[];
+    if(crashedStart&&crashedStart.key){store.write('starting',null);list=list.filter(function(k){return k!==crashedStart.key;}).concat(String(crashedStart.key)).slice(-30);store.write('crashed',list);
+      // One crashed source per restart would take many restarts to get past a 4K the TV cannot decode, so a crash above 1080p lowers the limit for this device.
+      var lowered=Number(crashedStart.quality)>1080&&config.maxQuality>1080;if(lowered){config.maxQuality=1080;store.write('settings',config);}
+      setTimeout(function(){toast(lowered?'4K izvor je srušio aplikaciju. Kvaliteta je spuštena na 1080p, a možeš je vratiti u Postavkama':'Zadnji izvor je srušio aplikaciju. LUMA ga više neće sama birati');},2500);}
+    list.forEach(function(k){sourceFailures[String(k)]=true;});}());
+  function startSettled(key){var pending=store.read('starting',null);if(pending&&pending.key===key)store.write('starting',null);}
   var searchView=null,submittedQuery='',searchDebounce=Q.debounce({delay:5000,submit:function(query){if(state.page!=='search'||!searchView||!searchView.isConnected)return;submittedQuery=query;runSearch(query,searchView);}});
   var cardTrailer=null,cardTrailerKey='',cardTrailerBlocked=false,focusedCard=null,focusedCardMeta=null;
   var heroTrailer=null,heroTrailerKey='',heroTrailerBlocked=false;
@@ -527,7 +532,7 @@
   }
 
   function startPlayer(meta,videoId,stream,plan,episode,playContext){
-    var startKey=viewerScope()+'|'+videoId+'|'+plan.url,startTimer=null;if(!meta._sample)store.write('starting',startKey);
+    var startKey=viewerScope()+'|'+videoId+'|'+plan.url,startTimer=null;if(!meta._sample)store.write('starting',{key:startKey,quality:E.quality(stream)});
     metrics.start('video');requests.cancelBackground();M.playback(true);var layer=pushLayer('player',meta.name);layer.node.textContent='';var node=layer.node,video=el('video');node.tabIndex=-1;video.preload='auto';video.setAttribute('playsinline','');video.playsInline=true;video.controls=false;video.muted=false;video.defaultMuted=false;try{video.volume=1;}catch(_){}
     // Direct video does not require CORS. HLS.js and external subtitles do.
     var top=el('div','player-top'),title=el('div');append(title,el('h2','',meta.name),el('p','',episode?(episode.title||episode.name||'Epizoda'):stream.name||'Video'));append(top,button('‹ Izvori',popLayer,'quiet','player-back'),title);
@@ -646,7 +651,7 @@
   document.addEventListener('focusin',function(e){if(searchView&&searchView._lumaSearchPending&&!searchView.contains(e.target))searchView._lumaSearchPending();if(e.target.closest('.card-slot')){stopHeroTrailer();return;}stopCardTrailer();var hero=document.getElementById('hero');if(hero&&hero.contains(e.target))queueHeroTrailer();else stopHeroTrailer();imageLoader.refresh();if(discoveryPending)refreshDiscovery();});
   document.addEventListener('scroll',function(){if(!window.IntersectionObserver){mountShelves(document.getElementById('main'),false);imageLoader.refresh();}if(cardTrailerKey&&!cardPreviewVisible())stopCardTrailer();if(heroTrailer&&!heroVisible())stopHeroTrailer();else if(!heroTrailerKey&&state.hero&&heroTrailerAllowed(state.hero))queueHeroTrailer();},true);
   window.addEventListener('resize',function(){if(!window.IntersectionObserver){mountShelves(document.getElementById('main'),false);imageLoader.refresh();}if(cardTrailerKey&&!cardPreviewVisible())stopCardTrailer();if(heroTrailer&&!heroVisible())stopHeroTrailer();else if(!heroTrailerKey&&state.hero&&heroTrailerAllowed(state.hero))queueHeroTrailer();});
-  document.addEventListener('visibilitychange',function(){if(document.hidden){if(store.read('starting',''))store.write('starting','');stopPreviews();var layer=state.layers[state.layers.length-1],trailer=layer&&layer.trailer&&layer.trailer();if(trailer)trailer.pause();}if(document.hidden&&state.player){state.player.cancelNext(false);state.player.video.pause();}else if(!document.hidden&&account.status().connected&&!state.player)syncAccount();checkUpdate();});
+  document.addEventListener('visibilitychange',function(){if(document.hidden){stopPreviews();var layer=state.layers[state.layers.length-1],trailer=layer&&layer.trailer&&layer.trailer();if(trailer)trailer.pause();}if(document.hidden&&state.player){state.player.cancelNext(false);state.player.video.pause();}else if(!document.hidden&&account.status().connected&&!state.player)syncAccount();checkUpdate();});
   // TVs resume the app instead of restarting it, so a new deploy is picked up when the app is reopened, never mid-playback.
   function checkUpdate(){if(document.hidden||state.player||!window.fetch)return;fetch('version.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(info){var tried=null;try{tried=sessionStorage.getItem('luma-reloaded');}catch(_){}if(!info||document.hidden||state.player||!window.LumaRuntime.shouldReload(build,info.v,tried))return;try{sessionStorage.setItem('luma-reloaded',info.v);}catch(_){return;}location.reload();}).catch(function(){});}
   window.addEventListener('pagehide',stopPreviews);
