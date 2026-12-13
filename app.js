@@ -65,21 +65,26 @@
   function openLogin(){
     var layer=pushLayer('account-login','Prijava u Stremio'),generation=0,timer,remember=true,closed=false;
     var wrap=el('div','login-layout'),copy=el('div','login-copy'),panel=el('div','login-code-panel');
-    append(copy,el('div','hero-eyebrow','Tvoj Stremio, u LUMI'),el('h1','','Jedan račun.\nTvoja večer.'),el('p','','Poveži Stremio račun za svoje dodatke, Moju listu i nastavak gledanja na svim uređajima.'),el('p','note','Na mobitelu skeniraj QR ili otvori prikazanu Stremio poveznicu i potvrdi prijavu. Lozinku upisuješ samo u Stremiju.'));
-    var keep=button('Ostani prijavljen na ovom TV-u: da',function(){remember=!remember;keep.textContent='Ostani prijavljen na ovom TV-u: '+(remember?'da':'ne');keep.setAttribute('aria-pressed',String(remember));},'quiet','remember-account');keep.setAttribute('aria-pressed','true');append(copy,keep,el('p','note','LUMA sprema prijavu na ovom uređaju ako odabereš ostati prijavljen. Dodaci i napredak razmjenjuju se izravno sa Stremiom.'));
-    var status=el('p','note','');status.setAttribute('role','status');var codeArea=el('div'),retry=button('Novi kod',begin,'quiet','login-retry');append(panel,codeArea,status,retry);append(wrap,copy,panel);append(layer.body,wrap);
+    append(copy,el('h1','','Poveži Stremio račun'));
+    // Three numbered steps: from the sofa nobody reads a paragraph to find out what to do with a QR code.
+    var steps=el('ol','login-steps');['Skeniraj QR kod mobitelom','Prijavi se u Stremio i potvrdi','LUMA se poveže sama'].forEach(function(text,i){append(steps,append(el('li'),el('span','login-step',i+1),el('span','',text)));});append(copy,steps);
+    var keep=button('Uključeno',function(){remember=!remember;keep.textContent=remember?'Uključeno':'Isključeno';keep.setAttribute('aria-pressed',String(remember));},'toggle','remember-account');keep.setAttribute('aria-pressed','true');keep.setAttribute('aria-label','Ostani prijavljen na ovom TV-u');
+    append(copy,append(el('div','login-keep'),el('span','','Ostani prijavljen na ovom TV-u'),keep),el('p','note','Lozinku upisuješ samo u Stremiju.'));
+    var status=el('p','login-status','');status.setAttribute('role','status');var codeArea=el('div','login-code'),retry=button('Novi kod',begin,'quiet','login-retry');append(panel,codeArea,status,retry);append(wrap,copy,panel);append(layer.body,wrap);
+    function say(text,waiting){status.textContent=text;status.classList.toggle('is-waiting',!!waiting);}
     layer.cleanup=function(){closed=true;generation++;clearTimeout(timer);};
-    function begin(){clearTimeout(timer);var run=++generation,started=Date.now();codeArea.textContent='';status.textContent='Dohvaćam kod iz Stremija…';retry.disabled=true;
+    function begin(){clearTimeout(timer);var run=++generation,started=Date.now();codeArea.textContent='';say('Dohvaćam kod iz Stremija…',true);retry.disabled=true;
       account.createLink().then(function(data){if(closed||run!==generation)return;retry.disabled=false;
         if(data.qrcode){var qr=image(data.qrcode,'login-qr','QR za prijavu u Stremio');qr.loading='eager';append(codeArea,qr);}
-        append(codeArea,el('p','pair-code',data.code),el('p','pair-link',data.link));status.textContent='Čekam potvrdu u Stremiju…';
-        function poll(){if(closed||run!==generation)return;if(Date.now()-started>10*60*1000){status.textContent='Isteklo je vrijeme za povezivanje. Zatraži novi kod.';return;}
+        var tiles=el('div','pair-code');tiles.setAttribute('aria-label','Kod '+data.code);String(data.code).split('').forEach(function(ch){append(tiles,el('span','',ch));});
+        append(codeArea,append(el('p','pair-link'),el('span','','ili otvori '),el('strong','',hostName(data.link)),el('span','',' i upiši kod')),tiles);say('Čekam potvrdu u Stremiju…',true);
+        function poll(){if(closed||run!==generation)return;if(Date.now()-started>10*60*1000){say('Isteklo je vrijeme za povezivanje. Zatraži novi kod.');return;}
           account.readLink(data.code).then(function(key){if(closed||run!==generation)return;if(!key){timer=setTimeout(poll,3000);return;}
-            status.textContent='Prijava potvrđena. Preuzimam tvoje dodatke i biblioteku…';retry.disabled=true;
-            account.connect(key,remember,function(){return !closed&&run===generation;}).then(function(){if(closed||run!==generation)return;popLayer();render();toast('Stremio račun je povezan.');}).catch(function(e){if(closed||run!==generation)return;retry.disabled=false;status.textContent=e.message;if(account.status().connected){append(panel,button('Nastavi i ponovi sinkronizaciju',function(){popLayer();setPage('settings');syncAccount();},'primary','login-connected'));}});
-          }).catch(function(e){if(closed||run!==generation)return;status.textContent=e.message;if(e.code!==101)timer=setTimeout(poll,5000);});
+            say('Prijava potvrđena. Preuzimam tvoje dodatke i biblioteku…',true);retry.disabled=true;
+            account.connect(key,remember,function(){return !closed&&run===generation;}).then(function(){if(closed||run!==generation)return;popLayer();render();toast('Stremio račun je povezan.');}).catch(function(e){if(closed||run!==generation)return;retry.disabled=false;say(e.message);if(account.status().connected){append(panel,button('Nastavi i ponovi sinkronizaciju',function(){popLayer();setPage('settings');syncAccount();},'primary','login-connected'));}});
+          }).catch(function(e){if(closed||run!==generation)return;say(e.message);if(e.code!==101)timer=setTimeout(poll,5000);});
         }timer=setTimeout(poll,2500);
-      }).catch(function(e){if(closed||run!==generation)return;retry.disabled=false;status.textContent=e.message;});
+      }).catch(function(e){if(closed||run!==generation)return;retry.disabled=false;say(e.message);});
     }begin();focus(keep);
   }
   function latestProgress(meta){var entries=Object.keys(history).map(function(k){return history[k];}).filter(function(h){return h&&h.meta&&C.key(h.meta)===C.key(meta)&&h.time>0;});entries.sort(function(a,b){return b.at-a.at;});return entries[0]||null;}
