@@ -372,3 +372,6 @@ button:focus .dub-badge{color:#fff}
 .kids-screen.browse-screen .hero{height:50vh}
 .kids-screen .rail.grid .card,.kids-screen .rail.grid .card-art,.kids-screen .rail.grid .more-card{border-radius:1.3rem}
 .kids-screen .rail.grid .card-slot.is-focused>.card:focus{box-shadow:0 .55rem 0 #0b0e2e}
+/* Nastavi gledati, edit mode: every title wears a remove mark. */
+.rail.is-removing .card-art{position:relative}
+.rail.is-removing .card-art:after{content:'\00d7';position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#0b0c10b3;color:#fff;font-size:4rem;font-weight:500;line-height:1}

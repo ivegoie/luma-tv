@@ -63,6 +63,7 @@
       if(p.finished&&p.nextId){state.video_id=p.nextId;state.timeOffset=1;state.duration=0;state.timeWatched=0;state.flaggedWatched=0;}
       if(item.removed)item.temp=true;changed=true;
     }
+    if(edit.rewind&&edit.rewind.at>=stamp(state.lastWatched)&&amount(state.timeOffset)>0){state.timeOffset=0;changed=true;} // "remove from continue watching": the same rewind Stremio's own dismiss does; newer progress wins
     if(changed)item._mtime=new Date(Math.max(stamp(item._mtime),edit.at)).toISOString();
     return item;
   }
@@ -95,6 +96,8 @@
     function effective(){var items=copy(data.items);Object.keys(data.pending).forEach(function(id){items[id]=mergeItem(items[id],data.pending[id]);});return items;}
     function getViews(){return views(effective());}
     function watched(){var items=effective(),out=[];Object.keys(items).forEach(function(id){var item=items[id];if(!validItem(item)||item.removed&&!item.temp)return;var s=item.state,at=stamp(s.lastWatched);if(!at&&!amount(s.timeWatched)&&!amount(s.overallTimeWatched)&&!amount(s.timesWatched))return;var meta=C.cleanMeta({id:item._id,type:item.type,name:item.name,poster:item.poster,posterShape:item.posterShape,behaviorHints:item.behaviorHints});if(meta)out.push({meta:meta,at:at||stamp(item._mtime)});});return out.sort(function(a,b){return b.at-a.at;}).slice(0,40);}
+    // Titles watched to the end at least once (Stremio counts a title watched after 70% of its length).
+    function finished(){var items=effective(),out=[];Object.keys(items).forEach(function(id){var item=items[id];if(!validItem(item)||item.removed&&!item.temp)return;var s=item.state;if(!amount(s.timesWatched)&&!amount(s.flaggedWatched))return;var meta=C.cleanMeta({id:item._id,type:item.type,name:item.name,poster:item.poster,posterShape:item.posterShape,behaviorHints:item.behaviorHints});if(meta)out.push({meta:meta,at:stamp(s.lastWatched)||stamp(item._mtime)});});return out.sort(function(a,b){return b.at-a.at;});}
     function getItem(id){var edit=data.pending[id],item=data.items[id];return edit?mergeItem(item,edit):item?copy(item):null;}
     function flushInside(t){var edits=copy(data.pending),ids=Object.keys(edits);if(!ids.length)return Promise.resolve();
       var chain=Promise.resolve();for(var start=0;start<ids.length;start+=100)(function(batch){chain=chain.then(function(){return post('datastoreGet',{collection:'libraryItem',ids:batch,all:false},t);}).then(function(remote){
@@ -129,7 +132,7 @@
     function disconnect(){epoch++;session=null;syncing=null;flushing=null;data={userId:null,addons:[],items:{},pending:{},lastSync:0};error='';store.write('stremio-session',null);store.write('stremio-cache',null);emit('disconnected');}
     function edit(meta,part){if(!session||!safeId(meta.id)||meta._sample||meta.id==='custom-direct')return;var at=time(),prev=data.pending[meta.id]||{meta:copy(meta)};
       var next=Object.assign({},prev,{meta:copy(meta),at:at});if(part.bookmark!==undefined)next.bookmark={value:part.bookmark,at:at};
-      if(part.progress)next.progress=Object.assign({},part.progress,{at:at});data.pending[meta.id]=next;persist();emit('local');}
+      if(part.progress)next.progress=Object.assign({},part.progress,{at:at});if(part.rewind)next.rewind={at:at};data.pending[meta.id]=next;persist();emit('local');}
     function setBookmark(meta,value){edit(meta,{bookmark:!!value});return flush();}
     function recordProgress(meta,videoId,progress){edit(meta,{progress:Object.assign({},progress,{videoId:videoId})});}
     function changeAddon(url,manifest,remove){var t=ticket();return queue(function(){return post('addonCollectionGet',{type:'AddonCollectionGet',update:true},t).then(function(res){
@@ -152,7 +155,7 @@
         if(r&&r.error){if(r.error.code===101)return null;throw err('Stremio povezivanje nije dostupno (kod '+r.error.code+').',r.error.code);}
         var v=result(r);return v&&typeof v.authKey==='string'?v.authKey:null;
       });}
-    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink};
+    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink};
   }
   return {ready:ready,codecReady:function(){return !!pako;},createClient:createClient,mergeItem:mergeItem,views:views,addonList:addonList,unpackWatched:unpackWatched,packWatched:packWatched,episodeIds:episodeIds};
 }));
