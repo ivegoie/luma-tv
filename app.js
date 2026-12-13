@@ -218,7 +218,7 @@
   function rowTitle(row){if(row.sample)return 'Upoznaj svoj player';var c=row.catalog,name=c.name||c.id,type=c.type==='movie'?'Filmovi':c.type==='series'?'Serije':c.type;
     if(row.addon.manifest.id==='com.linvo.cinemeta')name=({top:'Popularno',year:'Novo',imdbRating:'Visoko ocijenjeno'})[c.id]||name;
     return type+' · '+name+(row.extra.genre?' · '+row.extra.genre:'');}
-  function shelf(row,id){var section=el('section','shelf is-lazy'),loadStarted=false,head=el('div','shelf-head'),cols=row.cols||7,rail=el('div','rail grid'),shown=row.all?48:cols-1,mounted=false,savedLeft=0;append(head,el('h2','',row.title||rowTitle(row)));append(section,head,rail);rail.dataset.rail=id;
+  function shelf(row,id){var section=el('section','shelf is-lazy'),loadStarted=false,head=el('div','shelf-head'),cols=row.cols||7,rail=el('div','rail grid'),shown=row.all?48:cols-1,mounted=false,savedLeft=0;append(head,el('h2','',row.title||rowTitle(row)));append(section,head,rail);rail.dataset.rail=id;if(row.kid)section.dataset.kid=row.kid;
     function fill(){var previous=rail.scrollLeft,items=(row.items||[]).filter(function(meta){return !row._filterOpinions||experience.rating(meta)!==-1;});rail.textContent='';items.slice(0,shown).forEach(function(meta,i){append(rail,card(meta,id+'-'+i,row.progress&&row.progress[C.key(meta)]));});
       if(!items.length&&row._load&&!row.loaded){var retry=button(row.error?'Ponovi':'Učitavam…',function(){loadStarted=false;load();},'more-card',id+'-load');retry.disabled=!row.error;append(rail,retry);}
       if(shown<items.length)append(rail,button('Još',function(){var first=shown;shown+=cols*2;fill();focus(rail.querySelector('[data-focus="'+id+'-'+first+'"]'));},'more-card',id+'-more'));
@@ -408,12 +408,13 @@
     if(!movies.length&&!series.length){append(content,el('h1','','Djeca'),dubPending().length?textBlock('Tražim sinkronizirane crtiće','Ovdje će se pojaviti samo crtići za koje tvoji dodaci stvarno imaju sinkronizirani izvor koji se može pustiti'):textBlock('Tvoji dodaci ne mogu pustiti nijedan sinkronizirani crtić','Za sve crtiće na izvornom jeziku isključi „Sinkronizirano" u Postavke → Reprodukcija'));append(screen,content);return;}
     function year(m){return Number((/\d{4}/.exec(String(m.releaseInfo||''))||[0])[0]);}
     // Every title appears in exactly one row: the most popular first, then what is left by kind and age.
-    var used=Object.create(null);function take(title,keep,limit){var items=movies.filter(function(m){return !used[m.id]&&keep(m);}).slice(0,limit||1000);items.forEach(function(m){used[m.id]=true;});if(items.length)rows.push({title:title,items:items});}
+    var used=Object.create(null);function take(title,kid,keep,limit){var items=movies.filter(function(m){return !used[m.id]&&keep(m);}).slice(0,limit||1000);items.forEach(function(m){used[m.id]=true;});if(items.length)rows.push({title:title,kid:kid,items:items});}
     function animated(m){return (m.genres||[]).some(function(g){return R.genreKey(g)==='animation';});}
-    take('Najpopularnije',function(){return true;},20);take('Novo',function(m){return year(m)>=2024;});take('Igrani filmovi',function(m){return !animated(m);});
-    take('Od 2015. do 2023.',function(m){return year(m)>=2015;});take('Od 2000. do 2014.',function(m){return year(m)>=2000;});take('Klasici',function(){return true;});
-    if(series.length)rows.push({title:'Sinkronizirane serije',items:series});
+    take('Najpopularnije','star',function(){return true;},20);take('Novo','spark',function(m){return year(m)>=2024;});take('Igrani filmovi','clap',function(m){return !animated(m);});
+    take('Od 2015. do 2023.','rocket',function(m){return year(m)>=2015;});take('Od 2000. do 2014.','heart',function(m){return year(m)>=2000;});take('Klasici','crown',function(){return true;});
+    if(series.length)rows.push({title:'Sinkronizirane serije',kid:'tv',items:series});
     var first=movies[0]||series[0];screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);
+    var spoken={hr:'hrvatskom',bs:'bosanskom',sr:'srpskom'}[(checked.ok[first.id]||[])[0]];if(spoken){var stamp=el('div','kid-stamp');append(stamp,el('span','','Na'),el('strong','',spoken));append(screen.querySelector('.hero'),stamp);}
     rows.forEach(function(row,i){if(row.items.length)append(content,shelf(row,'dubbed-'+i));});append(screen,content);
   }
   function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){loadDubList();renderDubbed(screen);return;}if(state.page==='kids')screen.classList.add('kids-screen');var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
