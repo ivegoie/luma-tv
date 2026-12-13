@@ -71,7 +71,7 @@
     var keep=button('Uključeno',function(){remember=!remember;keep.textContent=remember?'Uključeno':'Isključeno';keep.setAttribute('aria-pressed',String(remember));},'toggle','remember-account');keep.setAttribute('aria-pressed','true');keep.setAttribute('aria-label','Ostani prijavljen na ovom TV-u');
     append(copy,append(el('div','login-keep'),el('span','','Ostani prijavljen na ovom TV-u'),keep),el('p','note','Lozinku upisuješ samo u Stremiju'));
     var status=el('p','login-status','');status.setAttribute('role','status');var codeArea=el('div','login-code'),retry=button('Novi kod',begin,'quiet','login-retry');append(panel,codeArea,status,retry);append(wrap,copy,panel);append(layer.body,wrap);
-    function say(text,waiting){status.textContent=text;status.classList.toggle('is-waiting',!!waiting);}
+    function say(text){status.textContent=text;}
     layer.cleanup=function(){closed=true;generation++;clearTimeout(timer);};
     function begin(){clearTimeout(timer);var run=++generation,started=Date.now();codeArea.textContent='';say('Dohvaćam kod iz Stremija…',true);retry.disabled=true;
       account.createLink().then(function(data){if(closed||run!==generation)return;retry.disabled=false;
