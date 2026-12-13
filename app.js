@@ -414,7 +414,6 @@
     take('Od 2015. do 2023.','rocket',function(m){return year(m)>=2015;});take('Od 2000. do 2014.','heart',function(m){return year(m)>=2000;});take('Klasici','crown',function(){return true;});
     if(series.length)rows.push({title:'Sinkronizirane serije',kid:'tv',items:series});
     var first=movies[0]||series[0];screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);
-    var spoken={hr:'hrvatskom',bs:'bosanskom',sr:'srpskom'}[(checked.ok[first.id]||[])[0]];if(spoken){var stamp=el('div','kid-stamp');append(stamp,el('span','','Na'),el('strong','',spoken));append(screen.querySelector('.hero'),stamp);}
     rows.forEach(function(row,i){if(row.items.length)append(content,shelf(row,'dubbed-'+i));});append(screen,content);
   }
   function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){loadDubList();renderDubbed(screen);return;}if(state.page==='kids')screen.classList.add('kids-screen');var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
