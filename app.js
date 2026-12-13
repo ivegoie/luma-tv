@@ -9,10 +9,13 @@
   config.autoTrailers=config.autoTrailers!==false;
   config.connectionMode=['auto','slow','normal'].indexOf(config.connectionMode)>=0?config.connectionMode:'auto';
   config.subtitleLanguage=config.subtitleLanguage==='off'?'off':'hr';
-  var CAPTION_SIZES=[['s','Mali',.8],['m','Srednji',1],['l','Veliki',1.3],['xl','Vrlo veliki',1.65]];
-  function captionSize(){return CAPTION_SIZES.filter(function(x){return x[0]===config.subtitleSize;})[0]||CAPTION_SIZES[1];}
-  function applyCaptionSize(){config.subtitleSize=captionSize()[0];document.documentElement.style.setProperty('--caption-scale',String(captionSize()[2]));}
-  applyCaptionSize();
+  var CAPTION_SIZES=[['s','Mali',.8],['m','Srednji',1],['l','Veliki',1.3],['xl','Vrlo veliki',1.65]],CAPTION_COLORS=[['white','Bijela','#fff'],['yellow','Žuta','#ffe45c']],CAPTION_BACKS=[['shadow','Samo sjena','transparent'],['box','Poluprozirna','rgba(0,0,0,.62)'],['solid','Crna','#000']],CAPTION_SPOTS=[['low','Nisko','3%'],['normal','Srednje','6%'],['high','Visoko','13%']];
+  function pick(options,value,fallback){return options.filter(function(x){return x[0]===value;})[0]||options[fallback||0];}
+  // One set of CSS variables styles the player captions and the settings preview alike.
+  function applyCaptionStyle(){var root=document.documentElement.style,size=pick(CAPTION_SIZES,config.subtitleSize,1),color=pick(CAPTION_COLORS,config.subtitleColor),back=pick(CAPTION_BACKS,config.subtitleBackground),spot=pick(CAPTION_SPOTS,config.subtitlePosition,1);
+    config.subtitleSize=size[0];config.subtitleColor=color[0];config.subtitleBackground=back[0];config.subtitlePosition=spot[0];config.subtitleSync=config.subtitleSync!==false;
+    root.setProperty('--caption-scale',String(size[2]));root.setProperty('--caption-color',color[2]);root.setProperty('--caption-back',back[2]);root.setProperty('--caption-bottom',spot[2]);}
+  applyCaptionStyle();
   config.oneClick=config.oneClick!==false;config.autoNext=config.autoNext!==false;config.nextDelay=[5,10,15].indexOf(Number(config.nextDelay))>=0?Number(config.nextDelay):15;config.maxQuality=[720,1080,2160].indexOf(Number(config.maxQuality))>=0?Number(config.maxQuality):2160;config.introDB=config.introDB!==false;
   config.server='';config.torrents=false; // server/torrent settings were removed in 0.7.7; never leave them on with no way to turn them off
   
@@ -114,6 +117,13 @@
     if(active===hero&&direction==='down'){var firstShelf=app.querySelector('.shelf');if(firstShelf&&firstShelf._lumaMount)firstShelf._lumaMount();focus(app.querySelector('.card'));return;}
     if(active===hero&&direction==='right'){if(hero._lumaPlayback)stopHeroTrailer();focus(hero.querySelector('[data-focus="hero-play"]'));return;}
     if(active===hero&&direction==='up'){focus(app.querySelector('[data-focus="nav-'+state.page+'"]'));return;}
+    // Settings: Right from a category enters its panel at the top; Left from the panel's first column returns to the category.
+    var openPanel=!state.layers.length&&active&&app.querySelector('.settings-section:not([hidden])');
+    if(openPanel&&direction==='down'&&active.closest('.topbar')){focus(app.querySelector('.settings-tab[aria-selected="true"]'));return;}
+    // Inside a panel the rows form one column: never drift sideways into the category list.
+    if(openPanel&&!horizontal&&openPanel.contains(active)){var here=active.getBoundingClientRect(),mid=here.top+here.height/2,sign=direction==='down'?1:-1,row=focusable(openPanel).map(function(n){var r=n.getBoundingClientRect();return {n:n,dy:(r.top+r.height/2-mid)*sign,dx:Math.abs(r.left-here.left)};}).filter(function(x){return x.dy>5;}).sort(function(a,b){return a.dy-b.dy||a.dx-b.dx;})[0];if(row)focus(row.n);else if(direction==='up')focus(app.querySelector('[data-focus="nav-settings"]'));return;}
+    if(openPanel&&direction==='right'&&active.closest('.settings-tabs')){var firstControl=focusable(openPanel)[0];if(firstControl){focus(firstControl);return;}}
+    if(openPanel&&direction==='left'&&openPanel.contains(active)){var box=active.getBoundingClientRect();if(!focusable(openPanel).some(function(n){var r=n.getBoundingClientRect();return n!==active&&r.right<=box.left+3&&r.bottom>box.top+3&&r.top<box.bottom-3;})){focus(app.querySelector('.settings-tab[aria-selected="true"]'));return;}}
     var now=Date.now();smoothFocus=now-lastNavigation>160&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);lastNavigation=now;
     // Horizontal rails have deterministic neighbours: avoid measuring every catalog card on every key.
     if(rail&&horizontal){var railItem=active.closest('.card-slot')||active,sibling=direction==='left'?railItem.previousElementSibling:railItem.nextElementSibling;
@@ -280,7 +290,7 @@
     if(account.status().connected&&(account.status().error||account.status().pending)){var issue=el('div','status-strip');append(issue,el('span','',syncLabel()),button('Ponovi sinkronizaciju',syncAccount,'inline','retry-sync'));append(rowsEl,issue);}
     var discovery=el('div');discovery.id='discovery-rows';append(rowsEl,discovery);fillDiscovery(discovery,model);
 
-    if(!rows.length&&state.ready){var empty=el('div','status-strip');append(empty,el('span','','Još nema kataloga za ovaj prikaz.'),button('Dodaj dodatak',function(){setPage('settings');},'inline'));append(rowsEl,empty);}
+    if(!rows.length&&state.ready){var empty=el('div','status-strip');append(empty,el('span','','Još nema kataloga za ovaj prikaz.'),button('Dodaj dodatak',function(){state.settingsTab='addons';setPage('settings');},'inline'));append(rowsEl,empty);}
   }
   function startupContext(){var auth=account.status();return {scope:viewerScope(),urls:addonURLs(),persist:!auth.connected||auth.persistent};}
   function scheduleStartupWrite(generation){if(!state.rows.some(function(row){return row._initial&&row.loaded&&!row._cached;}))return;clearTimeout(startupWriteTimer);var context=startupContext();startupWriteTimer=setTimeout(function(){if(generation===state.generation&&context.scope===viewerScope()&&!state.player)startupCache.write(context,state.rows,state.addons);},300);}
@@ -441,11 +451,13 @@
 
   // Keep this screen concise: labels, values and actions; no standing tutorial or source badges.
   function renderSettings(screen){
-    var content=el('div','page-content settings-page'),list=el('div','settings-list');append(content,el('h1','','Postavke'));
-    function section(title){var node=el('section','settings-section'),body=el('div','settings-fields');append(node,el('h2','',title),body);append(list,node);return body;}
+    var content=el('div','page-content settings-page'),layout=el('div','settings-layout'),tabs=el('div','settings-tabs'),list=el('div','settings-panels'),panels={};tabs.setAttribute('role','tablist');append(content,el('h1','','Postavke'));
+    // Categories on the left, the chosen category's settings on the right: moving focus over a category shows it, as TV menus do.
+    function showTab(id){state.settingsTab=id;Object.keys(panels).forEach(function(key){panels[key].node.hidden=key!==id;panels[key].tab.setAttribute('aria-selected',String(key===id));});}
+    function section(title,id){var node=el('section','settings-section'),body=el('div','settings-fields'),tab=button(title,function(){showTab(id);},'settings-tab','settings-tab-'+id);tab.setAttribute('role','tab');tab.addEventListener('focus',function(){showTab(id);});node.setAttribute('role','tabpanel');node.setAttribute('aria-label',title);panels[id]={node:node,tab:tab};append(tabs,tab);append(node,el('h2','',title),body);append(list,node);return body;}
     function actions(body){var row=el('div','actions');append(body,row);return row;}
     function switchButton(label,value,change,id){var b=button(value(),function(){change();saveSettings();b.textContent=value();b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));},'toggle',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));return b;}
-    var auth=account.status(),accountBody=section('Račun');
+    var auth=account.status(),accountBody=section('Račun','account');
     if(auth.connected){
       var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('p','account-email',auth.user.email),syncStatus);
       append(actions(accountBody),button('Sinkroniziraj',function(){var b=this;b.disabled=true;b.textContent='Sinkroniziram…';account.sync().catch(function(){}).then(function(){b.disabled=false;b.textContent='Sinkroniziraj';});},'quiet','account-sync'),button('Odjavi se',function(){
@@ -453,7 +465,7 @@
         append(l.body,button('Odustani',popLayer,'primary'),button('Odjavi se',function(){account.disconnect();popLayer();render();},'quiet','confirm-logout'));initialFocus(l.node);
       },'quiet','account-logout'));
     }else append(accountBody,button('Prijavi se',openLogin,'primary','settings-login'));
-    var playbackSettings=section('Reprodukcija');
+    var playbackSettings=section('Reprodukcija','playback'),autoSettings=section('Automatika','auto'),captionSettings=section('Titlovi','captions');
     function settingRow(body,label,control){var row=el('div','setting-inline');append(row,el('span','',label),control);append(body,row);}
     var connectionNames={auto:'Automatski',slow:'Slabija · do 1080p',normal:'Standardna'},connectionButton=button(connectionNames[config.connectionMode],function(){var modes=['auto','slow','normal'];config.connectionMode=modes[(modes.indexOf(config.connectionMode)+1)%modes.length];saveSettings();connectionButton.textContent=connectionNames[config.connectionMode];qualityButton.textContent=qualityLabel();},'quiet','connection-mode');settingRow(playbackSettings,'Veza',connectionButton);
     settingRow(playbackSettings,'Gledanje jednim klikom',switchButton('Gledanje jednim klikom',function(){return config.oneClick?'Uključeno':'Isključeno';},function(){config.oneClick=!config.oneClick;},'one-click'));
@@ -461,23 +473,25 @@
     var qualityButton=button(qualityLabel(),function(){var values=networkPolicy().slow?[1080,720]:[2160,1080,720];config.maxQuality=values[(values.indexOf(networkPolicy().quality)+1)%values.length];saveSettings();qualityButton.textContent=qualityLabel();},'quiet','quality-limit');settingRow(playbackSettings,'Kvaliteta',qualityButton);
     settingRow(playbackSettings,'Kompatibilniji izvori',switchButton('Kompatibilniji izvori',function(){return config.compatibleSources?'Uključeno':'Isključeno';},function(){config.compatibleSources=!config.compatibleSources;},'compatible-sources'));
     var languageButton=button(config.audioLanguage==='original'?'Izvorni jezik':'Engleski',function(){config.audioLanguage=config.audioLanguage==='original'?'en':'original';saveSettings();languageButton.textContent=config.audioLanguage==='original'?'Izvorni jezik':'Engleski';},'quiet','audio-language');settingRow(playbackSettings,'Zvuk',languageButton);
-    settingRow(playbackSettings,'Automatska sljedeća epizoda',switchButton('Automatska sljedeća epizoda',function(){return config.autoNext?'Uključeno':'Isključeno';},function(){config.autoNext=!config.autoNext;},'auto-next'));
-    var delayButton=button(config.nextDelay+' s',function(){var delays=[5,10,15];config.nextDelay=delays[(delays.indexOf(config.nextDelay)+1)%delays.length];saveSettings();delayButton.textContent=config.nextDelay+' s';},'quiet','next-delay');settingRow(playbackSettings,'Odbrojavanje',delayButton);
-    settingRow(playbackSettings,'Preskoči uvod',switchButton('Preskoči uvod · IntroDB',function(){return config.introDB?'Uključeno':'Isključeno';},function(){config.introDB=!config.introDB;},'skip-intro-setting'));
-    settingRow(playbackSettings,'Automatski traileri',switchButton('Automatski traileri',function(){return config.autoTrailers?'Uključeni':'Isključeni';},function(){config.autoTrailers=!config.autoTrailers;stopPreviews();},'toggle-trailers'));
-    settingRow(playbackSettings,'Titlovi',switchButton('Zadani titlovi',function(){return config.subtitleLanguage==='hr'?'Hrvatski':'Isključeni';},function(){config.subtitleLanguage=config.subtitleLanguage==='hr'?'off':'hr';},'subtitle-preference'));
-    var sizeButton=button(captionSize()[1],function(){config.subtitleSize=CAPTION_SIZES[(CAPTION_SIZES.indexOf(captionSize())+1)%CAPTION_SIZES.length][0];applyCaptionSize();saveSettings();sizeButton.textContent=captionSize()[1];},'quiet','subtitle-size');settingRow(playbackSettings,'Veličina titlova',sizeButton);
-    // Real size on this screen, over a film frame, so the viewer judges legibility from the sofa before starting a film.
-    var captionPreview=el('div','caption-preview'),frame=state.hero&&(state.hero.background||state.hero.poster);if(frame)append(captionPreview,image(frame,''));append(captionPreview,el('span','','Ovako će titlovi izgledati\ntijekom gledanja.'));append(playbackSettings,captionPreview);
-    var addons=section('Dodaci');
+    settingRow(autoSettings,'Automatska sljedeća epizoda',switchButton('Automatska sljedeća epizoda',function(){return config.autoNext?'Uključeno':'Isključeno';},function(){config.autoNext=!config.autoNext;},'auto-next'));
+    var delayButton=button(config.nextDelay+' s',function(){var delays=[5,10,15];config.nextDelay=delays[(delays.indexOf(config.nextDelay)+1)%delays.length];saveSettings();delayButton.textContent=config.nextDelay+' s';},'quiet','next-delay');settingRow(autoSettings,'Odbrojavanje',delayButton);
+    settingRow(autoSettings,'Preskoči uvod',switchButton('Preskoči uvod · IntroDB',function(){return config.introDB?'Uključeno':'Isključeno';},function(){config.introDB=!config.introDB;},'skip-intro-setting'));
+    settingRow(autoSettings,'Automatski traileri',switchButton('Automatski traileri',function(){return config.autoTrailers?'Uključeni':'Isključeni';},function(){config.autoTrailers=!config.autoTrailers;stopPreviews();},'toggle-trailers'));
+    // The preview shows the real on-screen look over a film frame, so the viewer judges legibility from the sofa before starting a film.
+    var captionPreview=el('div','caption-preview'),frame=state.hero&&(state.hero.background||state.hero.poster);if(frame)append(captionPreview,image(frame,''));append(captionPreview,append(el('p'),el('span','','Ovako će titlovi izgledati\ntijekom gledanja.')));append(captionSettings,captionPreview);
+    settingRow(captionSettings,'Zadani titlovi',switchButton('Zadani titlovi',function(){return config.subtitleLanguage==='hr'?'Hrvatski':'Isključeni';},function(){config.subtitleLanguage=config.subtitleLanguage==='hr'?'off':'hr';},'subtitle-preference'));
+    function captionChoice(label,key,options,id){var b=button(pick(options,config[key])[1],function(){config[key]=options[(options.indexOf(pick(options,config[key]))+1)%options.length][0];applyCaptionStyle();saveSettings();b.textContent=pick(options,config[key])[1];},'quiet',id);settingRow(captionSettings,label,b);}
+    captionChoice('Veličina','subtitleSize',CAPTION_SIZES,'subtitle-size');captionChoice('Boja','subtitleColor',CAPTION_COLORS,'subtitle-color');captionChoice('Podloga','subtitleBackground',CAPTION_BACKS,'subtitle-background');captionChoice('Položaj','subtitlePosition',CAPTION_SPOTS,'subtitle-position');
+    settingRow(captionSettings,'Automatsko usklađivanje vremena',switchButton('Automatsko usklađivanje vremena',function(){return config.subtitleSync?'Uključeno':'Isključeno';},function(){config.subtitleSync=!config.subtitleSync;},'subtitle-sync'));
+    var addons=section('Dodaci','addons');
     addonURLs().forEach(function(url,i){var loaded=state.addons.filter(function(a){return a.url===url;})[0],descriptor=account.descriptors().find(function(d){return d.transportUrl===url;}),row=el('div','addon-item'),name=loaded?loaded.manifest.name:descriptor&&descriptor.manifest?descriptor.manifest.name:'Dodatak '+(i+1),remove=button('Ukloni',function(){confirmRemove(url);},'quiet','remove-addon-'+i);
       if(descriptor&&descriptor.flags&&descriptor.flags.protected){remove.disabled=true;remove.textContent='Službeni';}append(row,el('div','',name),remove);append(addons,row);
     });
     if(!auth.connected&&config.addons.indexOf(C.DEFAULT_ADDON)<0)append(addons,button('Dodaj zadani katalog',function(){if(config.addons.length>=12){toast('Podržano je do 12 dodataka.');return;}config.addons.push(C.DEFAULT_ADDON);saveSettings();loadCatalogs();render();},'quiet'));
     if(auth.unsupported.length)append(addons,el('p','note','Nepodržani dodaci: '+auth.unsupported.join(', ')));
     if(state.errors.length)append(addons,textBlock('Nedostupni dodaci',state.errors.map(function(e){return (e.url?hostName(e.url)+': ':'')+e.error;}).join(' '),'message error'));
-    settingRow(section('Dijagnostika'),'LUMA 0.7.7',button('Otvori',openDiagnostics,'quiet','open-diagnostics'));
-    append(content,list);append(screen,content);
+    settingRow(section('O aplikaciji','about'),'LUMA 0.7.7',button('Otvori',openDiagnostics,'quiet','open-diagnostics'));
+    append(layout,tabs,list);append(content,layout);append(screen,content);showTab(panels[state.settingsTab]?state.settingsTab:'account');
   }
   function confirmRemove(url){var cloud=account.status().connected,l=pushLayer('confirm','Ukloni dodatak');append(l.body,el('p','',cloud?'Ukloniti ovaj dodatak sa Stremio računa i svih povezanih uređaja?':'Ukloniti ovaj dodatak samo iz aplikacije LUMA?'),el('p','note',hostName(url)));append(l.body,button('Zadrži dodatak',popLayer,'primary'),button(cloud?'Ukloni sa Stremio računa':'Ukloni iz aplikacije LUMA',function(){var b=this;if(cloud){b.disabled=true;account.changeAddon(url,null,true).then(function(){popLayer();render();}).catch(function(e){b.disabled=false;toast(e.message);});return;}config.addons=config.addons.filter(function(u){return u!==url;});saveSettings();popLayer();loadCatalogs();render();},'red'));initialFocus(l.node);}
   function openDiagnostics(){var l=pushLayer('diagnostics-layer','Dijagnostika'),v=document.createElement('video'),dl=el('dl','diagnostics');
@@ -497,7 +511,7 @@
     append(controls,subs,audio,nextSource,el('span','spacer'),button('Od početka',function(){seeker.to(0,true);play();showControls();},'quiet','player-restart'));
     var next=E.nextEpisode(meta,videoId);
     if(next)append(controls,button('Sljedeća epizoda',function(){goNext();},'quiet','player-next'));
-    append(bottom,track,times,controls);var subtitleMenu=el('div','player-subtitles'),audioMenu=el('div','player-subtitles player-audio-menu'),captions=el('div','player-captions');subtitleMenu.hidden=true;audioMenu.hidden=true;captions.hidden=true;append(node,video,captions,top,status,bottom,subtitleMenu,audioMenu);
+    append(bottom,track,times,controls);var subtitleMenu=el('div','player-subtitles'),audioMenu=el('div','player-subtitles player-audio-menu'),captions=el('div','player-captions');subtitleMenu.hidden=true;audioMenu.hidden=true;captions.hidden=true;append(captions,el('span'));append(node,video,captions,top,status,bottom,subtitleMenu,audioMenu);
     var skipIntro=button('Preskoči uvod',function(){if(!introSegment)return;try{video.currentTime=introSegment.end;updateIntro();saveProgress(true);}catch(_){toast('Preskakanje trenutačno nije dostupno.');}},'skip-intro quiet','player-skip-intro');skipIntro.hidden=true;
     var nextPanel=el('div','next-episode-panel'),nextLabel=el('h3'),nextActions=el('div','actions'),nextCancel=button('Otkaži',function(){cancelNext();showControls();},'quiet','next-cancel');nextPanel.hidden=true;nextPanel.setAttribute('role','dialog');nextPanel.setAttribute('aria-label','Sljedeća epizoda');append(nextActions,button('Pokreni',function(){goNext();},'primary','next-now'),nextCancel);append(nextPanel,nextLabel,nextActions);append(node,skipIntro,nextPanel);
     var introSegment=null,nextTimer=null,nextDeadline=0,sourceRemembered=false,switchingSource=false;
@@ -506,7 +520,7 @@
     var baseTimeWatched=cloudState.video_id===videoId?(Number(cloudState.timeWatched)||0)/1000:0,baseOverall=(Number(cloudState.overallTimeWatched)||0)/1000;
     function menu(){return !subtitleMenu.hidden?subtitleMenu:!audioMenu.hidden?audioMenu:null;}
     var player={video:video,node:node,show:showControls,toggle:togglePlay,seek:seek,subtitles:subtitleMenu,menu:menu,nextPanel:nextPanel,cancelNext:cancelNext,key:playerKey};state.player=player;
-    controlsState=P.controls({paused:function(){return video.paused||video.ended;},menuOpen:function(){return !!menu()||!nextPanel.hidden;},toggle:togglePlay,focus:function(){focus(track);},visibility:function(visible){var height=visible?bottom.offsetHeight+18:0;node.classList.toggle('idle',!visible);top.setAttribute('aria-hidden',String(!visible));bottom.setAttribute('aria-hidden',String(!visible));captions.style.bottom=visible?height+'px':'6%';if(subtitleController)subtitleController.setControlsVisible(visible,Math.max(30,Math.min(80,(node.clientHeight-height)/node.clientHeight*100)));if(!visible&&(top.contains(document.activeElement)||bottom.contains(document.activeElement)))node.focus();}});
+    controlsState=P.controls({paused:function(){return video.paused||video.ended;},menuOpen:function(){return !!menu()||!nextPanel.hidden;},toggle:togglePlay,focus:function(){focus(track);},visibility:function(visible){var height=visible?bottom.offsetHeight+18:0;node.classList.toggle('idle',!visible);top.setAttribute('aria-hidden',String(!visible));bottom.setAttribute('aria-hidden',String(!visible));captions.style.bottom=visible?height+'px':'';if(subtitleController)subtitleController.setControlsVisible(visible,Math.max(30,Math.min(80,(node.clientHeight-height)/node.clientHeight*100)));if(!visible&&(top.contains(document.activeElement)||bottom.contains(document.activeElement)))node.focus();}});
     seeker=P.seeker({video:video,preview:function(point){paintTimeline(point==null?video.currentTime:point);track.classList.toggle('is-seeking',point!=null);},commit:function(){lastVideoTime=null;health.seek();},error:function(){toast('Premotavanje nije dostupno za ovaj izvor.');}});
     health=P.watchdog({video:video,startupTimeout:networkPolicy().slow?45000:20000,timeout:networkPolicy().slow?30000:20000,repeatThreshold:networkPolicy().slow?20000:12000,buffering:function(value){if(!fatalMessage)status.textContent=value?'Učitavam video…':'';},fail:function(reason){fail(reason==='repeated-buffering'?'Ovaj izvor prečesto zastaje. Odaberi drugi izvor.':'Video ne napreduje. Odaberi drugi izvor.');}});
     function paintTimeline(time){elapsed.textContent=C.formatTime(time);var total=isFinite(video.duration)?video.duration:0;bar.style.transform='scaleX('+(total?Math.max(0,Math.min(1,time/total)):0)+')';track.setAttribute('aria-valuemax',String(Math.floor(total)));track.setAttribute('aria-valuenow',String(Math.floor(time||0)));track.setAttribute('aria-valuetext',C.formatTime(time)+' / '+C.formatTime(total));}
@@ -553,7 +567,7 @@
       subs.textContent=view.selected?(view.choices.find(function(t){return t.id===view.selected&&t.croatian;})?'Titlovi · HR':'Titlovi · uključeni'):'Titlovi';
       if(!subtitleMenu.hidden&&subtitleMenu.contains(old)===false){var restored=oldKey&&subtitleMenu.querySelector('[data-focus="'+oldKey+'"]');focus(restored||subtitleMenu.querySelector('button'));}
     }
-    subtitleController=window.LumaSubtitles.create({video:video,stream:stream,meta:meta,videoId:videoId,episode:episode,preferred:config.subtitleLanguage,protocol:location.protocol,onChange:updateSubtitleMenu,onCue:function(text){captions.textContent=text;captions.hidden=!text;}});
+    subtitleController=window.LumaSubtitles.create({video:video,stream:stream,meta:meta,videoId:videoId,episode:episode,preferred:config.subtitleLanguage,protocol:location.protocol,onChange:updateSubtitleMenu,autosync:config.subtitleSync,onCue:function(text){captions.firstChild.textContent=text;captions.hidden=!text;}});
     subtitleController.add(stream.subtitles,'Izvor',true);
     var subtitleJobs=meta._sample||videoId==='custom-direct'?[]:state.addons.filter(function(a){return C.supports(a.manifest,'subtitles',meta.type,videoId);}).map(function(a){
       var extra=window.LumaSubtitles.extras(stream),retry=Object.keys(extra).length>0;function basic(){return json(C.resourceURL(a.url,'subtitles',meta.type,videoId),{priority:0});}
