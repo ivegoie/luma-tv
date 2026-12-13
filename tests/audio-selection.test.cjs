@@ -77,3 +77,4 @@ test('a requested Croatian dub outranks better-quality sources, and without one 
   assert.equal(E.rank([en4k,plain,hr],base)[0],en4k);assert.deepEqual(E.rank([en4k,plain],{...base,dub:'hr'}),E.rank([en4k,plain],base));
   assert.equal(E.selectAudio([{language:'en',label:'English',enabled:true},{language:'hr',label:'Hrvatski'}],{language:'English'},'hr'),1);assert.equal(E.selectAudio([{language:'en',label:'English',enabled:true},{language:'hr',label:'Hrvatski'}],{language:'English'},'original'),0);
 });
+test('audio tracks are named in full in Croatian, from codes or English words',()=>{assert.equal(E.languageName('AR'),'Arapski');assert.equal(E.languageName('en'),'Engleski');assert.equal(E.languageName('English'),'Engleski');assert.equal(E.languageName('hrv'),'Hrvatski');assert.equal(E.languageName('zz-nonsense'),'');assert.equal(E.languageName(''),'');});

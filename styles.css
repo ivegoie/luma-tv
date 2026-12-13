@@ -282,3 +282,4 @@ h1,h2,h3,strong,b{font-weight:600}
 /* "On" and "selected" are a lighter surface, nothing more: the label already says Uključeno or Isključeno. */
 .toggle[aria-pressed=true],.season-tabs button[aria-pressed=true],.feedback-actions button[aria-pressed=true],.player-subtitles button[aria-pressed=true],.settings-tab[aria-selected=true]{box-shadow:none;background:var(--raised-3);color:#fff}
 .toggle[aria-pressed=true]:focus,.season-tabs button[aria-pressed=true]:focus,.feedback-actions button[aria-pressed=true]:focus,.player-subtitles button[aria-pressed=true]:focus,.settings-tab[aria-selected=true]:focus{background:#fff;color:#111}
+.stream-note{margin:.3rem 0 0;font-size:.9rem;color:var(--text)}

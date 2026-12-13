@@ -14,6 +14,10 @@
     var v=String(value||'').toLowerCase().trim().replace(/_/g,'-'),aliases={eng:'en',english:'en',hrv:'hr',cro:'hr',croatian:'hr',hrvatski:'hr',rus:'ru',russian:'ru',jpn:'ja',japanese:'ja',kor:'ko',korean:'ko',fre:'fr',fra:'fr',french:'fr',ger:'de',deu:'de',german:'de',spa:'es',spanish:'es',ita:'it',italian:'it',por:'pt',portuguese:'pt',hin:'hi',hindi:'hi',chi:'zh',zho:'zh',chinese:'zh',ara:'ar',arabic:'ar',tur:'tr',turkish:'tr',pol:'pl',polish:'pl',ukr:'uk',ukrainian:'uk',swe:'sv',swedish:'sv',dan:'da',danish:'da',nor:'no',norwegian:'no',dut:'nl',nld:'nl',dutch:'nl',tha:'th',thai:'th',ind:'id',indonesian:'id'};
     v=v.split(/[,;/]/)[0].trim();return aliases[v]||(/^[a-z]{2}(?:-[a-z]{2})?$/.test(v)?v.slice(0,2):'');
   }
+  var NAMES={hr:'Hrvatski',en:'Engleski',sr:'Srpski',bs:'Bosanski',sl:'Slovenski',mk:'Makedonski',de:'Njemački',fr:'Francuski',it:'Talijanski',es:'Španjolski',pt:'Portugalski',ru:'Ruski',uk:'Ukrajinski',pl:'Poljski',cs:'Češki',sk:'Slovački',hu:'Mađarski',ro:'Rumunjski',bg:'Bugarski',el:'Grčki',tr:'Turski',ar:'Arapski',he:'Hebrejski',hi:'Hindski',ja:'Japanski',ko:'Korejski',zh:'Kineski',nl:'Nizozemski',sv:'Švedski',no:'Norveški',da:'Danski',fi:'Finski',sq:'Albanski',th:'Tajlandski',vi:'Vijetnamski',id:'Indonezijski'};
+  // Full Croatian name for a track's language code ("AR" -> "Arapski"). The table covers TVs without Intl.DisplayNames.
+  function languageName(value){var raw=String(value||'').trim().toLowerCase(),code=language(raw)||(/^[a-z]{3}$/.test(raw)?raw:'');if(!code)return '';if(NAMES[code])return NAMES[code];
+    try{var name=new Intl.DisplayNames(['hr'],{type:'language'}).of(code);if(name&&name.toLowerCase()!==code)return name.charAt(0).toUpperCase()+name.slice(1);}catch(_){}return '';}
   function originalLanguage(meta){return language(meta&&(meta.originalLanguage||meta.original_language||meta.language));}
   function streamText(stream){return [stream.name,stream.title,stream.description,stream.behaviorHints&&stream.behaviorHints.filename].join('\n').slice(0,6000);}
   function audioLanguages(stream){
@@ -55,5 +59,5 @@
     function rate(meta,value){var d=read(),key=C.key(meta);if(rating(meta)===value)value=0;if(!value)delete d.ratings[key];else d.ratings[key]={value:value,at:Date.now(),meta:{id:meta.id,type:meta.type,name:meta.name,genres:(meta.genres||[]).slice(0,5),poster:meta.poster||'',background:meta.background||''}};var keys=Object.keys(d.ratings).sort(function(a,b){return d.ratings[b].at-d.ratings[a].at;});keys.slice(300).forEach(function(k){delete d.ratings[k];});save();return value;}
     return {opinions:opinions,rating:rating,rate:rate,preferredAddon:function(){return String(read().preferredAddon||'');},rememberAddon:function(name){read().preferredAddon=String(name||'').slice(0,200);save();}};
   }
-  return {create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,originalLanguage:originalLanguage,audioLanguages:audioLanguages,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
+  return {create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
 }));
