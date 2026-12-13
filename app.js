@@ -365,37 +365,44 @@
   // so the list is built ahead of time (tools/build-dub-list.mjs) and shipped as dub-hr.json.
   var dubList=null,dubLoading=false;
   // The shipped list only says a dubbed file exists somewhere. Whether THIS viewer can play it depends on their own addons, so every
-  // listed title is checked against those addons once, slowly and in the background, and the answer is kept for a week.
-  // Djeca shows a title as dubbed only after that check found a dubbed source, and tags it with the languages actually found.
+  // listed title is asked of those addons, slowly and in the background. That run happens once, the first time dubbing is on. After it
+  // the saved answers are used as they are, whatever changes, and a new run starts only from Settings → "Provjeri ponovno".
+  // Djeca shows a title as dubbed only when a run found a dubbed source, and tags it with the languages actually found.
   var dubCheck=null,dubTimer=null,dubRender=null,dubStatusNode=null;
   function dubProviders(type,id){return state.addons.filter(function(a){return C.supports(a.manifest,'stream',type,id);});}
-  // The check runs once per set of source addons and its answers are kept for good; only a changed addon set starts it again.
   function dubSettled(){return !!state.addonDiscovery&&!state.addonDiscovery.loading;}
-  function dubState(){var saved;if(!dubSettled()){if(dubCheck)return dubCheck;saved=store.read('dubcheck2',null);return saved&&saved.ok&&saved.no?saved:{scope:'',ok:{},no:{}};} // addons still loading: show what is saved, decide nothing
-    var scope=dubProviders('movie','tt0000001').map(function(a){return a.url;}).sort().join('|');if(!dubCheck||dubCheck.scope!==scope){saved=store.read('dubcheck2',null);dubCheck=saved&&saved.scope===scope&&saved.ok&&saved.no?saved:{scope:scope,at:Date.now(),ok:{},no:{}};}return dubCheck;}
-  var dubSkip=Object.create(null); // titles an addon failed to answer for; asked again on the next launch, never recorded as "no dub"
-  function dubPending(){var st=dubState();return (dubList||[]).filter(function(m){return !st.ok[m.id]&&!st.no[m.id]&&!dubSkip[m.id];});}
-  function dubProgress(){if(!dubStatusNode||!dubStatusNode.isConnected||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+Object.keys(st.ok).length:'';dubStatusNode.parentNode.hidden=!left;}
-  function dubNext(){dubTimer=null;if(!config.kidsDub||!dubList)return;var st=dubState(),next=dubPending()[0];if(!next){dubProgress();if(state.page==='kids'&&!state.layers.length&&!state.player)render();return;}
-    if(state.player||document.hidden||!state.ready||!dubSettled()){dubTimer=setTimeout(dubNext,5000);return;}
+  // {ok:{id:[langs]},no:{id:1},seen:{id:1},run,retried}. seen = asked in the current run, so earlier answers stay on screen until replaced.
+  function dubState(){if(!dubCheck){var saved=store.read('dubcheck2',null);dubCheck=saved&&saved.ok&&saved.no?saved:{ok:{},no:{},seen:{},run:1};
+      if(!dubCheck.seen){dubCheck.seen={};Object.keys(dubCheck.ok).concat(Object.keys(dubCheck.no)).forEach(function(id){dubCheck.seen[id]=1;});dubCheck.run=1;}} // saved by an older build: finish that run once
+    return dubCheck;}
+  var dubSkip=Object.create(null); // titles an addon failed to answer for; asked once more at the end of the run, never recorded as "no dub" on the first failure
+  function dubPending(){var st=dubState();return st.run?(dubList||[]).filter(function(m){return !st.seen[m.id]&&!dubSkip[m.id];}):[];}
+  function dubKick(){if(!dubTimer&&config.kidsDub&&dubList&&dubState().run)dubTimer=setTimeout(dubNext,400);}
+  function dubProgress(){if(!dubStatusNode||!dubStatusNode.isConnected||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+dubList.filter(function(m){return st.seen[m.id]&&st.ok[m.id];}).length:'';dubStatusNode.parentNode.hidden=!left;}
+  function dubNext(){dubTimer=null;if(!config.kidsDub||!dubList)return;var st=dubState();if(!st.run)return;
+    // shortcut: with no source addon loaded (signed out, offline) the run waits instead of recording 265 empty answers
+    if(state.player||document.hidden||!state.ready||!dubSettled()||navigator.onLine===false||!dubProviders('movie','tt0000001').length){dubTimer=setTimeout(dubNext,5000);return;}
+    var next=dubPending()[0];
+    if(!next){if(Object.keys(dubSkip).length&&!st.retried){st.retried=1;dubSkip=Object.create(null);store.write('dubcheck2',st);dubTimer=setTimeout(dubNext,1500);return;}
+      st.run=0;store.write('dubcheck2',st);dubProgress();if(state.page==='kids'&&!state.layers.length&&!state.player)render();return;}
     var providers=dubProviders(next.type,next.id),videoId=next.type==='series'?next.id+':1:1':next.id;
     Promise.all(providers.map(function(a){return json(C.resourceURL(a.url,'stream',next.type,videoId),{priority:2}).then(function(d){return Array.isArray(d&&d.streams)?d.streams.slice(0,600):[];},function(){return null;});})).then(function(lists){
       var answered=lists.filter(Boolean),found=DUB_ORDER.filter(function(l){return answered.some(function(list){return list.some(function(stream){return E.dubbedIn(stream,DUB_ORDER).indexOf(l)>=0&&!C.playbackPlan(stream,config,location.protocol).error;});});}),wait=providers.length?1500:0;
-      if(!found.length&&answered.length<providers.length){dubSkip[next.id]=1;if(!answered.length)wait=15000;} // an addon did not answer (offline, rate limit): not a "no", ask again next launch
-      else{if(found.length)st.ok[next.id]=found;else st.no[next.id]=1;store.write('dubcheck2',st);dubProgress();
+      if(!found.length&&answered.length<providers.length&&(!st.retried||!answered.length)){dubSkip[next.id]=1;if(!answered.length)wait=15000;} // an addon did not answer (rate limit, timeout): not a "no" yet
+      else{delete st.ok[next.id];delete st.no[next.id];if(found.length)st.ok[next.id]=found;else st.no[next.id]=1;st.seen[next.id]=1;store.write('dubcheck2',st);dubProgress();
         if(found.length&&state.page==='kids'&&!state.layers.length&&!state.player){clearTimeout(dubRender);dubRender=setTimeout(function(){if(state.page==='kids'&&!state.layers.length&&!state.player&&!app.querySelector('.rail.grid .card:focus'))render();},2500);}}
       dubTimer=setTimeout(dubNext,wait);});}
-  // Settings → "Provjeri ponovno": forget the saved answers and ask the addons about every listed title again.
-  function dubRecheck(){if(!config.kidsDub){toast('Prvo uključi „Sinkronizirano" za dječje i animirane');return;}
-    if(dubList&&dubTimer&&dubPending().length){toast('Provjera već traje · '+(dubList.length-dubPending().length)+' od '+dubList.length);return;}
-    dubCheck=null;dubSkip=Object.create(null);store.write('dubcheck2',null);clearTimeout(dubTimer);dubTimer=null;
-    if(dubList)dubTimer=setTimeout(dubNext,400);else loadDubList();toast('Provjeravam sinkronizirane crtiće, traje oko sedam minuta');}
-  function loadDubList(){if(dubList||dubLoading)return;dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){var raw=(data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500);dubList=C.uniqueMetas(raw,'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;if(!dubTimer&&dubPending().length)dubTimer=setTimeout(dubNext,400);if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
+  // Settings → "Provjeri ponovno": the only thing that starts a new run. Earlier answers stay until the new run replaces them.
+  function dubRecheck(){if(!config.kidsDub){toast('Prvo uključi „Sinkronizirano" za dječje i animirane');return;}var st=dubState();
+    if(dubList&&st.run&&dubPending().length){toast('Provjera već traje · '+(dubList.length-dubPending().length)+' od '+dubList.length);return;}
+    st.seen={};st.run=1;st.retried=0;dubSkip=Object.create(null);store.write('dubcheck2',st);
+    if(dubList)dubKick();else loadDubList();toast('Provjeravam sinkronizirane crtiće, traje oko sedam minuta');}
+  function loadDubList(){if(dubList||dubLoading)return;dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){var raw=(data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500);dubList=C.uniqueMetas(raw,'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;dubKick();if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
   function dubStrip(content){var strip=el('div','status-strip');dubStatusNode=el('span','loading','');append(strip,dubStatusNode);append(content,strip);dubProgress();}
   function renderDubbed(screen){screen.classList.add('kids-screen');var content=el('div','page-content browse-catalogs');
     if(!dubList){append(content,el('h1','','Djeca'),el('p','loading','Učitavam popis…'));append(screen,content);return;}
     var checked=dubState(),confirmed=dubList.filter(function(m){return checked.ok[m.id];});confirmed.forEach(function(m){m._dub=dubTags(checked.ok[m.id]);});
-    dubStrip(content);if(!dubTimer&&dubPending().length)dubTimer=setTimeout(dubNext,400);
+    dubStrip(content);dubKick();
     var movies=confirmed.filter(function(m){return m.type==='movie'&&experience.rating(m)!==-1;}),series=confirmed.filter(function(m){return m.type==='series'&&experience.rating(m)!==-1;}),rows=[];
     // Nothing unconfirmed is ever listed here: an empty page is honest, a cartoon that then plays in English is not.
     if(!movies.length&&!series.length){append(content,el('h1','','Djeca'),dubPending().length?textBlock('Tražim sinkronizirane crtiće','Ovdje će se pojaviti samo crtići za koje tvoji dodaci stvarno imaju sinkronizirani izvor koji se može pustiti'):textBlock('Tvoji dodaci ne mogu pustiti nijedan sinkronizirani crtić','Za sve crtiće na izvornom jeziku isključi „Sinkronizirano" u Postavke → Reprodukcija'));append(screen,content);return;}
