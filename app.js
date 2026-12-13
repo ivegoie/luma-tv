@@ -379,7 +379,7 @@
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
     var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
     app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||12};});
-    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';append(app,screen);
+    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';var today=new Date();if(state.page==='kids'&&(today.getMonth()===11||today.getMonth()===0&&today.getDate()<=7))screen.classList.add('snow'); /* snow falls on Djeca from 1 December to 7 January */ append(app,screen);
     if(state.page==='settings')renderSettings(screen);
     else if(state.page==='search')renderSearch(screen);
     else if(state.page==='saved')renderSaved(screen);
