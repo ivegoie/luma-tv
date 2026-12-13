@@ -17,14 +17,7 @@ async function json(url) {
   return null;
 }
 
-// Which of Croatian, Bosnian and Serbian a file is dubbed in. Only files made for those viewers count, not multi-language
-// packs: TV browsers rarely let the viewer switch audio tracks.
-const DUBS = ['hr', 'bs', 'sr'];
-function dubs(stream) {
-  const langs = E.audioLanguages(stream), own = langs.filter(l => DUBS.includes(l));
-  const text = [stream.name, stream.title, stream.behaviorHints && stream.behaviorHints.filename].join(' ');
-  return own.length && (own.length === langs.length || /sin[kh]roniz|(?:hrvatski|srpski|bosanski)[ ._-]?sink|HR[ ._-]?(?:sync|sink|dub)/i.test(text)) ? own : [];
-}
+const DUBS = ['hr', 'bs', 'sr']; // E.dubbedIn decides what counts as a real dub
 
 const pages = [['movie', 'Animation', 30], ['movie', 'Family', 10], ['series', 'Animation', 8], ['series', 'Family', 5]]; // 50 titles a page
 const titles = new Map();
@@ -38,7 +31,7 @@ console.log(`${titles.size} titles to check`);
 const found = []; let checked = 0, failed = 0;
 for (const title of titles.values()) {
   const data = await json(`${STREAMS}/stream/${title.type}/${title.id}${title.type === 'series' ? ':1:1' : ''}.json`);
-  if (!data) failed++; else { const dub = DUBS.filter(l => (data.streams || []).some(s => dubs(s).includes(l))); if (dub.length) found.push({ ...title, dub }); }
+  if (!data) failed++; else { const dub = DUBS.filter(l => (data.streams || []).some(s => E.dubbedIn(s, DUBS).includes(l))); if (dub.length) found.push({ ...title, dub }); }
   if (++checked % 25 === 0) console.log(`${checked}/${titles.size} checked, ${found.length} dubbed, ${failed} unanswered`);
   await sleep(1200);
 }

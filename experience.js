@@ -31,10 +31,16 @@
     var tokens=text.match(/(?:^|[.\[\](+ /_-])(?:EN|RU|JA|KO|FR|DE|ES|IT|PT|HI|ZH|PL|TR|UK)(?=$|[.\[\]) +/_-])/g)||[]; // no bare HR: that is DTS-HR audio or a release group, not Croatian
     tokens.forEach(function(token){add(token.replace(/[^A-Z]/g,''));});return out;
   }
+  // Which of the wanted languages a file is really dubbed in. A flag alone is not proof: source lists also flag subtitle languages
+  // ("HR-sub") and the tracks of multi-language packs. The name has to say it is a dub ("hrvatski.sink", "HR.Sync", "sinhronizovano").
+  function dubbedIn(stream,wanted){var text=streamText(stream),langs=audioLanguages(stream),own=langs.filter(function(l){return wanted.indexOf(l)>=0;});
+    if(!own.length||!/sin[kh]roniz|\bsink\b|\bsync\b|\bdub(?:bed)?\b/i.test(text))return [];
+    var named=/(?:hrvatski|srpski|bosanski|\bhrv|\bsrp|\bbos|\bHR|\bSR|\bBS)[ ._-]?(?:sink|sync|sin[kh]roniz\w*|dub)|sin[kh]roniz\w*[ ._-]?(?:na[ ._-]?)?(?:hrvatski|srpski|bosanski)/i.test(text);
+    return named||own.length===langs.length?own:[];}
   function sourceIssue(stream,options){
     options=options||{};var text=streamText(stream),langs=audioLanguages(stream),wanted=options.audioLanguage==='en'?'en':originalLanguage(options.meta),original=/\b(?:original[ ._-]?audio|original|orig|OV)\b/i.test(text),dubbed=/\b(?:dubbed|dubbing|dub|dublado|MVO|DVO|AVO)\b|дубляж|дублирован|озвуч/i.test(text);
     if(/\b(?:HDCAM|CAMRIP|TELESYNC|HDTS|TSRIP|SCREENER|DVDSCR)\b/i.test(text))return 'Snimka iz kina';
-    if([].concat(options.dub||[]).some(function(d){return langs.indexOf(d)>=0;}))return ''; // the dub the viewer asked for is not "another language"
+    if(options.dub&&dubbedIn(stream,[].concat(options.dub)).length)return ''; // the dub the viewer asked for is not "another language"
     if(wanted&&langs.length&&langs.indexOf(wanted)<0&&!original)return 'Drugi jezik zvuka';
     if(!wanted&&dubbed&&!original)return 'Sinkronizirani zvuk';return '';
   }
@@ -48,7 +54,7 @@
   function rank(entries,options){options=options||{};var max=options.maxQuality||2160,support=Object.create(null),costs=new WeakMap();function canPlay(type){if(!options.canPlay)return true;if(!(type in support)){var value;try{value=options.canPlay(type);}catch(_){value='';}support[type]=value===true||value==='probably'||value==='maybe';}return support[type];}
     function cost(entry){if(costs.has(entry))return costs.get(entry);var text=streamText(entry.stream),cost=entry.plan.kind==='torrent'?100:0,codecs=audioCodecs(entry.stream);if(entry.stream.behaviorHints&&entry.stream.behaviorHints.notWebReady)cost+=8;
       if(sourceIssue(entry.stream,options))cost+=500;
-      var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=audioLanguages(entry.stream),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
+      var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=dubbedIn(entry.stream,dubs),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
       if(codecs.length&&options.canPlay&&!codecs.some(function(codec){return canPlay('audio/mp4; codecs="'+codec+'"')||(codec==='opus'&&canPlay('audio/webm; codecs="opus"'))||(codec==='flac'&&canPlay('audio/flac'));}))cost+=60;
       if(/\b(?:hevc|h[ ._-]?265|x265)\b/i.test(text)&&!canPlay('video/mp4; codecs="hvc1.1.6.L153.B0"'))cost+=40;
       if(/\bav1\b/i.test(text)&&!canPlay('video/mp4; codecs="av01.0.08M.08"'))cost+=40;
@@ -64,5 +70,5 @@
     function rate(meta,value){var d=read(),key=C.key(meta);if(rating(meta)===value)value=0;if(!value)delete d.ratings[key];else d.ratings[key]={value:value,at:Date.now(),meta:{id:meta.id,type:meta.type,name:meta.name,genres:(meta.genres||[]).slice(0,5),poster:meta.poster||'',background:meta.background||''}};var keys=Object.keys(d.ratings).sort(function(a,b){return d.ratings[b].at-d.ratings[a].at;});keys.slice(300).forEach(function(k){delete d.ratings[k];});save();return value;}
     return {opinions:opinions,rating:rating,rate:rate,preferredAddon:function(){return String(read().preferredAddon||'');},rememberAddon:function(name){read().preferredAddon=String(name||'').slice(0,200);save();}};
   }
-  return {create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
+  return {create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,dubbedIn:dubbedIn,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
 }));
