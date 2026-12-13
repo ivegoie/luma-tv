@@ -1,15 +1,23 @@
 /* Trailer metadata and playback. Trailer views never write to viewing history. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'));else root.LumaTrailers=factory(root.LumaCore);}(typeof window!=='undefined'?window:this,function(C){
   'use strict';
+  // Ads ride on third-party uploads (trailer aggregators, fan channels); a studio's own upload normally has none.
+  var THIRD_PARTY=/trailer|rotten tomatoes|movieclips|kinocheck|joblo|filmselect|filmisnow|moviepilot|\bign\b|one media|screen junkies|cinema|\bclips?\b/i;
   function createResolver(options){
-    var cache=Object.create(null),inflight=Object.create(null),epoch=0;
+    var cache=Object.create(null),inflight=Object.create(null),channels=Object.create(null),epoch=0;
+    // Puts the studio's upload first when the title has several. A slow or failed channel lookup keeps the given order, so the trailer never waits on it.
+    function prefer(items){var videos=items.filter(function(i){return i.kind==='youtube';}).slice(0,4);if(!options.channel||videos.length<2)return Promise.resolve(items);
+      return Promise.all(videos.map(function(v){if(!channels[v.ytId])channels[v.ytId]=new Promise(function(resolve){var timer=(options.setTimer||setTimeout)(function(){resolve('');},1500);options.channel(v.ytId).then(function(name){clearTimeout(timer);resolve(String(name||''));},function(){clearTimeout(timer);resolve('');});});return channels[v.ytId];})).then(function(names){
+        function rank(item){var at=videos.indexOf(item);return at>=0&&THIRD_PARTY.test(names[at])?1:0;}
+        videos.forEach(function(v,i){if(!names[i])delete channels[v.ytId];});
+        return items.map(function(item,i){return {item:item,i:i};}).sort(function(a,b){return rank(a.item)-rank(b.item)||a.i-b.i;}).map(function(x){return x.item;});});}
     function resolve(meta){
-      var local=C.trailerSources(meta);if(local.length)return Promise.resolve(local);
+      var local=C.trailerSources(meta);if(local.length)return prefer(local);
       var providers=options.providers(meta).slice(0,8),key=C.key(meta)+'\n'+providers.join('\n'),now=Date.now(),version=epoch;
       if(cache[key]&&cache[key].expires>now)return Promise.resolve(cache[key].items);
       if(inflight[key])return inflight[key];
       function next(i){if(i>=providers.length)return Promise.resolve([]);return options.json(providers[i]).then(function(data){var returned=data&&data.meta,items=returned&&returned.id===meta.id&&returned.type===meta.type?C.trailerSources(returned):[];return items.length?items:next(i+1);},function(){return next(i+1);});}
-      var request=next(0).then(function(items){if(version===epoch){var keys=Object.keys(cache);if(keys.length>=60)delete cache[keys[0]];cache[key]={items:items,expires:Date.now()+(items.length?600000:30000)};delete inflight[key];}return items;});inflight[key]=request;return request;
+      var request=next(0).then(prefer).then(function(items){if(version===epoch){var keys=Object.keys(cache);if(keys.length>=60)delete cache[keys[0]];cache[key]={items:items,expires:Date.now()+(items.length?600000:30000)};delete inflight[key];}return items;});inflight[key]=request;return request;
     }
     return {resolve:resolve,clear:function(){epoch++;cache=Object.create(null);inflight=Object.create(null);}};
   }
