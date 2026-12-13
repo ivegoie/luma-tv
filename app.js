@@ -156,7 +156,9 @@
       var dx=r.left+r.width/2-ax,dy=r.top+r.height/2-ay,primary=direction==='left'?-dx:direction==='right'?dx:direction==='up'?-dy:dy,secondary=horizontal?Math.abs(dy):Math.abs(dx);
       if(primary<5)return;var beam=horizontal?(r.bottom>a.top+3&&r.top<a.bottom-3):(r.right>a.left+3&&r.left<a.right-3);
       var scoreHere=primary+secondary*2+(beam?0:1200);if(scoreHere<score){score=scoreHere;best=n;}
-    });focus(best);smoothFocus=false;
+    });
+    if(best&&direction==='up'&&!state.layers.length&&best.closest('.topbar')&&!active.closest('.topbar'))best=app.querySelector('[data-focus="nav-'+state.page+'"]')||best;
+    focus(best);smoothFocus=false;
   }
   function pushLayer(kind,title){
     stopPreviews();
@@ -275,10 +277,13 @@
       play.disabled=false;sound.disabled=false;handle=T.createPlayer({mount:mount,items:items,title:meta.name,slow:networkPolicy().slow,muted:false,onState:function(view){status.textContent=['playing','paused','ended'].indexOf(view.state)>=0?'':view.message;play.textContent=view.state==='playing'?'Pauza':'Pokreni trailer';sound.textContent=view.muted?'Uključi zvuk':'Isključi zvuk';if(view.state==='unavailable'){play.disabled=true;sound.disabled=true;focus(layer.node.querySelector('button'));}}});focus(play);
     }).catch(function(){if(!closed)status.textContent='Trailer trenutačno nije dostupan. Vrati se i pokušaj ponovno.';});
   }
+  // Moving along the navigation opens each page without a press. A short rest keeps pages the focus only passes over from being built.
+  var navTimer;
+  function openOnFocus(page){clearTimeout(navTimer);if(state.page===page)return;navTimer=setTimeout(function(){var at=document.activeElement;if(at&&at.dataset.focus==='nav-'+page&&state.page!==page&&!state.layers.length)setPage(page);},280);}
   function renderNav(){
     var header=el('header','topbar'),nav=el('nav','nav');nav.setAttribute('aria-label','Glavni izbornik');append(header,el('div','brand','LUMA'));
-    [['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});
-    append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});append(nav,button(account.status().connected?'Moj račun':'Prijavi se',openAccount,'account-nav','account-open'));append(header,nav);return header;
+    [['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});
+    append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});append(nav,button(account.status().connected?'Moj račun':'Prijavi se',openAccount,'account-nav','account-open'));append(header,nav);return header;
   }
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   function render(){
