@@ -658,5 +658,5 @@
   window.addEventListener('offline',function(){toast('Mrežna veza je prekinuta. Provjeri vezu televizora.');});
   window.addEventListener('online',function(){toast('Mrežna veza je ponovno dostupna');if(account.status().connected)syncAccount();});
   setInterval(function(){if(account.status().connected&&!document.hidden&&!state.player)syncAccount();},60000);
-  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();
+  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();
 }());
