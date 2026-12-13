@@ -68,7 +68,7 @@
     function opinions(){return read().ratings;}
     function rating(meta){var v=opinions()[C.key(meta)];return v&&v.value===1?1:v&&v.value===-1?-1:0;}
     function rate(meta,value){var d=read(),key=C.key(meta);if(rating(meta)===value)value=0;if(!value)delete d.ratings[key];else d.ratings[key]={value:value,at:Date.now(),meta:{id:meta.id,type:meta.type,name:meta.name,genres:(meta.genres||[]).slice(0,5),poster:meta.poster||'',background:meta.background||''}};var keys=Object.keys(d.ratings).sort(function(a,b){return d.ratings[b].at-d.ratings[a].at;});keys.slice(300).forEach(function(k){delete d.ratings[k];});save();return value;}
-    return {opinions:opinions,rating:rating,rate:rate,preferredAddon:function(){return String(read().preferredAddon||'');},rememberAddon:function(name){read().preferredAddon=String(name||'').slice(0,200);save();}};
+    return {opinions:opinions,rating:rating,rate:rate,reload:function(){data=null;},preferredAddon:function(){return String(read().preferredAddon||'');},rememberAddon:function(name){read().preferredAddon=String(name||'').slice(0,200);save();}};
   }
   return {create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,dubbedIn:dubbedIn,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
 }));
