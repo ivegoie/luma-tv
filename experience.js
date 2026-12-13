@@ -26,7 +26,8 @@
     var text=streamText(stream).split('\n').filter(function(line){return !/\b(?:subtitles?|subs|titlovi)\s*[:：]|💬/i.test(line);}).join('\n');
     var hints={en:/\b(?:ENG|English)\b|🇬🇧|🇺🇸/i,ru:/\b(?:RUS|Russian)\b|🇷🇺|русский|русская|русское/i,ja:/\b(?:JPN|Japanese)\b|🇯🇵/i,ko:/\b(?:KOR|Korean)\b|🇰🇷/i,fr:/\b(?:FRE|FRA|French)\b|🇫🇷/i,de:/\b(?:GER|DEU|German)\b|🇩🇪/i,es:/\b(?:SPA|Spanish|Castellano|Latino)\b|🇪🇸/i,it:/\b(?:ITA|Italian)\b|🇮🇹/i,pt:/\b(?:POR|Portuguese|Dublado)\b|🇵🇹|🇧🇷/i,hi:/\b(?:HIN|Hindi)\b|🇮🇳/i,zh:/\b(?:CHI|ZHO|Chinese|Mandarin)\b|🇨🇳/i,hr:/\b(?:HRV|Croatian|Hrvatski|sinkroniz\w*|HR[ ._-]?(?:Sync|Sink|Dub))\b|🇭🇷/i,pl:/\b(?:POL|Polish)\b|🇵🇱/i,tr:/\b(?:TUR|Turkish)\b|🇹🇷/i,uk:/\b(?:UKR|Ukrainian)\b|🇺🇦/i};
     Object.keys(hints).forEach(function(l){if(hints[l].test(text))add(l);});
-    var tokens=text.match(/(?:^|[.\[\](+ /_-])(?:EN|RU|JA|KO|FR|DE|ES|IT|PT|HI|ZH|HR|PL|TR|UK)(?=$|[.\[\]) +/_-])/g)||[];tokens.forEach(function(token){add(token.replace(/[^A-Z]/g,''));});return out;
+    var tokens=text.match(/(?:^|[.\[\](+ /_-])(?:EN|RU|JA|KO|FR|DE|ES|IT|PT|HI|ZH|PL|TR|UK)(?=$|[.\[\]) +/_-])/g)||[]; // no bare HR: that is DTS-HR audio or a release group, not Croatian
+    tokens.forEach(function(token){add(token.replace(/[^A-Z]/g,''));});return out;
   }
   function sourceIssue(stream,options){
     options=options||{};var text=streamText(stream),langs=audioLanguages(stream),wanted=options.audioLanguage==='en'?'en':originalLanguage(options.meta),original=/\b(?:original[ ._-]?audio|original|orig|OV)\b/i.test(text),dubbed=/\b(?:dubbed|dubbing|dub|dublado|MVO|DVO|AVO)\b|дубляж|дублирован|озвуч/i.test(text);
