@@ -354,11 +354,28 @@
       rows.push(row);});});
     return genrePageCache[id]={key:key,rows:rows,loading:false};
   }
-  function renderGenrePage(screen){var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
+  // With Croatian dubbing switched on, Djeca lists only titles known to have a dubbed source. The catalog cannot tell which those are,
+  // so the list is built ahead of time (tools/build-dub-list.mjs) and shipped as dub-hr.json.
+  var dubList=null,dubLoading=false;
+  function renderDubbed(screen){var content=el('div','page-content browse-catalogs');
+    if(!dubList){if(!dubLoading){dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){dubList=C.uniqueMetas((data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500),'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
+      var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam naslove…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;}
+    var movies=dubList.filter(function(m){return m.type==='movie'&&experience.rating(m)!==-1;}),series=dubList.filter(function(m){return m.type==='series'&&experience.rating(m)!==-1;}),rows=[],genres={};
+    if(!movies.length&&!series.length){append(content,el('h1','','Djeca'),textBlock('Popis sinkroniziranih naslova nije dostupan','Isključi hrvatsku sinkronizaciju u Postavkama za cijeli dječji katalog'));append(screen,content);return;}
+    function year(m){return Number((/\d{4}/.exec(String(m.releaseInfo||''))||[0])[0]);}
+    rows.push({title:'Sinkronizirano na hrvatski',items:movies.slice(0,40)},{title:'Novo',items:movies.slice().sort(function(a,b){return year(b)-year(a);}).slice(0,40)});
+    movies.forEach(function(m){(m.genres||[]).forEach(function(g){var key=R.genreKey(g);if(key==='animation')return;(genres[key]=genres[key]||{title:R.genreLabel(g),items:[]}).items.push(m);});});
+    Object.keys(genres).map(function(key){return genres[key];}).filter(function(row){return row.items.length>=8;}).sort(function(a,b){return b.items.length-a.items.length;}).slice(0,6).forEach(function(row){rows.push(row);});
+    if(series.length)rows.push({title:'Sinkronizirane serije',items:series});
+    var first=movies[0]||series[0];screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);
+    rows.forEach(function(row,i){if(row.items.length)append(content,shelf(row,'dubbed-'+i));});append(screen,content);
+  }
+  function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){renderDubbed(screen);return;}var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
     if(pending.length||!rows.length&&!state.ready){
       if(pending.length&&!cache.loading){cache.loading=true;Promise.all(pending.map(function(row){return row._load().catch(function(error){if(!N.isCanceled(error))row.error=error.message;});})).then(function(){cache.loading=false;if(cache===genrePageCache[id]&&state.page===id&&!state.layers.length&&!state.player)render();});}
       var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam naslove…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;
     }
+    if(id==='kids')rows.forEach(function(row){row.items=row.items.filter(function(m){return (m.genres||[]).some(function(g){return R.genreKey(g)==='animation';});});});
     var model=recommendations.build(rows,watchedEntries(),null,experience.opinions()),first=model.popular[0];
     if(first){screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);}
     function top(row){return /^(top|popular|trending)$/i.test(row.catalog.id);}
@@ -471,13 +488,15 @@
   function runSearch(query,container){
     var generation=++state.searchGeneration;container.textContent='';if(!query)return;
     append(container,el('p','loading','Tražim „'+query+'”…'));var jobs=Q.jobs(state.addons,query);
+    // The catalog knows only original titles. The Croatian metadata source is asked as well, so "Sam u kući" finds Home Alone.
+    if(jobs.length)['movie','series'].forEach(function(type){jobs.push({addon:{url:HR_META,manifest:{id:'luma.hr',name:'TMDB'}},catalog:{type:type,id:'tmdb.search'},extra:{search:query},croatian:true});});
     if(!jobs.length){container.textContent='';append(container,textBlock('Nema dodatka za pretraživanje',state.ready?'Provjeri dodatke u Postavkama':'Katalozi se još učitavaju. Pokušaj ponovno za trenutak.'));return;}
     var rows=[],remaining=jobs.length,paintTimer,scope=viewerScope(),policy=networkPolicy();
     function valid(){return generation===state.searchGeneration&&viewerScope()===scope&&container.isConnected&&state.page==='search'&&query===state.query;}
     function schedulePaint(){if(valid()){clearTimeout(paintTimer);paintTimer=setTimeout(paint,80);}}
     var castSearch=Q.createCastSearch({query:query,limit:policy.slow?12:24,concurrency:policy.slow?1:2,valid:valid,changed:schedulePaint,get:function(url){return json(url,{priority:1,valid:valid});},providers:function(meta,row){return state.addons.filter(function(a){return C.supports(a.manifest,'meta',meta.type,meta.id);}).sort(function(a,b){function priority(addon){return addon.url===row.addon.url?0:addon.manifest.id==='com.linvo.cinemeta'?1:2;}return priority(a)-priority(b);}).map(function(a){return C.resourceURL(a.url,'meta',meta.type,meta.id);});}});
-    function paint(){if(!valid())return;clearTimeout(paintTimer);if(container.contains(document.activeElement)){container._lumaSearchPending=paint;return;}container._lumaSearchPending=null;var items=Q.rank(rows,query),types=[];if(!items.length&&(remaining||castSearch.pending()))return;container.textContent='';items.forEach(function(m){if(types.indexOf(m.type)<0)types.push(m.type);});types.forEach(function(type,i){append(container,shelf({title:type==='movie'?'Filmovi':type==='series'?'Serije':type,items:items.filter(function(m){return m.type===type;})},'search-'+i));});if(items.length)updateHero(items[0]);else append(container,textBlock('Nema rezultata za „'+query+'”.','Pokušaj kraći naziv ili puno ime glumca'));mountShelves(container,false);imageLoader.refresh();M.reveal(container);}
-    jobs.forEach(function(row){json(C.resourceURL(row.addon.url,'catalog',row.catalog.type,row.catalog.id,row.extra),{priority:0,valid:valid}).then(function(data){if(!valid())return;var raw=(Array.isArray(data.metas)?data.metas:[]).slice(0,500);row.items=C.uniqueMetas(raw.filter(function(m){return m&&Q.score(m,query)>0;}),row.addon.url);rows.push(row);castSearch.add(row,raw);},function(){}).then(function(){remaining--;schedulePaint();});});
+    function paint(){if(!valid())return;clearTimeout(paintTimer);if(container.contains(document.activeElement)){container._lumaSearchPending=paint;return;}container._lumaSearchPending=null;var items=Q.rank(rows,query),types=[];if(!items.length&&(remaining||castSearch.pending()))return;container.textContent='';items.forEach(function(m){if(types.indexOf(m.type)<0)types.push(m.type);});types.sort(function(a,b){function at(t){return t==='movie'?0:t==='series'?1:2;}return at(a)-at(b);});types.forEach(function(type,i){append(container,shelf({title:type==='movie'?'Filmovi':type==='series'?'Serije':type,items:items.filter(function(m){return m.type===type;})},'search-'+i));});if(items.length)updateHero(items[0]);else append(container,textBlock('Nema rezultata za „'+query+'”.','Pokušaj kraći naziv ili puno ime glumca'));mountShelves(container,false);imageLoader.refresh();M.reveal(container);}
+    jobs.forEach(function(row){json(C.resourceURL(row.addon.url,'catalog',row.catalog.type,row.catalog.id,row.extra),{priority:0,valid:valid}).then(function(data){if(!valid())return;var raw=(Array.isArray(data.metas)?data.metas:[]).slice(0,500);if(row.croatian)raw=raw.filter(function(m){return m&&/^tt\d+$/.test(m.imdb_id);}).map(function(m){return Object.assign({},m,{id:m.imdb_id});});row.place=Object.create(null);raw.forEach(function(m,i){if(m&&row.place[m.id]==null)row.place[m.id]=i;});row.items=C.uniqueMetas(raw.filter(function(m){return m&&Q.score(m,query)>0;}),row.addon.url);rows.push(row);if(!row.croatian)castSearch.add(row,raw);},function(){}).then(function(){remaining--;schedulePaint();});});
   }
 
   // Keep this screen concise: labels, values and actions; no standing tutorial or source badges.
