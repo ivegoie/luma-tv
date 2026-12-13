@@ -283,3 +283,9 @@ input:focus,textarea:focus{background:#fff;color:#111;border-color:#fff}
 h1,h2,h3,strong,b{font-weight:600}
 /* The title already names the film; a second heading saying "Detalji" told the viewer nothing. */
 .layer.detail .layer-top h2{display:none}
+/* "On" is a small lit dot. A red inset edge bent around the rounded corners and read as a smudge. */
+.toggle[aria-pressed=true],.season-tabs button[aria-pressed=true],.feedback-actions button[aria-pressed=true],.player-subtitles button[aria-pressed=true],.settings-tab[aria-selected=true]{box-shadow:none}
+.settings-tab[aria-selected=true],.season-tabs button[aria-pressed=true]{background:var(--raised-3);color:#fff}
+.toggle:before,.feedback-actions button[aria-pressed=true]:before,.player-subtitles button[aria-pressed=true]:before{content:'';display:inline-block;width:.5rem;height:.5rem;margin-right:.6rem;border-radius:50%;background:var(--line-2);vertical-align:.06em}
+.toggle[aria-pressed=true]:before,.feedback-actions button[aria-pressed=true]:before,.player-subtitles button[aria-pressed=true]:before{background:var(--red)}
+.settings-tab[aria-selected=true]:focus,.season-tabs button[aria-pressed=true]:focus{background:#fff;color:#111}
