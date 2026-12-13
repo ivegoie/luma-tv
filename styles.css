@@ -342,3 +342,7 @@ h1,h2,h3,strong,b{font-weight:600}
 @media(prefers-reduced-motion:reduce){.kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:none}}
 /* Which dub a title has, on the poster where a long name cannot cut it off. */
 .dub-badge{position:absolute;top:.5rem;left:.5rem;z-index:2;padding:.15rem .55rem;border-radius:.4rem;background:#14173a;color:#fff;font-size:.8rem;font-weight:700}
+/* Sources are grouped by the addon they came from. */
+.source-heading{margin:1.2rem 0 0;font-size:1.2rem;color:var(--text)}
+.source-heading:first-child{margin-top:0}
+.stream-from{margin:.3rem 0 0;font-size:.8rem;color:var(--text-3)}
