@@ -78,3 +78,4 @@ test('a franchise query follows the catalog order, keeps part-title sequels and 
   const found=S.rank([{items}],'Fast and Furious').map(m=>m.name);
   assert.deepEqual(found,['Fast & Furious','Furious 7','Fast & Furious 6','The Fast and the Furious','2 Fast 2 Furious','Fast X','Fast and Furious','Fast Five']);
   assert.equal(S.score(meta('x','Breakfast Club'),'Fast and Furious'),0);});
+test('a catalog position given for the full answer outranks the order among matches',()=>{const a=meta('tt1','Home Alone'),b=meta('tt2','A Girl Walks Home Alone at Night'),c=meta('tt3','Home Alone 2');assert.deepEqual(S.rank([{items:[a,c]},{items:[b],place:{tt2:7}}],'Home Alone').map(m=>m.id),['tt1','tt3','tt2']);});

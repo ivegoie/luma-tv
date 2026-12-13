@@ -22,7 +22,7 @@
   // The catalog's own order carries popularity, which a title comparison cannot know, so it leads. The one exception:
   // the best exact title of each type is pinned first, so typing a full name always finds that film.
   function rank(rows,query){var items=[],seen=Object.create(null),pinned=Object.create(null);
-    rows.forEach(function(row){var place=0;(row.items||[]).forEach(function(meta){var value=score(meta,query);if(!value)return;var at=place++,key=C.key(meta),previous=seen[key];
+    rows.forEach(function(row){var place=0;(row.items||[]).forEach(function(meta){var value=score(meta,query);if(!value)return;var listed=row.place&&row.place[meta.id],at=listed==null?place++:listed,key=C.key(meta),previous=seen[key];
       if(previous){previous.place=Math.min(previous.place,at);if(value>previous.score||value===previous.score&&!previous.meta.poster&&meta.poster){previous.meta=meta;previous.score=value;}return;}
       var item={meta:meta,score:value,place:at,order:items.length};seen[key]=item;items.push(item);});});
     function byPlace(a,b){return a.place-b.place||b.score-a.score||a.order-b.order;}
