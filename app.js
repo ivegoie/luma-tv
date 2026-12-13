@@ -369,24 +369,27 @@
   // Djeca shows a title as dubbed only after that check found a dubbed source, and tags it with the languages actually found.
   var dubCheck=null,dubTimer=null,dubRender=null,dubStatusNode=null;
   function dubProviders(type,id){return state.addons.filter(function(a){return C.supports(a.manifest,'stream',type,id);});}
-  function dubState(){var scope=dubProviders('movie','tt0000001').map(function(a){return a.url;}).sort().join('|');if(!dubCheck||dubCheck.scope!==scope){var saved=store.read('dubcheck',null);dubCheck=saved&&saved.scope===scope&&saved.ok&&saved.no&&Date.now()-saved.at<7*864e5?saved:{scope:scope,at:Date.now(),ok:{},no:{}};}return dubCheck;}
+  function dubState(){var scope=dubProviders('movie','tt0000001').map(function(a){return a.url;}).sort().join('|');if(!dubCheck||dubCheck.scope!==scope){var saved=store.read('dubcheck2',null);dubCheck=saved&&saved.scope===scope&&saved.ok&&saved.no&&Date.now()-saved.at<7*864e5?saved:{scope:scope,at:Date.now(),ok:{},no:{}};}return dubCheck;}
   function dubPending(){var st=dubState();return (dubList||[]).filter(function(m){return !st.ok[m.id]&&!st.no[m.id];});}
   function dubProgress(){if(!dubStatusNode||!dubStatusNode.isConnected||!dubList)return;var st=dubState(),left=dubPending().length;dubStatusNode.textContent=left?'Provjeravam koje sinkronizirane crtiće tvoji dodaci mogu pustiti · '+(dubList.length-left)+' od '+dubList.length+' · nađeno '+Object.keys(st.ok).length:'';dubStatusNode.parentNode.hidden=!left;}
   function dubNext(){dubTimer=null;if(!config.kidsDub||!dubList)return;var st=dubState(),next=dubPending()[0];if(!next){dubProgress();if(state.page==='kids'&&!state.layers.length&&!state.player)render();return;}
     if(state.player||document.hidden||!state.ready){dubTimer=setTimeout(dubNext,5000);return;}
     var providers=dubProviders(next.type,next.id),videoId=next.type==='series'?next.id+':1:1':next.id;
     Promise.all(providers.map(function(a){return json(C.resourceURL(a.url,'stream',next.type,videoId),{priority:2}).then(function(d){return Array.isArray(d&&d.streams)?d.streams.slice(0,600):[];},function(){return null;});})).then(function(lists){
-      var answered=lists.filter(Boolean),found=DUB_ORDER.filter(function(l){return answered.some(function(list){return list.some(function(stream){return E.dubbedIn(stream,DUB_ORDER).indexOf(l)>=0;});});}),wait=providers.length?1500:0;
+      var answered=lists.filter(Boolean),found=DUB_ORDER.filter(function(l){return answered.some(function(list){return list.some(function(stream){return E.dubbedIn(stream,DUB_ORDER).indexOf(l)>=0&&!C.playbackPlan(stream,config,location.protocol).error;});});}),wait=providers.length?1500:0;
       if(providers.length&&!answered.length)wait=15000; // nobody answered (offline, cancelled, rate limit): ask again later instead of recording "no"
-      else{if(found.length)st.ok[next.id]=found;else st.no[next.id]=1;store.write('dubcheck',st);dubProgress();
+      else{if(found.length)st.ok[next.id]=found;else st.no[next.id]=1;store.write('dubcheck2',st);dubProgress();
         if(found.length&&state.page==='kids'&&!state.layers.length&&!state.player){clearTimeout(dubRender);dubRender=setTimeout(function(){if(state.page==='kids'&&!state.layers.length&&!state.player&&!app.querySelector('.rail.grid .card:focus'))render();},2500);}}
       dubTimer=setTimeout(dubNext,wait);});}
   function loadDubList(){if(dubList||dubLoading)return;dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){var raw=(data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500);dubList=C.uniqueMetas(raw,'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;if(!dubTimer&&dubPending().length)dubTimer=setTimeout(dubNext,400);if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
   function dubStrip(content){var strip=el('div','status-strip');dubStatusNode=el('span','loading','');append(strip,dubStatusNode);append(content,strip);dubProgress();}
   function renderDubbed(screen){screen.classList.add('kids-screen');var content=el('div','page-content browse-catalogs');
+    if(!dubList){append(content,el('h1','','Djeca'),el('p','loading','Učitavam popis…'));append(screen,content);return;}
     var checked=dubState(),confirmed=dubList.filter(function(m){return checked.ok[m.id];});confirmed.forEach(function(m){m._dub=dubTags(checked.ok[m.id]);});
     dubStrip(content);if(!dubTimer&&dubPending().length)dubTimer=setTimeout(dubNext,400);
     var movies=confirmed.filter(function(m){return m.type==='movie'&&experience.rating(m)!==-1;}),series=confirmed.filter(function(m){return m.type==='series'&&experience.rating(m)!==-1;}),rows=[];
+    // Nothing unconfirmed is ever listed here: an empty page is honest, a cartoon that then plays in English is not.
+    if(!movies.length&&!series.length){append(content,el('h1','','Djeca'),dubPending().length?textBlock('Tražim sinkronizirane crtiće','Ovdje će se pojaviti samo crtići za koje tvoji dodaci stvarno imaju sinkronizirani izvor koji se može pustiti'):textBlock('Tvoji dodaci ne mogu pustiti nijedan sinkronizirani crtić','Za sve crtiće na izvornom jeziku isključi „Sinkronizirano" u Postavke → Reprodukcija'));append(screen,content);return;}
     function year(m){return Number((/\d{4}/.exec(String(m.releaseInfo||''))||[0])[0]);}
     // Every title appears in exactly one row: the most popular first, then what is left by kind and age.
     var used=Object.create(null);function take(title,keep,limit){var items=movies.filter(function(m){return !used[m.id]&&keep(m);}).slice(0,limit||1000);items.forEach(function(m){used[m.id]=true;});if(items.length)rows.push({title:title,items:items});}
@@ -397,7 +400,7 @@
     var first=movies[0]||series[0];screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);
     rows.forEach(function(row,i){if(row.items.length)append(content,shelf(row,'dubbed-'+i));});append(screen,content);
   }
-  function renderGenrePage(screen){var wantDub=state.page==='kids'&&config.kidsDub;if(wantDub){loadDubList();if(dubList&&dubList.some(function(m){return dubState().ok[m.id]&&experience.rating(m)!==-1;})){renderDubbed(screen);return;}}if(state.page==='kids')screen.classList.add('kids-screen');var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
+  function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){loadDubList();renderDubbed(screen);return;}if(state.page==='kids')screen.classList.add('kids-screen');var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
     if(pending.length||!rows.length&&!state.ready){
       if(pending.length&&!cache.loading){cache.loading=true;Promise.all(pending.map(function(row){return row._load().catch(function(error){if(!N.isCanceled(error))row.error=error.message;});})).then(function(){cache.loading=false;if(cache===genrePageCache[id]&&state.page===id&&!state.layers.length&&!state.player)render();});}
       var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam naslove…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;
@@ -405,7 +408,6 @@
     if(id==='kids')rows.forEach(function(row){row.items=row.items.filter(function(m){return (m.genres||[]).some(function(g){return R.genreKey(g)==='animation';});});});
     var model=recommendations.build(rows,watchedEntries(),null,experience.opinions()),first=model.popular[0];
     if(first){screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);}
-    if(wantDub){if(!dubList||dubPending().length)dubStrip(content);else append(content,textBlock('Tvoji dodaci ne nude sinkronizirane crtiće','Zato su ovdje svi animirani naslovi, na izvornom jeziku'));}
     function top(row){return /^(top|popular|trending)$/i.test(row.catalog.id);}
     function add(row,key){if(row._load||row.items.length)append(content,shelf(row,id+'-'+key));}
     if(model.preferredGenres.length)add({title:'Preporučeno za tebe',items:model.recommended},'recommended');
