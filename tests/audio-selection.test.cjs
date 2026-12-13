@@ -70,3 +70,10 @@ test('bitrate estimates only use reported runtime and sizes',()=>{assert.equal(E
 
 test('bandwidth savings never outrank known audio incompatibility',()=>{const silent=entry('720p DTS-HD 100 MB',0),audible=entry('1080p AAC 80 GB',1);assert.equal(E.rank([silent,audible],{lowData:true,downlink:1,meta:{runtime:'90 min'},canPlay:aacOnly})[0],audible);});
 test('automatic compatibility check excludes labelled unsupported codecs and keeps unknown sources eligible',()=>{assert.match(E.compatibilityIssue({name:'1080p DTS-HD'},{canPlay:aacOnly}),/Zvuk/);assert.equal(E.compatibilityIssue({name:'1080p AAC'},{canPlay:aacOnly}),'');assert.equal(E.compatibilityIssue({name:'1080p WEB-DL'},{canPlay:()=>''}),'');assert.equal(E.compatibilityIssue({name:'1080p DTS'},{canPlay:aacOnly,compatibility:false}),'');});
+test('a requested Croatian dub outranks better-quality sources, and without one the usual order stays',()=>{
+  const en4k=entry('Zootopia 2016 2160p WEB-DL AAC ENG',0),plain=entry('Zootopia 2016 1080p BluRay AAC',1),hr=entry('Zootropola.(2016).1080p.x265.crtani.film.hrvatski.sink\n🇭🇷',2),sync=entry('Snježno.Kraljevstvo.HDTV.1080p.HR.Sync.x264',3),base={meta:{language:'English'},audioLanguage:'original',tv:true,canPlay:()=> 'probably'};
+  assert.deepEqual(E.audioLanguages(hr.stream),['hr']);assert.deepEqual(E.audioLanguages(sync.stream),['hr']);
+  assert.equal(E.rank([en4k,plain,hr],{...base,dub:'hr'})[0],hr);assert.equal(E.sourceIssue(hr.stream,{...base,dub:'hr'}),'');assert.equal(E.sourceIssue(hr.stream,base),'Drugi jezik zvuka');
+  assert.equal(E.rank([en4k,plain,hr],base)[0],en4k);assert.deepEqual(E.rank([en4k,plain],{...base,dub:'hr'}),E.rank([en4k,plain],base));
+  assert.equal(E.selectAudio([{language:'en',label:'English',enabled:true},{language:'hr',label:'Hrvatski'}],{language:'English'},'hr'),1);assert.equal(E.selectAudio([{language:'en',label:'English',enabled:true},{language:'hr',label:'Hrvatski'}],{language:'English'},'original'),0);
+});
