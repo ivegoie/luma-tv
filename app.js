@@ -375,11 +375,21 @@
   function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti profil '+AVATARS[avatarIndex(p)][1]+'?'),el('p','note',p.cloud?'Briše se samo s ovog uređaja. Ostaje spremljen i može se vratiti kôdom '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
     append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){var next=visibleProfiles()[0];config.profile='';if(next)switchProfile(next.id);else{config.profile='main';usePrefs(profile());saveSettings();reloadViewer();ensureProfile();}}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
+  // Snow for Djeca. The flakes live outside the page so redrawing it does not restart them; each one has its own size, speed, start
+  // and sway, which is what keeps it from looking like a moving wallpaper. Every sixth flake is a crystal that turns as it falls.
+  function snowfall(on){var node=document.getElementById('snowfall');if(!on){if(node)node.hidden=true;return;}
+    if(!node){node=el('div','snowfall');node.id='snowfall';node.setAttribute('aria-hidden','true');
+      for(var i=0,count=M.lite?18:54;i<count;i++){var crystal=i%6===0,flake=el('span','flake'+(crystal?' crystal':'')),body=el('i'),near=Math.random(),size=crystal?.9+near*1.1:.22+near*.5;
+        flake.style.left=(Math.random()*104-2)+'%';flake.style.animationDuration=(22-near*12+Math.random()*4)+'s';flake.style.animationDelay=(-Math.random()*24)+'s';
+        body.style.width=body.style.height=size.toFixed(2)+'rem';body.style.opacity=(.4+near*.55).toFixed(2);body.style.animationDuration=(3.5+Math.random()*4.5).toFixed(1)+'s';body.style.animationDelay=(-Math.random()*6).toFixed(1)+'s';
+        append(flake,body);append(node,flake);}
+      app.parentNode.insertBefore(node,app.nextSibling);}
+    node.hidden=false;}
   function render(){
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
     var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
     app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||12};});
-    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';var today=new Date();if(state.page==='kids'&&(today.getMonth()===11||today.getMonth()===0&&today.getDate()<=7))screen.classList.add('snow'); /* snow falls on Djeca from 1 December to 7 January */ append(app,screen);
+    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';var today=new Date(),snowing=state.page==='kids'&&(today.getMonth()===11||today.getMonth()===0&&today.getDate()<=7);if(snowing)screen.classList.add('snow');snowfall(snowing); /* snow falls on Djeca from 1 December to 7 January */ append(app,screen);
     if(state.page==='settings')renderSettings(screen);
     else if(state.page==='search')renderSearch(screen);
     else if(state.page==='saved')renderSaved(screen);
