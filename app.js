@@ -7,6 +7,18 @@
   var config = store.read('settings', {addons:[C.DEFAULT_ADDON],server:'',torrents:false});
   if(!config||typeof config!=='object'||Array.isArray(config))config={addons:[C.DEFAULT_ADDON],server:'',torrents:false};
   config.autoTrailers=config.autoTrailers!==false;
+  // Profiles keep apart what each person watched. "main" is the original viewer: signed in, its list and progress are the Stremio library.
+  // Every other profile keeps its own list, progress, watched films and ratings on this device only. Addons and settings are shared.
+  var AVATARS=[['fox','Lisica'],['cat','Mačka'],['bear','Medo'],['panda','Panda'],['robot','Robot'],['monster','Čudovište']];
+  config.profiles=(Array.isArray(config.profiles)?config.profiles:[]).filter(function(p,i){return p&&(i===0?p.id==='main':/^p\d+$/.test(p.id));}).slice(0,AVATARS.length);
+  if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];
+  if(!config.profiles.some(function(p){return p.id===config.profile;}))config.profile='main';
+  function profile(){return config.profiles.filter(function(p){return p.id===config.profile;})[0]||config.profiles[0];}
+  function dataKey(name){return config.profile==='main'?name:name+':'+config.profile;}
+  function usesCloud(){return config.profile==='main'&&account.status().connected;}
+  // A profile without a chosen character gets one from the account, so the main viewer looks the same on every device.
+  function avatarIndex(p){if(AVATARS[p.avatar])return p.avatar;var auth=account.status(),mail=p.id==='main'&&auth.connected?String(auth.user.email||''):'',n=0;mail.split('').forEach(function(ch){n=(n*31+ch.charCodeAt(0))%AVATARS.length;});return n;}
+  function avatarNode(p,cls){var n=el('span','avatar avatar-'+avatarIndex(p)+(cls?' '+cls:''));return n;}
   config.connectionMode=['auto','slow','normal'].indexOf(config.connectionMode)>=0?config.connectionMode:'auto';
   config.subtitleLanguage=config.subtitleLanguage==='off'?'off':'hr';
   var CAPTION_SIZES=[['s','Mali',.8],['m','Srednji',1],['l','Veliki',1.3],['xl','Vrlo veliki',1.65]],CAPTION_COLORS=[['white','Bijela','#fff'],['yellow','Žuta','#ffe45c']],CAPTION_BACKS=[['shadow','Samo sjena','transparent'],['box','Poluprozirna','rgba(0,0,0,.62)'],['solid','Crna','#000']],CAPTION_SPOTS=[['low','Nisko','3%'],['normal','Srednje','6%'],['high','Visoko','13%']];
@@ -58,9 +70,9 @@
   var requests=N.create({scope:viewerScope,policy:networkPolicy,playing:function(){return !!state.player;},transport:rawJSON});
   var imageLoader=N.images({environment:window,policy:networkPolicy,allowed:function(node){var layer=state.layers[state.layers.length-1];return !state.player&&(!layer||layer.node.contains(node));}});
   function addonURLs(){return account.status().connected?account.addons().urls:config.addons;}
-  function restoreGuest(){bookmarks=C.uniqueMetas(store.read('bookmarks',[])).slice(0,150);history=store.read('history',{});if(!history||typeof history!=='object'||Array.isArray(history))history={};}
-  function accountViews(){if(account.status().connected){var view=account.views();bookmarks=view.bookmarks;history=view.history;}}
-  function currentViewSignature(){var auth=account.status();return JSON.stringify([bookmarks,history,auth.connected,auth.error,auth.pending]);}
+  function restoreGuest(){bookmarks=C.uniqueMetas(store.read(dataKey('bookmarks'),[])).slice(0,150);history=store.read(dataKey('history'),{});if(!history||typeof history!=='object'||Array.isArray(history))history={};}
+  function accountViews(){if(usesCloud()){var view=account.views();bookmarks=view.bookmarks;history=view.history;}}
+  function currentViewSignature(){var auth=account.status();return JSON.stringify([bookmarks,history,auth.connected,auth.error,auth.pending,config.profile]);}
   function syncLabel(){var s=account.status();if(s.error)return 'Sinkronizacija nije uspjela. '+s.error;if(s.pending)return 'Čeka sinkronizaciju: '+s.pending;return '';}
   function accountChanged(kind){
     if(kind==='connected'||kind==='disconnected')startupCache.clear();
@@ -194,11 +206,11 @@
   function closeToDetail(){while(state.layers.length&&state.layers[state.layers.length-1].kind!=='detail')popLayer();}
   function isSaved(meta){return bookmarks.some(function(m){return C.key(m)===C.key(meta);});}
   function bookmark(meta,b){
-    if(account.status().connected&&meta._sample){toast('Probni video ne sprema se u Stremio biblioteku');return;}
-    if(account.status().connected&&!meta._sample){var save=!isSaved(meta);account.setBookmark(meta,save).then(function(){toast(save?'Spremljeno u Stremio biblioteku':'Uklonjeno iz Stremio biblioteke');}).catch(function(){toast('Promjena je spremljena u LUMI i čeka sinkronizaciju');});if(b)setSaved(b,save);return;}
+    if(usesCloud()&&meta._sample){toast('Probni video ne sprema se u Stremio biblioteku');return;}
+    if(usesCloud()&&!meta._sample){var save=!isSaved(meta);account.setBookmark(meta,save).then(function(){toast(save?'Spremljeno u Stremio biblioteku':'Uklonjeno iz Stremio biblioteke');}).catch(function(){toast('Promjena je spremljena u LUMI i čeka sinkronizaciju');});if(b)setSaved(b,save);return;}
     if(isSaved(meta)){bookmarks=bookmarks.filter(function(m){return C.key(m)!==C.key(meta);});toast('Uklonjeno iz Moje liste');}
     else {bookmarks.unshift(C.cleanMeta(meta));bookmarks=bookmarks.slice(0,150);toast('Spremljeno u Moju listu na ovom TV-u');}
-    store.write('bookmarks',bookmarks);warnStorage();if(b)setSaved(b,isSaved(meta));
+    store.write(dataKey('bookmarks'),bookmarks);warnStorage();if(b)setSaved(b,isSaved(meta));
   }
   function metaLine(meta){var n=el('div','meta-line');if(meta.imdbRating)append(n,append(el('span','rating'),icon('star'),el('span','',meta.imdbRating)));if(meta.releaseInfo)append(n,el('span','',meta.releaseInfo));if(meta.runtime)append(n,el('span','',meta.runtime));append(n,el('span','tag',meta.type==='series'?'Serija':'Film'));if(meta.genres.length)append(n,el('span','',meta.genres.slice(0,2).map(R.genreLabel).join(' / ')));return n;}
   function image(url,cls,alt){var img=el('img',cls);img.alt=alt||'';img.referrerPolicy='no-referrer';img.loading='lazy';img.decoding='async';if(cls==='poster-fit'||cls==='detail-backdrop'){img.classList.add('motion-image');img.addEventListener('load',function(){img.classList.add('is-loaded');});}img.fetchPriority='low';imageLoader.observe(img,url,cls==='detail-backdrop'?'hero':'card');return img;}
@@ -304,12 +316,22 @@
   function renderNav(){
     var header=el('header','topbar'),nav=el('nav','nav');nav.setAttribute('aria-label','Glavni izbornik');append(header,el('div','brand','LUMA'));
     [['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');if(pair[0]==='kids'){b.textContent='';b.setAttribute('aria-label',pair[1]);b.classList.add('kids-nav');pair[1].split('').forEach(function(letter){append(b,el('span','',letter));});}append(nav,b);});
-    append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});var auth=account.status(),accountButton=button(auth.connected?'':'Prijavi se',openAccount,'account-nav','account-open');
-    if(auth.connected){accountButton.classList.add('avatar',avatarClass(auth.user));accountButton.setAttribute('aria-label','Moj račun');}
-    append(nav,accountButton);append(header,nav);return header;
+    append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});if(!account.status().connected)append(nav,button('Prijavi se',openAccount,'account-nav','account-open'));
+    var who=button('',openProfiles,'account-nav avatar avatar-'+avatarIndex(profile()),'profile-open');who.setAttribute('aria-label','Profil: '+AVATARS[avatarIndex(profile())][1]);append(nav,who);append(header,nav);return header;
   }
-  // Signed-in accounts get one of six drawn characters; the choice follows the account, so it is the same on every device.
-  function avatarClass(user){var mail=String(user&&user.email||''),n=0;mail.split('').forEach(function(ch){n=(n*31+ch.charCodeAt(0))%6;});return 'avatar-'+n;}
+  function switchProfile(id){if(state.player||id===config.profile)return;config.profile=id;saveSettings();restoreGuest();accountViews();doneCache=null;activeViewSignature=currentViewSignature();state.page='home';heroEntries.home=true;loadCatalogs();}
+  function freeAvatars(except){var taken=config.profiles.filter(function(p){return p!==except;}).map(avatarIndex);return AVATARS.map(function(_,i){return i;}).filter(function(i){return taken.indexOf(i)<0;});}
+  function openProfiles(){var layer=pushLayer('profiles','Tko gleda?');
+    function list(){layer.body.textContent='';var grid=el('div','profile-grid');
+      config.profiles.forEach(function(p,i){var b=button('',function(){popLayer();switchProfile(p.id);},'profile-tile','profile-'+i);append(b,avatarNode(p),el('span','',AVATARS[avatarIndex(p)][1]));if(p.id===config.profile)b.setAttribute('aria-current','true');append(grid,b);});
+      if(config.profiles.length<AVATARS.length){var add=button('',choose,'profile-tile profile-add','profile-add');append(add,el('span','avatar profile-plus','+'),el('span','','Novi profil'));append(grid,add);}
+      append(layer.body,grid);focus(layer.body.querySelector('[aria-current]')||layer.body.querySelector('button'));}
+    function choose(){layer.body.textContent='';append(layer.body,el('p','profile-hint','Odaberi lika za novi profil'));var grid=el('div','profile-grid');
+      freeAvatars(null).forEach(function(n){var b=button('',function(){var created={id:'p'+Date.now(),avatar:n};config.profiles.push(created);saveSettings();popLayer();switchProfile(created.id);toast('Novi profil: '+AVATARS[n][1]);},'profile-tile','profile-new-'+n);append(b,el('span','avatar avatar-'+n),el('span','',AVATARS[n][1]));append(grid,b);});
+      append(layer.body,grid);focus(grid.querySelector('button'));}
+    list();}
+  function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti profil '+AVATARS[avatarIndex(p)][1]+'?'),el('p','note','Njegova lista i povijest gledanja brišu se s ovog uređaja'));
+    append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){config.profile='';switchProfile('main');state.page='settings';render();}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   function render(){
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
@@ -339,19 +361,19 @@
   }
   function startupContext(){var auth=account.status();return {scope:viewerScope(),urls:addonURLs(),persist:!auth.connected||auth.persistent};}
   function scheduleStartupWrite(generation){if(!state.rows.some(function(row){return row._initial&&row.loaded&&!row._cached;}))return;clearTimeout(startupWriteTimer);var context=startupContext();startupWriteTimer=setTimeout(function(){if(generation===state.generation&&context.scope===viewerScope()&&!state.player)startupCache.write(context,state.rows,state.addons);},300);}
-  function viewerScope(){var auth=account.status();return auth.connected?'account:'+auth.user.id:'guest';}
-  function watchedEntries(){if(account.status().connected)return account.watched();return Object.keys(history).map(function(k){return history[k];}).filter(function(h){return h&&h.meta&&!h.meta._sample&&h.meta.id!=='custom-direct'&&(h.time>0||h.duration>0);}).map(function(h){return {meta:h.meta,at:h.at};});}
+  function viewerScope(){var auth=account.status();return (auth.connected?'account:'+auth.user.id:'guest')+(config.profile==='main'?'':'#'+config.profile);}
+  function watchedEntries(){if(usesCloud())return account.watched();return Object.keys(history).map(function(k){return history[k];}).filter(function(h){return h&&h.meta&&!h.meta._sample&&h.meta.id!=='custom-direct'&&(h.time>0||h.duration>0);}).map(function(h){return {meta:h.meta,at:h.at};});}
   function discoveryModel(){var scope=viewerScope();if(scope!==discoveryNamespace){discoveryNamespace=scope;homeHeroes=Object.create(null);heroEntries={home:true,movie:true,series:true};discoveryRows=[];discoverySignature='';genreCache=Object.create(null);}return recommendations.build(state.rows.concat(discoveryRows),watchedEntries(),state.page==='movie'||state.page==='series'?state.page:null,experience.opinions());}
   function selectHomeHero(model){var page=state.page,pool=model.recommended.concat(model.popular,model.pool).filter(function(m){return !isDone(m);}),old=homeHeroes[page];if(!state.ready&&!pool.length)return null;if(!heroEntries[page]&&old&&experience.rating(old)!==-1&&!isDone(old))return old;var chosen=recommendations.pickHero(pool,discoveryNamespace+':'+page);if(chosen){homeHeroes[page]=chosen;heroEntries[page]=false;var scope=discoveryNamespace;if(!networkPolicy().slow)getMeta(chosen,{priority:2,valid:function(){return scope===discoveryNamespace&&state.page===page&&!state.layers.length;}}).then(function(full){if(scope!==discoveryNamespace||!homeHeroes[page]||C.key(homeHeroes[page])!==C.key(chosen))return;homeHeroes[page]=full;if(state.page===page&&!heroTrailerKey&&state.hero&&C.key(state.hero)===C.key(chosen)&&!state.layers.length)updateHero(full);}).catch(function(){});}return chosen;}
   // A film watched to the end leaves the browse rows and waits under "Pogledajte ponovno" on Moja lista. Series are never hidden.
   var doneCache=null;
-  function doneFilms(){if(doneCache)return doneCache;var keys=Object.create(null),list=(account.status().connected?account.finished():Object.keys(history).map(function(k){return history[k];}).filter(function(h){return h&&h.meta&&h.done;}).map(function(h){return {meta:C.cleanMeta(h.meta),at:h.at};}))
+  function doneFilms(){if(doneCache)return doneCache;var keys=Object.create(null),list=(usesCloud()?account.finished():Object.keys(history).map(function(k){return history[k];}).filter(function(h){return h&&h.meta&&h.done;}).map(function(h){return {meta:C.cleanMeta(h.meta),at:h.at};}))
       .filter(function(e){if(!e.meta)return false;var key=C.key(e.meta);if(e.meta.type!=='movie'||e.meta._sample||keys[key])return false;keys[key]=true;return true;}).sort(function(a,b){return b.at-a.at;});
     doneCache={keys:keys,metas:list.map(function(e){return e.meta;})};return doneCache;}
   function isDone(meta){return !!meta&&doneFilms().keys[C.key(meta)]===true;}
   function dismissContinue(meta){var key=C.key(meta);doneCache=null;
-    if(account.status().connected){account.dismissProgress(meta).catch(function(){});accountViews();return;}
-    Object.keys(history).forEach(function(k){var h=history[k];if(!h||!h.meta||C.key(h.meta)!==key)return;if(h.done)h.time=0;else delete history[k];});store.write('history',history);}
+    if(usesCloud()){account.dismissProgress(meta).catch(function(){});accountViews();return;}
+    Object.keys(history).forEach(function(k){var h=history[k];if(!h||!h.meta||C.key(h.meta)!==key)return;if(h.done)h.time=0;else delete history[k];});store.write(dataKey('history'),history);}
   function continueRow(){var progress={},items=Object.keys(history).sort(function(a,b){return history[b].at-history[a].at;}).map(function(key){var h=history[key];if(!h||!h.meta||!(h.cloud?h.time>0&&!(h.duration>0&&h.time>=h.duration*.9):C.resumePoint(h,h.duration)))return null;var meta=C.cleanMeta(h.meta);if(!meta||state.page==='movie'&&meta.type!=='movie'||state.page==='series'&&meta.type!=='series')return null;if(!progress[C.key(meta)])progress[C.key(meta)]=h;return meta;}).filter(Boolean);return {title:'Nastavi gledati',items:C.uniqueMetas(items).slice(0,20),progress:progress,keepDone:true,onRemove:dismissContinue};}
   function catalogGroup(title,items,pattern){var targets=state.rows.filter(function(row){return !row.loaded&&pattern.test(row.catalog.id)&&(state.page!=='movie'&&state.page!=='series'||row.catalog.type===state.page);}),group={title:title,items:items};if(targets.length)group._load=function(){return Promise.all(targets.map(function(row){return row._load().catch(function(){return row;});})).then(function(){group.loaded=targets.every(function(row){return row.loaded;});group.error=targets.some(function(row){return row.error;})?'Katalog nije dostupan':'';group.items=C.uniqueMetas(group.items.concat.apply(group.items,targets.map(function(row){return row.items;}))).filter(function(meta){return experience.rating(meta)!==-1;}).slice(0,40);});};return group;}
   function categorySpecs(model,includeEmpty){var specs=[],continued=continueRow();function add(id,title,rows){if(includeEmpty||rows.some(function(row){return row.items.length||row._load&&state.rows.some(function(r){return r.loaded;});}))specs.push({id:id,title:title,rows:rows});}
@@ -499,14 +521,14 @@
     getMeta(meta).then(function(m){if(!layer.node.isConnected)return;fill(m);if(state.layers[state.layers.length-1]===layer){var ep=m.type==='series'?episodeForPlay(m,resumeId):null;if(play&&ep)openStreams(m,ep.id,ep,config.oneClick);else if(play&&m.type!=='series')openStreams(m,resumeId||m.id,null,config.oneClick);else focus(layer.node.querySelector('[data-focus="detail-resume"]')||layer.node.querySelector('[data-focus="detail-play"]')||layer.node.querySelector('.episode')||layer.node.querySelector('[data-focus="detail-save"]'));}});
   }
   function renderEpisodes(layer,meta){
-    if(account.status().connected&&!window.LumaStremio.codecReady()){if(!layer._codecWaiting){layer._codecWaiting=true;window.LumaStremio.ready().then(function(){if(layer.node.isConnected&&layer.refresh)layer.refresh();},function(){if(layer.node.isConnected)toast('Popis odgledanih epizoda trenutačno nije dostupan');});}return;}
+    if(usesCloud()&&!window.LumaStremio.codecReady()){if(!layer._codecWaiting){layer._codecWaiting=true;window.LumaStremio.ready().then(function(){if(layer.node.isConnected&&layer.refresh)layer.refresh();},function(){if(layer.node.isConnected)toast('Popis odgledanih epizoda trenutačno nije dostupan');});}return;}
     var area=el('section','episode-area');append(area,el('h2','','Epizode'));
     var episodes=meta.videos.slice().sort(function(a,b){return (Number(a.season)||0)-(Number(b.season)||0)||(Number(a.episode)||0)-(Number(b.episode)||0);});
     if(!episodes.length){append(area,textBlock('Nema popisa epizoda','Povezani dodatak nije vratio epizode. Provjeri dodatak za metapodatke.'));append(layer.body,area);return;}
     var seasons=[];episodes.forEach(function(e){var s=e.season==null?'Ostalo':String(e.season);if(seasons.indexOf(s)<0)seasons.push(s);});
     var tabs=el('div','season-tabs'),list=el('div','episode-list');var selected=seasons.indexOf('1')>=0?'1':seasons[0],resume=latestProgress(meta),resumeEpisode=resume&&episodes.find(function(e){return e.id===resume.videoId;}),watchedIds=window.LumaStremio.episodeIds(meta),watched=[];
     if(resumeEpisode&&resumeEpisode.season!=null)selected=String(resumeEpisode.season);
-    var libraryItem=account.status().connected&&account.item(meta.id);if(libraryItem)try{watched=window.LumaStremio.unpackWatched(libraryItem.state.watched,watchedIds);}catch(_){}
+    var libraryItem=usesCloud()&&account.item(meta.id);if(libraryItem)try{watched=window.LumaStremio.unpackWatched(libraryItem.state.watched,watchedIds);}catch(_){}
     function selectSeason(s){selected=s;list.textContent='';Array.prototype.forEach.call(tabs.children,function(b){b.setAttribute('aria-pressed',String(b.dataset.season===s));});
       episodes.filter(function(e){return (e.season==null?'Ostalo':String(e.season))===s;}).forEach(function(e,i){var b=button('',function(){openStreams(meta,e.id,e,config.oneClick);},'episode','episode-'+s+'-'+i);append(b,e.episode!=null?el('div','episode-number',e.episode):append(el('div','episode-number'),icon('play')));var copy=el('div');append(copy,el('strong','',e.title||e.name||'Epizoda '+(e.episode||i+1)),el('span','',e.overview?String(e.overview).slice(0,180):e.released?String(e.released).slice(0,10):''));if(resume&&resume.videoId===e.id)append(copy,el('p','episode-progress','Nastavi'+(resume.time>=10?' · '+C.formatTime(resume.time):'')));else if(watched[watchedIds.indexOf(e.id)])append(copy,append(el('p','episode-progress'),icon('check'),el('span','','Odgledano')));append(b,copy);append(list,b);});M.items(list);}
     seasons.forEach(function(s){var b=button(s==='0'?'Posebne epizode':s==='Ostalo'?s:'Sezona '+s,function(){selectSeason(s);},'quiet');b.dataset.season=s;append(tabs,b);});
@@ -539,7 +561,7 @@
     providers.forEach(launch);if(meta._sample){selection.add(1);selection.accept(++providerIndex,{addon:'LUMA',streams:[sampleStream]});}if(addonDiscovery&&addonDiscovery.loading)addonDiscovery.listeners.push(discovered);else discovered(null);
   }
 
-  function episodeForPlay(meta,resumeId){var selected=resumeId||(latestProgress(meta)||{}).videoId,ordered=meta.videos.filter(function(e){return Number(e.season)>0&&Number(e.episode)>0&&e.available!==false&&(!e.released||!isFinite(Date.parse(e.released))||Date.parse(e.released)<=Date.now());}).slice().sort(function(a,b){return Number(a.season)-Number(b.season)||Number(a.episode)-Number(b.episode);}),resume=ordered.find(function(e){return e.id===selected;});var exact=selected&&meta.videos.find(function(e){return e.id===selected;});if(exact)return exact;if(resume)return resume;var ids=window.LumaStremio.episodeIds(meta),item=account.status().connected&&account.item(meta.id),watched=[];if(item)try{watched=window.LumaStremio.unpackWatched(item.state.watched,ids);}catch(_){}return ordered.find(function(e){return !watched[ids.indexOf(e.id)];})||ordered[0]||null;}
+  function episodeForPlay(meta,resumeId){var selected=resumeId||(latestProgress(meta)||{}).videoId,ordered=meta.videos.filter(function(e){return Number(e.season)>0&&Number(e.episode)>0&&e.available!==false&&(!e.released||!isFinite(Date.parse(e.released))||Date.parse(e.released)<=Date.now());}).slice().sort(function(a,b){return Number(a.season)-Number(b.season)||Number(a.episode)-Number(b.episode);}),resume=ordered.find(function(e){return e.id===selected;});var exact=selected&&meta.videos.find(function(e){return e.id===selected;});if(exact)return exact;if(resume)return resume;var ids=window.LumaStremio.episodeIds(meta),item=usesCloud()&&account.item(meta.id),watched=[];if(item)try{watched=window.LumaStremio.unpackWatched(item.state.watched,ids);}catch(_){}return ordered.find(function(e){return !watched[ids.indexOf(e.id)];})||ordered[0]||null;}
   function renderSearch(screen){
     screen.classList.add('browse-screen','search-screen','is-editing');append(screen,createHero());updateHero(state.hero||sample);
     var content=el('div','page-content browse-catalogs');append(content,el('h1','','Što ti se gleda?'));var layout=el('div','search-layout'),left=el('div','search-editor'),results=el('div','search-results');
@@ -574,8 +596,12 @@
     function actions(body){var row=el('div','actions');append(body,row);return row;}
     function switchButton(label,value,change,id){var b=button(value(),function(){change();saveSettings();b.textContent=value();b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));},'toggle',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));return b;}
     var auth=account.status(),accountBody=section('Račun','account');
+    (function(){var me=profile(),mine=avatarIndex(me),head=el('div','profile-head'),picker=el('div','avatar-picker');
+      append(head,avatarNode(me,'account-avatar'),append(el('div'),el('strong','',AVATARS[mine][1]),el('p','note',me.id==='main'?'Glavni profil':'Profil na ovom uređaju')));append(accountBody,head,el('p','setting-label','Lik'));
+      freeAvatars(me).forEach(function(n){var b=button('',function(){me.avatar=n;saveSettings();render();focus(app.querySelector('[data-focus="avatar-'+n+'"]'));},'avatar-choice','avatar-'+n);b.setAttribute('aria-label',AVATARS[n][1]);b.setAttribute('aria-pressed',String(n===mine));append(b,el('span','avatar avatar-'+n));append(picker,b);});append(accountBody,picker);
+      var row=actions(accountBody);append(row,button('Promijeni profil',openProfiles,'quiet','profile-switch'));if(me.id!=='main')append(row,button('Ukloni ovaj profil',function(){removeProfile(me);},'quiet','profile-remove'));}());
     if(auth.connected){
-      var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('span','avatar account-avatar '+avatarClass(auth.user)),el('p','account-email',auth.user.email),syncStatus);
+      var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('p','account-email',auth.user.email),syncStatus);
       append(actions(accountBody),button('Sinkroniziraj',function(){var b=this;b.disabled=true;b.textContent='Sinkroniziram…';account.sync().catch(function(){}).then(function(){b.disabled=false;b.textContent='Sinkroniziraj';});},'quiet','account-sync'),button('Odjavi se',function(){
         var l=pushLayer('account-logout','Odjava');append(l.body,el('p','',account.status().pending?'Odjaviti se i odbaciti neposlane promjene?':'Odjaviti LUMU na ovom uređaju?'));
         append(l.body,button('Odustani',popLayer,'primary'),button('Odjavi se',function(){account.disconnect();popLayer();render();},'quiet','confirm-logout'));initialFocus(l.node);
@@ -634,7 +660,7 @@
     var nextPanel=el('div','next-episode-panel'),nextLabel=el('h3'),nextActions=el('div','actions'),nextCancel=button('Otkaži',function(){cancelNext();showControls();},'quiet','next-cancel');nextPanel.hidden=true;nextPanel.setAttribute('role','dialog');nextPanel.setAttribute('aria-label','Sljedeća epizoda');append(nextActions,button('Pokreni',function(){goNext();},'primary','next-now'),nextCancel);append(nextPanel,nextLabel,nextActions);append(node,skipIntro,nextPanel);
     var introSegment=null,nextTimer=null,nextDeadline=0,sourceRemembered=false,switchingSource=false;
     var hls=null,closed=false,started=false,lastSaved=0,resumed=false,completionSaved=false,healthTimer,subtitleController=null,controlsState,seeker,health,fatalMessage='',manualAudio=false,recovery={network:0,media:0};
-    var authAtStart=account.status(),cloudItem=authAtStart.connected&&account.item(meta.id),cloudState=cloudItem&&cloudItem.state||{},watchedSeconds=0,lastVideoTime=null;
+    var authAtStart=account.status(),cloudAtStart=usesCloud(),cloudItem=cloudAtStart&&account.item(meta.id),cloudState=cloudItem&&cloudItem.state||{},watchedSeconds=0,lastVideoTime=null;
     var baseTimeWatched=cloudState.video_id===videoId?(Number(cloudState.timeWatched)||0)/1000:0,baseOverall=(Number(cloudState.overallTimeWatched)||0)/1000;
     function menu(){return !subtitleMenu.hidden?subtitleMenu:!audioMenu.hidden?audioMenu:null;}
     var player={video:video,node:node,show:showControls,toggle:togglePlay,seek:seek,subtitles:subtitleMenu,menu:menu,nextPanel:nextPanel,cancelNext:cancelNext,key:playerKey};state.player=player;
@@ -654,14 +680,14 @@
       return false;
     }
     track.addEventListener('click',function(e){showControls();focus(track);var r=track.getBoundingClientRect();if(r.width&&isFinite(video.duration))seeker.to((e.clientX-r.left)/r.width*video.duration,true);});
-    function saveProgress(force){if(closed||!started||videoId==='custom-direct'||authAtStart.connected&&meta._sample||video.ended&&completionSaved)return;var now=Date.now();if(!force&&now-lastSaved<10000)return;lastSaved=now;if(video.ended)completionSaved=true;
-      if(authAtStart.connected&&!meta._sample){var current=account.status();if(!current.connected||current.user.id!==authAtStart.user.id)return;
+    function saveProgress(force){if(closed||!started||videoId==='custom-direct'||cloudAtStart&&meta._sample||video.ended&&completionSaved)return;var now=Date.now();if(!force&&now-lastSaved<10000)return;lastSaved=now;if(video.ended)completionSaved=true;
+      if(cloudAtStart&&!meta._sample){var current=account.status();if(!current.connected||current.user.id!==authAtStart.user.id)return;
         var nextId=next&&next.season!==0&&(!next.released||Date.parse(next.released)<=now)?next.id:null;
         account.recordProgress(meta,videoId,{time:video.currentTime,duration:isFinite(video.duration)?video.duration:0,timeWatched:baseTimeWatched+watchedSeconds,overallTimeWatched:baseOverall+watchedSeconds,finished:video.ended,nextId:nextId});
         if(force||now-lastCloudPush>30000){lastCloudPush=now;account.flush().catch(function(){});}return;
       }
       var before=history[meta.type+':'+videoId];history[meta.type+':'+videoId]={time:video.ended?0:video.currentTime,duration:isFinite(video.duration)?video.duration:0,at:now,meta:C.cleanMeta(meta),videoId:videoId,done:video.ended||isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration*.9||!!(before&&before.done)};
-      var keys=Object.keys(history).sort(function(a,b){return history[b].at-history[a].at;});keys.slice(150).forEach(function(k){delete history[k];});store.write('history',history);
+      var keys=Object.keys(history).sort(function(a,b){return history[b].at-history[a].at;});keys.slice(150).forEach(function(k){delete history[k];});store.write(dataKey('history'),history);
     }
     function fail(message){if(closed||fatalMessage)return;sourceFailures[viewerScope()+'|'+videoId+'|'+plan.url]=true;if(tryNextSource(false))return;fatalMessage=message;health.pause();video.pause();status.textContent=message;showControls();focus(nextSource);}
     function tryNextSource(manual){if(closed||switchingSource||!playContext||!manual&&(!playContext.automatic||playContext.attempt>=3)||state.layers[state.layers.length-1]!==layer)return false;playContext.failed[plan.url]=true;var other=playContext.candidates.find(function(entry){return !playContext.failed[entry.plan.url]&&!sourceFailures[viewerScope()+'|'+videoId+'|'+entry.plan.url];});if(!other)return false;switchingSource=true;var point=Number(video.currentTime)||Number(playContext.resumeTime)||0,context=Object.assign({},playContext,{entry:other,attempt:playContext.attempt+1,resumeTime:point});popLayer();startPlayer(meta,videoId,other.stream,other.plan,episode,context);return true;}
@@ -746,5 +772,5 @@
   window.addEventListener('offline',function(){toast('Mrežna veza je prekinuta. Provjeri vezu televizora.');});
   window.addEventListener('online',function(){toast('Mrežna veza je ponovno dostupna');if(account.status().connected)syncAccount();});
   setInterval(function(){if(account.status().connected&&!document.hidden&&!state.player)syncAccount();},60000);
-  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();
+  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(config.profiles.length>1)openProfiles();
 }());

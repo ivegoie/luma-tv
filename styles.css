@@ -384,5 +384,24 @@ button:focus .dub-badge{color:#fff}
 .avatar-4,.nav button.account-nav.avatar-4{background-color:#7a5cf0;background-image:url(assets/avatars/robot.svg)}
 .avatar-5,.nav button.account-nav.avatar-5{background-color:#ff8a3d;background-image:url(assets/avatars/monster.svg)}
 .nav button.account-nav.avatar{width:3.1rem;height:3.1rem;padding:0;border:0}
+.nav button.account-nav.avatar{margin-left:.7rem}
 .nav button.account-nav.avatar:focus{background-color:#fff}
-.account-avatar{display:block;width:6rem;height:6rem;margin-bottom:1rem}
+.account-avatar{display:block;width:6rem;height:6rem;flex:none}
+/* Profiles: "Tko gleda?" and the character choice in account settings. */
+.profile-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6rem;padding:3rem 0}
+.profile-tile{display:flex;flex-direction:column;align-items:center;gap:1rem;width:12rem;padding:1.4rem 1rem 1.2rem;border-radius:1rem;background:transparent;font-size:1.2rem;font-weight:600;color:var(--text-2)}
+.profile-tile .avatar{display:block;width:9rem;height:9rem}
+.profile-tile[aria-current]{background:var(--raised-3);color:var(--text)}
+.profile-tile:focus{background:#fff;color:#111}
+.profile-plus{display:flex!important;align-items:center;justify-content:center;background:var(--raised-2);color:var(--text-2);font-size:4rem;font-weight:400;line-height:1}
+.profile-hint{text-align:center;font-size:1.4rem;margin:2rem 0 0}
+.layer.profiles .layer-top h2{font-size:2rem}
+.profile-head{display:flex;align-items:center;gap:1.4rem;margin-bottom:1.4rem}
+.profile-head strong{font-size:1.5rem}
+.setting-label{margin:0 0 .5rem;color:var(--text-2);font-size:.9rem}
+.avatar-picker{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.2rem}
+.avatar-choice{padding:.45rem;border-radius:50%;background:transparent;line-height:0}
+.avatar-choice .avatar{display:block;width:4rem;height:4rem}
+.avatar-choice[aria-pressed=true]{background:var(--raised-3)}
+.avatar-choice:focus{background:#fff}
+.avatar-picker + .actions{margin:0 0 1.4rem}
