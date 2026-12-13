@@ -375,7 +375,14 @@ button:focus .dub-badge{color:#fff}
 /* Nastavi gledati, edit mode: every title wears a remove mark. */
 .rail.is-removing .card-art{position:relative}
 .rail.is-removing .card-art:after{content:'\00d7';position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#0b0c10b3;color:#fff;font-size:4rem;font-weight:500;line-height:1}
-/* Signed-in account: a round avatar face instead of the words "Moj račun". */
-.nav button.account-nav.avatar{width:2.9rem;height:2.9rem;padding:0;border:0;border-radius:50%;background:#ffd23f url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cg fill=%22%2314173a%22%3E%3Cellipse cx=%2217%22 cy=%2220%22 rx=%223%22 ry=%224.2%22/%3E%3Cellipse cx=%2231%22 cy=%2220%22 rx=%223%22 ry=%224.2%22/%3E%3C/g%3E%3Cpath d=%22M14.5 29.5c3.5 5.5 15.5 5.5 19 0%22 fill=%22none%22 stroke=%22%2314173a%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.nav button.account-nav.avatar-1{background-color:#ff7b7b}.nav button.account-nav.avatar-2{background-color:#4fd1a5}.nav button.account-nav.avatar-3{background-color:#5cc8ff}.nav button.account-nav.avatar-4{background-color:#c3a6ff}.nav button.account-nav.avatar-5{background-color:#ffa552}
+/* Signed-in account: one of six drawn characters instead of the words "Moj račun". */
+.avatar,.nav button.account-nav.avatar{border-radius:50%;background:#1f8a8a center/100% 100% no-repeat}
+.avatar-0,.nav button.account-nav.avatar-0{background-color:#1f8a8a;background-image:url(assets/avatars/fox.svg)}
+.avatar-1,.nav button.account-nav.avatar-1{background-color:#ffc83d;background-image:url(assets/avatars/cat.svg)}
+.avatar-2,.nav button.account-nav.avatar-2{background-color:#4c7df0;background-image:url(assets/avatars/bear.svg)}
+.avatar-3,.nav button.account-nav.avatar-3{background-color:#ff6b81;background-image:url(assets/avatars/panda.svg)}
+.avatar-4,.nav button.account-nav.avatar-4{background-color:#7a5cf0;background-image:url(assets/avatars/robot.svg)}
+.avatar-5,.nav button.account-nav.avatar-5{background-color:#ff8a3d;background-image:url(assets/avatars/monster.svg)}
+.nav button.account-nav.avatar{width:3.1rem;height:3.1rem;padding:0;border:0}
 .nav button.account-nav.avatar:focus{background-color:#fff}
+.account-avatar{display:block;width:6rem;height:6rem;margin-bottom:1rem}

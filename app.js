@@ -305,10 +305,11 @@
     var header=el('header','topbar'),nav=el('nav','nav');nav.setAttribute('aria-label','Glavni izbornik');append(header,el('div','brand','LUMA'));
     [['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');if(pair[0]==='kids'){b.textContent='';b.setAttribute('aria-label',pair[1]);b.classList.add('kids-nav');pair[1].split('').forEach(function(letter){append(b,el('span','',letter));});}append(nav,b);});
     append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});var auth=account.status(),accountButton=button(auth.connected?'':'Prijavi se',openAccount,'account-nav','account-open');
-    // Signed in: a round avatar face (drawn in CSS), in a colour that stays the same for that account.
-    if(auth.connected){var mail=String(auth.user&&auth.user.email||''),hue=0;mail.split('').forEach(function(ch){hue=(hue*31+ch.charCodeAt(0))%6;});accountButton.classList.add('avatar','avatar-'+hue);accountButton.setAttribute('aria-label','Moj račun');}
+    if(auth.connected){accountButton.classList.add('avatar',avatarClass(auth.user));accountButton.setAttribute('aria-label','Moj račun');}
     append(nav,accountButton);append(header,nav);return header;
   }
+  // Signed-in accounts get one of six drawn characters; the choice follows the account, so it is the same on every device.
+  function avatarClass(user){var mail=String(user&&user.email||''),n=0;mail.split('').forEach(function(ch){n=(n*31+ch.charCodeAt(0))%6;});return 'avatar-'+n;}
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   function render(){
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
@@ -574,7 +575,7 @@
     function switchButton(label,value,change,id){var b=button(value(),function(){change();saveSettings();b.textContent=value();b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));},'toggle',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));return b;}
     var auth=account.status(),accountBody=section('Račun','account');
     if(auth.connected){
-      var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('p','account-email',auth.user.email),syncStatus);
+      var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('span','avatar account-avatar '+avatarClass(auth.user)),el('p','account-email',auth.user.email),syncStatus);
       append(actions(accountBody),button('Sinkroniziraj',function(){var b=this;b.disabled=true;b.textContent='Sinkroniziram…';account.sync().catch(function(){}).then(function(){b.disabled=false;b.textContent='Sinkroniziraj';});},'quiet','account-sync'),button('Odjavi se',function(){
         var l=pushLayer('account-logout','Odjava');append(l.body,el('p','',account.status().pending?'Odjaviti se i odbaciti neposlane promjene?':'Odjaviti LUMU na ovom uređaju?'));
         append(l.body,button('Odustani',popLayer,'primary'),button('Odjavi se',function(){account.disconnect();popLayer();render();},'quiet','confirm-logout'));initialFocus(l.node);
