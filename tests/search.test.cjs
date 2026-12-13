@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),S=require
 const meta=(id,name,type='movie',extra={})=>({id,type,name,...extra});
 test('Hardcore Henry is first even when earlier providers return unrelated popular titles',()=>{
   const target=meta('tt3072482','Hardcore Henry','movie',{releaseInfo:'2016'}),rows=[{items:[meta('tt1','Coraline'),meta('tt2','Old Henry'),meta('tt3','Project Power')]},{items:[meta('tt4','Hardcore'),target,meta('tt5','Henry V')]}];
-  assert.deepEqual(S.rank(rows,'Hardcore Henry'),[target]);
+  const found=S.rank(rows,'Hardcore Henry');assert.equal(found[0],target);assert.ok(!found.some(m=>['Coraline','Project Power'].includes(m.name)));
 });
 test('matches are merged across providers and duplicates keep useful posters',()=>{
   const empty=meta('tt1','Hardcore Henry'),rich=meta('tt1','Hardcore Henry','movie',{poster:'https://example.test/poster.jpg'});
@@ -73,3 +73,8 @@ test('changing a query or account discards late cast replies and queued lookups'
   const search=S.createCastSearch({query:'Jim Carrey',concurrency:1,valid:()=>valid,providers:m=>[m.id],changed:()=>changes++,get:()=>{calls++;return new Promise(r=>reply=r);}});
   search.add(row,[meta('mask','The Mask'),meta('other','Other')]);await settle(()=>!!reply);valid=false;reply({meta:meta('mask','The Mask','movie',{cast:['Jim Carrey']})});await settle(()=>!search.pending());assert.equal(calls,1);assert.equal(changes,0);assert.deepEqual(row.items,[]);
 });
+test('a franchise query follows the catalog order, keeps part-title sequels and pins one exact title first',()=>{
+  const names=['Furious 7','Fast & Furious 6','Fast & Furious','The Fast and the Furious','2 Fast 2 Furious','Fast X','Fast and Furious','Fast Five','Coraline'],items=names.map((n,i)=>meta('tt'+i,n,'movie',{releaseInfo:n==='Fast and Furious'?'1939':'2009'}));
+  const found=S.rank([{items}],'Fast and Furious').map(m=>m.name);
+  assert.deepEqual(found,['Fast & Furious','Furious 7','Fast & Furious 6','The Fast and the Furious','2 Fast 2 Furious','Fast X','Fast and Furious','Fast Five']);
+  assert.equal(S.score(meta('x','Breakfast Club'),'Fast and Furious'),0);});
