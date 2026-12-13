@@ -8,7 +8,7 @@
   if(!config||typeof config!=='object'||Array.isArray(config))config={addons:[C.DEFAULT_ADDON],server:'',torrents:false};
   config.autoTrailers=config.autoTrailers!==false;
   // Profiles keep apart what each person watched. "main" is the original viewer: signed in, its list and progress are the Stremio library.
-  // Every other profile keeps its own list, progress, watched films and ratings on this device only. Addons and settings are shared.
+  // Every other profile keeps its own list, progress, watched films, ratings and viewing preferences. Addons are shared.
   var AVATARS=[['fox','Lisica'],['cat','Mačka'],['bear','Medo'],['panda','Panda'],['robot','Robot'],['monster','Čudovište']];
   config.profiles=(Array.isArray(config.profiles)?config.profiles:[]).filter(function(p,i){return p&&(i===0?p.id==='main':/^p\d+$/.test(p.id));}).slice(0,AVATARS.length);
   if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];
@@ -44,10 +44,17 @@
   var DUB_ORDER=['hr','bs','sr'],DUB_TAG={hr:'HRV',bs:'BiH',sr:'SRB'};
   function dubTags(langs){return DUB_ORDER.filter(function(l){return (langs||[]).indexOf(l)>=0;}).map(function(l){return DUB_TAG[l];}).join(', ');}
   function dubFor(meta){return config.kidsDub&&meta&&(meta.genres||[]).some(function(g){return ['animation','family','kids','children'].indexOf(R.genreKey(g))>=0;})?DUB_ORDER:'';}config.compatibleSources=config.compatibleSources!==false;config.seekStep=10;
+  // Viewing preferences belong to the profile and travel with it. What describes the device stays with the device: quality limit,
+  // compatible sources and connection mode (a profile from a 4K set must not bring 4K to a TV that cannot decode it), and the addon list.
+  var PREFS=['autoTrailers','subtitleLanguage','subtitleSize','subtitleColor','subtitleBackground','subtitlePosition','subtitleSync','oneClick','autoNext','nextDelay','introDB','audioLanguage','kidsDub'];
+  function normalizePrefs(){config.autoTrailers=config.autoTrailers!==false;config.subtitleLanguage=config.subtitleLanguage==='off'?'off':'hr';config.oneClick=config.oneClick!==false;config.autoNext=config.autoNext!==false;config.nextDelay=[5,10,15].indexOf(Number(config.nextDelay))>=0?Number(config.nextDelay):15;config.introDB=config.introDB!==false;config.audioLanguage=config.audioLanguage==='en'?'en':'original';config.kidsDub=config.kidsDub===true;applyCaptionStyle();}
+  // config always holds the active profile's preferences; keepPrefs files them under that profile, usePrefs brings a profile's own back.
+  function keepPrefs(){var p=profile(),prefs={},changed=!p.prefs;PREFS.forEach(function(k){prefs[k]=config[k];if(p.prefs&&p.prefs[k]!==config[k])changed=true;});p.prefs=prefs;return changed;}
+  function usePrefs(p){if(!p||!p.prefs||typeof p.prefs!=='object')return;PREFS.forEach(function(k){if(k in p.prefs)config[k]=p.prefs[k];});normalizePrefs();}
   if (!Array.isArray(config.addons)) config.addons = [C.DEFAULT_ADDON];
   config.addons = config.addons.slice(0,12).filter(function(u){try{C.manifestURL(u);return true;}catch(_){return false;}});
-  var bookmarks = C.uniqueMetas(store.read('bookmarks',[])).slice(0,150);
-  var history = store.read('history',{}); if(!history || typeof history!=='object' || Array.isArray(history))history={};
+  var bookmarks = C.uniqueMetas(store.read(dataKey('bookmarks'),[])).slice(0,150);
+  var history = store.read(dataKey('history'),{}); if(!history || typeof history!=='object' || Array.isArray(history))history={};
   var state = {page:'home',addons:[],rows:[],errors:[],hero:null,ready:false,generation:0,searchGeneration:0,query:'',layers:[],player:null},sourceFailures=Object.create(null);
   // A source that kills the TV's browser leaves no error to catch. A marker written before playback and cleared once the video runs
   // tells the next start which source did it; that source is then never picked automatically again (it stays under "Ostali izvori").
@@ -131,7 +138,7 @@
   function action(label,symbol,fn,cls,id){var b=button('',fn,cls,id);append(b,icon(symbol,'symbol'),el('span','',label));return b;}
   function textBlock(title, text, cls){var n=el('div',cls||'message');if(title)append(n,el('strong','',title),el('br'));if(text)append(n,el('span','',text));return n;}
   function toast(text){clearTimeout(toastTimer);var t=document.getElementById('toast');t.textContent=text;t.className='visible';M.enter(t,{y:10,duration:.22});toastTimer=setTimeout(function(){M.leave(t,function(){t.className='';});},4500);}
-  function saveSettings(){store.write('settings',config);if(requests)requests.refresh();warnStorage();}
+  function saveSettings(){var changed=keepPrefs();store.write('settings',config);if(requests)requests.refresh();warnStorage();if(changed)touchProfile();}
   function warnStorage(){if(!store.available())toast('TV ne dopušta trajno spremanje. Promjene vrijede samo do zatvaranja aplikacije.');}
   function rawJSON(url,options) {
     var x=new XMLHttpRequest(),promise=new Promise(function(resolve,reject){
@@ -332,16 +339,16 @@
   var pushTimer=null,pushing=false;
   function syncable(p){return !!p&&p.id!=='main'&&account.status().connected;}
   function pushProfile(){clearTimeout(pushTimer);pushTimer=null;var p=profile();if(!syncable(p)||pushing)return;pushing=true;delete p.dirty;
-    var body={action:p.cloud?'push':'create',avatar:avatarIndex(p),data:{bookmarks:bookmarks.slice(0,150),history:history,experience:store.read('experience:'+scopeOf(p.id),{})}};if(p.cloud)body.id=p.cloud.id;
+    keepPrefs();var body={action:p.cloud?'push':'create',avatar:avatarIndex(p),data:{prefs:p.prefs,bookmarks:bookmarks.slice(0,150),history:history,experience:store.read('experience:'+scopeOf(p.id),{})}};if(p.cloud)body.id=p.cloud.id;
     var again=false;account.profiles(body).then(function(row){p.cloud={id:row.id,code:row.code,at:row.updated_at};},function(error){p.dirty=true;if(error&&error.code===404&&p.cloud){delete p.cloud;again=true;}}) // 404: the saved profile no longer exists, so it is made again; any other failure waits for the next change or start
       .then(function(){pushing=false;store.write('settings',config);if(again&&profile()===p)touchProfile();var code=document.getElementById('profile-code');if(code&&profile()===p)code.textContent=profileCodeText(p);});}
   function touchProfile(){var p=profile();if(p.id==='main')return;p.dirty=true;store.write('settings',config);if(syncable(p)&&!pushTimer)pushTimer=setTimeout(pushProfile,state.player?60000:6000);}
-  function applyProfile(p,row){var d=row.data||{};store.write('bookmarks:'+p.id,C.uniqueMetas(Array.isArray(d.bookmarks)?d.bookmarks:[]).slice(0,150));store.write('history:'+p.id,d.history&&typeof d.history==='object'&&!Array.isArray(d.history)?d.history:{});if(d.experience&&typeof d.experience==='object'&&!Array.isArray(d.experience)){store.write('experience:'+scopeOf(p.id),d.experience);experience.reload();}p.cloud={id:row.id,code:row.code,at:row.updated_at};delete p.dirty;store.write('settings',config);}
+  function applyProfile(p,row){var d=row.data||{};store.write('bookmarks:'+p.id,C.uniqueMetas(Array.isArray(d.bookmarks)?d.bookmarks:[]).slice(0,150));store.write('history:'+p.id,d.history&&typeof d.history==='object'&&!Array.isArray(d.history)?d.history:{});if(d.experience&&typeof d.experience==='object'&&!Array.isArray(d.experience)){store.write('experience:'+scopeOf(p.id),d.experience);experience.reload();}if(d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)){p.prefs={};PREFS.forEach(function(k){if(k in d.prefs)p.prefs[k]=d.prefs[k];});if(profile()===p)usePrefs(p);}p.cloud={id:row.id,code:row.code,at:row.updated_at};delete p.dirty;store.write('settings',config);}
   function pullProfile(){var p=profile();if(!syncable(p))return;if(!p.cloud||p.dirty){pushProfile();return;}
     account.profiles({action:'pull',id:p.cloud.id}).then(function(row){if(profile()!==p||p.dirty||state.player||row.updated_at===p.cloud.at)return;applyProfile(p,row);restoreGuest();doneCache=null;activeViewSignature=currentViewSignature();if(!state.layers.length)render();},function(error){if(error&&error.code===404&&profile()===p){delete p.cloud;touchProfile();}});}
   function profileCodeText(p){return p.cloud?'Kôd profila: '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):account.status().connected?'Kôd profila se priprema…':'Prijavi se u Stremio da se profil sprema i prenosi na druge uređaje';}
   function reloadViewer(){restoreGuest();accountViews();doneCache=null;activeViewSignature=currentViewSignature();state.page='home';heroEntries.home=true;loadCatalogs();}
-  function switchProfile(id){if(state.player||id===config.profile)return;if(pushTimer)pushProfile();config.profile=id;saveSettings();reloadViewer();pullProfile();}
+  function switchProfile(id){if(state.player||id===config.profile)return;if(pushTimer)pushProfile();if(config.profiles.some(function(p){return p.id===config.profile;}))keepPrefs();config.profile=id;usePrefs(profile());saveSettings();if(config.kidsDub)loadDubList();reloadViewer();pullProfile();}
   // With the library out of sight nobody may stay on the main profile: move to this device's profile, or have one made.
   function ensureProfile(){if(!mainHidden()||config.profile!=='main')return false;var other=visibleProfiles()[0];if(other)switchProfile(other.id);else openProfiles();return true;}
   function freeAvatars(except){var taken=visibleProfiles().filter(function(p){return p!==except;}).map(avatarIndex);return AVATARS.map(function(_,i){return i;}).filter(function(i){return taken.indexOf(i)<0;});}
@@ -366,7 +373,7 @@
       paint();append(layer.body,note,boxes,pad);focus(pad.querySelector('button'));}
     if(visibleProfiles().length)list();else choose();}
   function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti profil '+AVATARS[avatarIndex(p)][1]+'?'),el('p','note',p.cloud?'Briše se samo s ovog uređaja. Ostaje spremljen i može se vratiti kôdom '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
-    append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){var next=visibleProfiles()[0];config.profile='';if(next)switchProfile(next.id);else{config.profile='main';saveSettings();reloadViewer();ensureProfile();}}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
+    append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){var next=visibleProfiles()[0];config.profile='';if(next)switchProfile(next.id);else{config.profile='main';usePrefs(profile());saveSettings();reloadViewer();ensureProfile();}}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   function render(){
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
@@ -638,7 +645,7 @@
       var row=actions(accountBody);append(row,button('Promijeni profil',openProfiles,'quiet','profile-switch'));if(me.id!=='main')append(row,button('Ukloni ovaj profil',function(){removeProfile(me);},'quiet','profile-remove'));}());
     if(auth.connected){
       var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('p','account-email',auth.user.email),syncStatus);
-      settingRow(accountBody,'Stremio biblioteka na ovom uređaju',switchButton('Stremio biblioteka na ovom uređaju',function(){return libraryHere()?'Uključeno':'Isključeno';},function(){config.library=!libraryHere();setTimeout(function(){if(config.library){config.profile='main';saveSettings();reloadViewer();toast('Glavni profil sada koristi tvoju Stremio biblioteku');}else{saveSettings();if(!ensureProfile())render();}},0);},'library-here'));
+      settingRow(accountBody,'Stremio biblioteka na ovom uređaju',switchButton('Stremio biblioteka na ovom uređaju',function(){return libraryHere()?'Uključeno':'Isključeno';},function(){config.library=!libraryHere();setTimeout(function(){if(config.library){if(config.profile==='main'){saveSettings();reloadViewer();}else switchProfile('main');toast('Glavni profil sada koristi tvoju Stremio biblioteku');}else{saveSettings();if(!ensureProfile())render();}},0);},'library-here'));
       append(accountBody,el('p','note','Uključi samo na svom uređaju: glavni profil tada koristi povijest i listu s tvog Stremio računa. Isključeno, svaki uređaj ima svoje profile i ne vidi tuđe.'));
       append(actions(accountBody),button('Sinkroniziraj',function(){var b=this;b.disabled=true;b.textContent='Sinkroniziram…';account.sync().catch(function(){}).then(function(){b.disabled=false;b.textContent='Sinkroniziraj';});},'quiet','account-sync'),button('Odjavi se',function(){
         var l=pushLayer('account-logout','Odjava');append(l.body,el('p','',account.status().pending?'Odjaviti se i odbaciti neposlane promjene?':'Odjaviti LUMU na ovom uređaju?'));
