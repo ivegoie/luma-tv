@@ -360,20 +360,22 @@
   // With Croatian dubbing switched on, Djeca lists only titles known to have a dubbed source. The catalog cannot tell which those are,
   // so the list is built ahead of time (tools/build-dub-list.mjs) and shipped as dub-hr.json.
   var dubList=null,dubLoading=false;
-  function renderDubbed(screen){var content=el('div','page-content browse-catalogs');
+  function renderDubbed(screen){screen.classList.add('kids-screen');var content=el('div','page-content browse-catalogs');
     if(!dubList){if(!dubLoading){dubLoading=true;json('dub-hr.json?v='+encodeURIComponent(build||''),{priority:1}).then(function(data){dubList=C.uniqueMetas((data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,1500),'luma:dub');},function(){dubList=[];}).then(function(){dubLoading=false;if(state.page==='kids'&&!state.layers.length&&!state.player)render();});}
       var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam naslove…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;}
-    var movies=dubList.filter(function(m){return m.type==='movie'&&experience.rating(m)!==-1;}),series=dubList.filter(function(m){return m.type==='series'&&experience.rating(m)!==-1;}),rows=[],genres={};
+    var movies=dubList.filter(function(m){return m.type==='movie'&&experience.rating(m)!==-1;}),series=dubList.filter(function(m){return m.type==='series'&&experience.rating(m)!==-1;}),rows=[];
     if(!movies.length&&!series.length){append(content,el('h1','','Djeca'),textBlock('Popis sinkroniziranih naslova nije dostupan','Isključi hrvatsku sinkronizaciju u Postavkama za cijeli dječji katalog'));append(screen,content);return;}
     function year(m){return Number((/\d{4}/.exec(String(m.releaseInfo||''))||[0])[0]);}
-    rows.push({title:'Sinkronizirano na hrvatski',items:movies.slice(0,40)},{title:'Novo',items:movies.slice().sort(function(a,b){return year(b)-year(a);}).slice(0,40)});
-    movies.forEach(function(m){(m.genres||[]).forEach(function(g){var key=R.genreKey(g);if(key==='animation')return;(genres[key]=genres[key]||{title:R.genreLabel(g),items:[]}).items.push(m);});});
-    Object.keys(genres).map(function(key){return genres[key];}).filter(function(row){return row.items.length>=8;}).sort(function(a,b){return b.items.length-a.items.length;}).slice(0,6).forEach(function(row){rows.push(row);});
+    // Every title appears in exactly one row: the most popular first, then what is left by kind and age.
+    var used=Object.create(null);function take(title,keep,limit){var items=movies.filter(function(m){return !used[m.id]&&keep(m);}).slice(0,limit||1000);items.forEach(function(m){used[m.id]=true;});if(items.length)rows.push({title:title,items:items});}
+    function animated(m){return (m.genres||[]).some(function(g){return R.genreKey(g)==='animation';});}
+    take('Najpopularnije',function(){return true;},20);take('Novo',function(m){return year(m)>=2024;});take('Igrani filmovi',function(m){return !animated(m);});
+    take('Od 2015. do 2023.',function(m){return year(m)>=2015;});take('Od 2000. do 2014.',function(m){return year(m)>=2000;});take('Klasici',function(){return true;});
     if(series.length)rows.push({title:'Sinkronizirane serije',items:series});
     var first=movies[0]||series[0];screen.classList.add('browse-screen');append(screen,createHero());updateHero(first);
     rows.forEach(function(row,i){if(row.items.length)append(content,shelf(row,'dubbed-'+i));});append(screen,content);
   }
-  function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){renderDubbed(screen);return;}var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
+  function renderGenrePage(screen){if(state.page==='kids'&&config.kidsDub){renderDubbed(screen);return;}if(state.page==='kids')screen.classList.add('kids-screen');var id=state.page,page=genrePages[id],cache=genrePageRows(id),rows=cache.rows,pending=rows.filter(function(row){return !row.loaded&&!row.error;}),content=el('div','page-content browse-catalogs');
     if(pending.length||!rows.length&&!state.ready){
       if(pending.length&&!cache.loading){cache.loading=true;Promise.all(pending.map(function(row){return row._load().catch(function(error){if(!N.isCanceled(error))row.error=error.message;});})).then(function(){cache.loading=false;if(cache===genrePageCache[id]&&state.page===id&&!state.layers.length&&!state.player)render();});}
       var wait=el('div','status-strip');append(wait,el('span','loading','Učitavam naslove…'));append(content,wait);append(screen,el('section','hero hero-loading'),content);screen.classList.add('browse-screen');return;
@@ -634,7 +636,10 @@
     function ensureAudioTrack(){if(closed)return;var tracks=audioTracks();audio.hidden=tracks.length<2;if(!tracks.length||manualAudio)return;var selected=E.selectAudio(tracks,meta,dubFor(meta)||config.audioLanguage);if(selected>=0)chooseAudio(selected);}
     function openAudio(){subtitleMenu.hidden=true;audioMenu.textContent='';var tracks=audioTracks();append(audioMenu,el('h3','','Zvuk'));for(var i=0;i<tracks.length;i++)(function(index){var t=tracks[index],given=String(t.label||t.name||'').trim(),name=E.languageName(t.language||t.lang||given),label=!given||E.language(given)||/^[a-z]{3}$/i.test(given)?name||given.toUpperCase()||'Zapis '+(index+1):name&&given.toLowerCase().indexOf(name.toLowerCase())<0?name+' · '+given:given,b=button(label,function(){manualAudio=true;chooseAudio(index);audioMenu.hidden=true;focus(audio);showControls();},'quiet','audio-track-'+index);b.setAttribute('aria-pressed',String(hls&&tracks===hls.audioTracks?hls.audioTrack===index:!!t.enabled));append(audioMenu,b);}(i));audioMenu.hidden=false;showControls();initialFocus(audioMenu);}
     if(video.audioTracks&&video.audioTracks.addEventListener)video.audioTracks.addEventListener('addtrack',ensureAudioTrack);
-    video.addEventListener('loadedmetadata',function(){ensureAudioTrack();updateIntro();duration.textContent=isFinite(video.duration)?C.formatTime(video.duration):'Uživo';if(!resumed){resumed=true;var saved=history[meta.type+':'+videoId],point=playContext&&isFinite(playContext.resumeTime)?playContext.resumeTime:playContext&&playContext.fromStart?0:C.resumePoint(saved,video.duration);if(point)try{video.currentTime=isFinite(video.duration)?Math.max(0,Math.min(point,video.duration-.1)):point;health.seek();}catch(_){} }paintTimeline(video.currentTime);});
+    video.addEventListener('loadedmetadata',function(){
+      // A debrid addon answers a dead link with a short "couldn't start this stream" clip instead of an error. A film that lasts two minutes is that clip.
+      var expected=E.runtimeSeconds(meta);if(!meta._sample&&expected>=900&&isFinite(video.duration)&&video.duration>0&&video.duration<Math.min(300,expected/4)){fail('Dodatak nije mogao otvoriti ovaj izvor. Odaberi drugi');return;}
+      ensureAudioTrack();updateIntro();duration.textContent=isFinite(video.duration)?C.formatTime(video.duration):'Uživo';if(!resumed){resumed=true;var saved=history[meta.type+':'+videoId],point=playContext&&isFinite(playContext.resumeTime)?playContext.resumeTime:playContext&&playContext.fromStart?0:C.resumePoint(saved,video.duration);if(point)try{video.currentTime=isFinite(video.duration)?Math.max(0,Math.min(point,video.duration-.1)):point;health.seek();}catch(_){} }paintTimeline(video.currentTime);});
     video.addEventListener('seeking',function(){lastVideoTime=null;health.seek();});
     video.addEventListener('timeupdate',function(){var current=video.currentTime;if(!video.seeking&&lastVideoTime!=null){var delta=current-lastVideoTime;if(delta>0&&delta<3)watchedSeconds+=delta;}lastVideoTime=video.seeking?null:current;if(seeker.pending()==null&&controlsState.visible())paintTimeline(current);updateIntro();saveProgress(false);});
     video.addEventListener('play',function(){health.resume();node.classList.remove('is-paused');});

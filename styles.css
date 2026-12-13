@@ -308,3 +308,21 @@ h1,h2,h3,strong,b{font-weight:600}
 .search-screen.is-editing .keyboard{gap:.4rem}
 .search-screen.is-editing .keyboard button{min-height:2.5rem;padding-top:.5rem;padding-bottom:.5rem}
 .search-screen.is-editing .search-editor{position:sticky;top:6.2rem;align-self:start}
+/* Djeca is its own, playful place: each row gets a flat colour for its heading "sticker", its focus and its "Još" tile; posters are rounder and pop a little. */
+.kids-screen .shelf{--kid:#ffd23f}
+.kids-screen .shelf:nth-of-type(6n+2){--kid:#ff7b7b}
+.kids-screen .shelf:nth-of-type(6n+3){--kid:#4fd1a5}
+.kids-screen .shelf:nth-of-type(6n+4){--kid:#5cc8ff}
+.kids-screen .shelf:nth-of-type(6n+5){--kid:#c3a6ff}
+.kids-screen .shelf:nth-of-type(6n+6){--kid:#ffa552}
+.kids-screen .shelf-head h2{display:inline-block;margin-bottom:.9rem;padding:.4rem 1.1rem .45rem;border-radius:2rem;background:var(--kid);color:#14173a;font-size:1.4rem;font-weight:700;letter-spacing:0}
+.kids-screen .rail.grid{gap:1.5rem 1.1rem}
+.kids-screen .rail.grid .card,.kids-screen .rail.grid .card-art{border-radius:1rem}
+.kids-screen .rail.grid .card{transition:transform 180ms var(--motion-ease),background-color 180ms var(--motion-ease)}
+.kids-screen .rail.grid .card-title{font-size:1rem;font-weight:600}
+.kids-screen .rail.grid .card-slot.is-focused>.card:focus{background:var(--kid);color:#14173a;transform:scale(1.06);position:relative;z-index:3}
+.kids-screen .rail.grid .card-slot.is-focused>.card:focus .card-sub{color:#14173a}
+.kids-screen .rail.grid .more-card{border-radius:1rem;background:transparent;border:.2rem solid var(--kid);color:var(--kid);font-size:1.2rem;font-weight:700}
+.kids-screen .rail.grid .more-card:focus{background:var(--kid);color:#14173a}
+.tv-lite .kids-screen .rail.grid .card{transition:none}
+@media(prefers-reduced-motion:reduce){.kids-screen .rail.grid .card{transition:none}.kids-screen .rail.grid .card-slot.is-focused>.card:focus{transform:none}}
