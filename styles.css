@@ -578,3 +578,12 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .player .player-subtitles{bottom:13.5rem;max-height:calc(100vh - 22rem)}
 .player.has-menu .player-state{opacity:0}
 .layer-top button .icon,.search-edit .icon{width:1.2rem;height:1.2rem;margin:0 .25rem 0 -.25rem}
+/* Details: the description is cut to five lines, never a scrolling box; ratings are two small marks at the end of the one row of actions. */
+.description-full{max-height:none;overflow:hidden;padding:0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.detail-content .actions{flex-wrap:nowrap}
+.detail-content .actions button{flex:none}
+.detail-content .actions .rate{width:3rem;padding:0;justify-content:center}
+.detail-content .actions .rate .icon{width:1.35rem;height:1.35rem;margin:0}
+.detail-content .actions .rate-down .icon{transform:scale(-1)}
+.detail-content .actions .rate[aria-pressed=true]{background:var(--raised-3);color:#fff}
+.detail-content .actions .rate[aria-pressed=true]:focus{background:#fff;color:#111}
