@@ -157,7 +157,9 @@
         if(r&&r.error){if(r.error.code===101)return null;throw err('Stremio povezivanje nije dostupno (kod '+r.error.code+').',r.error.code);}
         var v=result(r);return v&&typeof v.authKey==='string'?v.authKey:null;
       });}
-    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,profiles:profiles,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink};
+    // The account a sign-in key belongs to, without signing this device in with it (used to confirm the owner before a PIN reset).
+    function owner(authKey){return send('POST',API+'getUser',{type:'GetUser',authKey:authKey}).then(result).then(function(user){return user&&typeof user._id==='string'?user._id:'';});}
+    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,profiles:profiles,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink,owner:owner};
   }
   return {ready:ready,codecReady:function(){return !!pako;},createClient:createClient,mergeItem:mergeItem,views:views,addonList:addonList,unpackWatched:unpackWatched,packWatched:packWatched,episodeIds:episodeIds};
 }));

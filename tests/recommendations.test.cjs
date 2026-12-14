@@ -15,7 +15,8 @@ test('a title is offered in one row only, and genre rows fill up with what the r
 test('a new episode is one released lately, after the last one watched',()=>{
   const day=864e5,now=Date.parse('2026-12-14'),iso=t=>new Date(t).toISOString(),videos=[{id:'s:1:1',season:1,episode:1,released:iso(now-400*day)},{id:'s:1:2',season:1,episode:2,released:iso(now-393*day)},{id:'s:2:1',season:2,episode:1,released:iso(now-5*day)},{id:'s:2:2',season:2,episode:2,released:iso(now+2*day)},{id:'s:0:1',season:0,episode:1,released:iso(now-day)}];
   assert.equal(R.newEpisode(videos,'s:1:2',now).id,'s:2:1');assert.equal(R.newEpisode(videos,'s:2:1',now),null,'an episode that is not out yet is not new');
-  assert.equal(R.newEpisode(videos,'s:1:1',now),null,'the next episode of an old season is not news');assert.equal(R.newEpisode(videos,'unknown',now),null);
+  assert.equal(R.newEpisode(videos,'s:1:1',now),null,'the next episode of an old season is not news');
+  assert.equal(R.comingEpisode(videos,'s:2:1',now).id,'s:2:2','the episode due in two days is on its way');assert.equal(R.comingEpisode(videos,'s:1:2',now),null,'an episode that is already out is not coming');assert.equal(R.comingEpisode(videos,'s:2:2',now),null);assert.equal(R.newEpisode(videos,'unknown',now),null);
 });
 test('similar titles share a genre, and shared cast and a close year rank higher',()=>{
   const meta={id:'tt1',type:'movie',name:'Elf',genres:['Comedy','Family'],cast:['Will Ferrell'],releaseInfo:'2003'},pool=[{id:'tt1',type:'movie',name:'Elf',genres:['Comedy']},{id:'tt2',type:'movie',name:'Old comedy',genres:['Comedy'],releaseInfo:'1950'},{id:'tt3',type:'movie',name:'Same actor',genres:['Comedy'],cast:['will ferrell'],releaseInfo:'2008'},{id:'tt4',type:'movie',name:'Horror',genres:['Horror'],releaseInfo:'2003'},{id:'tt3',type:'movie',name:'Same actor',genres:['Comedy']}];

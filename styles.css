@@ -630,3 +630,42 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .episode-list .episode .episode-when{display:block;color:var(--text-3);font-size:.8rem;line-height:1.4}
 .episode-list .episode .episode-text{margin:.5rem 0 0;max-width:none;color:var(--text-2);font-size:.8rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tv-lite .episode-list .episode{transition:none}
+/* Details: a watched mark on a poster in the rows under a title; plain cast names in a children's profile. */
+.card-art .episode-seen{z-index:3}
+.credit-name{margin-right:.75rem;color:var(--text-2);font-size:.9rem}
+/* An actor's page. */
+.person-head{display:flex;align-items:center;gap:1.5rem;margin:1rem 0 2rem}
+.person-photo{width:7rem;height:7rem;border-radius:50%;object-fit:cover;background:var(--raised);flex:none}
+.person-head h1{margin:0;font-size:2.5rem;font-weight:600;letter-spacing:-.022em}
+.person-head .note{margin:.25rem 0 0}
+.layer.person .shelf.similar{margin-top:0}
+/* Forgotten PIN sits under the pad, out of the way. */
+.pin-forgot{display:block;margin:2rem auto 0}
+/* Screensaver: slow backdrops with the title in the corner. */
+.saver{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:#000}
+.saver-art{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity 1600ms ease}
+.saver-art.on{opacity:1}
+.saver:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(#0b0c1066,#0b0c1000 30%,#0b0c1000 55%,#0b0c10cc)}
+.saver .brand{position:absolute;z-index:1;top:2rem;left:var(--edge)}
+.saver-copy{position:absolute;z-index:1;left:var(--edge);bottom:3rem}
+.saver-copy strong{display:block;font-size:2rem;font-weight:600;letter-spacing:-.015em}
+.saver-copy span{color:var(--text-2);font-size:1rem}
+.tv-lite .saver-art{transition:none}
+/* Welcome for a newcomer. */
+.welcome{max-width:40rem;margin:14vh auto 0;text-align:center}
+.welcome-count{margin:0 0 1rem;color:var(--text-3);font-size:.9rem}
+.welcome h1{margin:0 0 1rem;font-size:3.2rem;font-weight:600;line-height:1.05;letter-spacing:-.022em}
+.welcome-text{margin:0 auto 2.5rem;max-width:32rem;color:var(--text-2);font-size:1.2rem;line-height:1.5}
+.welcome button{min-width:14rem;justify-content:center}
+/* Posters in the rows under a title and on an actor's page take focus the way posters do everywhere: they grow, the rest dim. */
+.layer .shelf.similar .rail.grid .card{overflow:visible}
+.layer .shelf.similar .rail.grid .card-title{color:var(--text-2)}
+.layer .shelf.similar .rail.grid .card-art{transition:box-shadow 180ms var(--motion-ease),opacity 180ms var(--motion-ease)}
+.layer .shelf.similar .rail.grid .card-slot.is-focused>.card:focus,.layer .shelf.similar .rail.grid .card:focus{background:transparent;color:var(--text);transform:scale(1.1);transform-origin:center 40%;box-shadow:none;z-index:3}
+.layer .shelf.similar .rail.grid .card:focus .card-art{box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.7),0 .25rem .7rem rgba(0,0,0,.4)}
+.layer .shelf.similar .rail.grid .card:focus .card-title{color:#fff;font-weight:600}
+.layer .shelf.similar .rail.grid .card:focus .card-sub{color:var(--text-2)}
+.layer .shelf.similar .rail.grid:focus-within .card:not(:focus) .card-art{opacity:.55}
+.layer .shelf.similar .rail.grid:focus-within .card:not(:focus) .card-title{color:var(--text-3)}
+.tv-lite .layer .shelf.similar .rail.grid .card-art{transition:none}
+.tv-lite .layer .shelf.similar .rail.grid .card:focus .card-art{box-shadow:none}
