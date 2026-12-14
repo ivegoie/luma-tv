@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28",
+  "updated": "2026-12-14",
   "platforms": [
     {
       "id": "android",
@@ -18,7 +18,7 @@
       ],
       "routes": {
         "both": {
-          "status": "PROBNI APK 0.1.0",
+          "status": "APK 0.3.0",
           "description": "Jedan TV APK za Android TV i Google TV, od Androida 8.0. Mobitel služi za ovaj vodič; datoteka se preuzima i instalira na televizoru. Probni APK provjeren je u Google TV emulatoru (Android 14); na fizičkom televizoru još nije potvrđen.",
           "steps": [
             {
@@ -48,12 +48,11 @@
             },
             {
               "title": "Potvrdi instalaciju na TV-u",
-              "body": "Kad Downloader preuzme datoteku, odaberi Install. Na zahtjev sustava dopusti instalaciju samo Downloaderu i potvrdi instalaciju LUME. Nakon instalacije možeš ponovno isključiti to dopuštenje.",
-              "note": "Ne uklanjaj postojeći Stremio. LUMA ima vlastitu ikonu i podatke."
+              "body": "Kad Downloader preuzme datoteku, odaberi Install. Na zahtjev sustava dopusti instalaciju samo Downloaderu i potvrdi instalaciju LUME. Nakon instalacije možeš ponovno isključiti to dopuštenje."
             },
             {
-              "title": "Pokreni LUMU i prijavi se",
-              "body": "U Apps otvori LUMA. Odaberi Prijavi se, skeniraj Stremio QR mobitelom i potvrdi račun na Stremijevoj stranici. Laptop i lokalni server nisu potrebni za kompatibilne izravne izvore iz tvojih dodataka."
+              "title": "Pokreni LUMU i poveži TorBox",
+              "body": "U Apps otvori LUMA. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app."
             }
           ]
         }
@@ -120,8 +119,42 @@
             },
             {
               "title": "Pokreni LUMU na televizoru",
-              "body": "Odaberi Otvori LUMU na TV-u ili je pokreni kroz Home → Apps → LUMA. Prijavi Stremio skeniranjem QR-a mobitelom. Setup zatim možeš zatvoriti. Za gledanje bez laptopa koristi kompatibilne izravne izvore iz svojih dodataka.",
+              "body": "Odaberi Otvori LUMU na TV-u ili je pokreni kroz Home → Apps → LUMA. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app. Setup zatim možeš zatvoriti.",
               "note": "Registracija ikone preko Sideeove jezgre prethodno je potvrđena na Hisense 50A6K / V0000.09.09A.P0930. Podrška drugih modela i firmwarea razlikuje se."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "web",
+      "title": "Računalo ili mobitel",
+      "brand": "CHROME · SAFARI · EDGE",
+      "summary": "Bez instalacije · u pregledniku",
+      "references": [],
+      "routes": {
+        "both": {
+          "status": "RADI ODMAH",
+          "description": "LUMA radi i kao obična stranica, bez instalacije. Koje formate slike i zvuka pušta ovisi o pregledniku, pa dio izvora koji rade na televizoru ovdje neće raditi.",
+          "steps": [
+            {
+              "title": "Otvori LUMU u pregledniku",
+              "body": "Na računalu ili mobitelu otvori ivegoie.github.io/luma-tv. Na računalu se koristi mišem, na mobitelu prstom.",
+              "actions": [
+                {
+                  "label": "Otvori LUMU",
+                  "href": "https://ivegoie.github.io/luma-tv/"
+                }
+              ]
+            },
+            {
+              "title": "Poveži svoj TorBox",
+              "body": "Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app."
+            },
+            {
+              "title": "Gledaj preko cijelog zaslona",
+              "body": "Pusti naslov i u playeru odaberi Cijeli zaslon.",
+              "note": "Profil i postavke ostaju u tom pregledniku. Na drugom uređaju ili u drugom pregledniku TorBox povezuješ ponovno."
             }
           ]
         }
@@ -179,7 +212,7 @@
             },
             {
               "title": "Pokreni i održavaj instalaciju",
-              "body": "Nakon instalacije otvori LUMA ikonu i prijavi Stremio QR-om. U Developer Mode redovito provjeri Remain Session i pritisni EXTEND prije isteka. Ako se razvojna sesija ugasi, LG uklanja tako instalirane aplikacije."
+              "body": "Nakon instalacije otvori LUMA ikonu. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app. U Developer Mode redovito provjeri Remain Session i pritisni EXTEND prije isteka. Ako se razvojna sesija ugasi, LG uklanja tako instalirane aplikacije."
             }
           ]
         },
@@ -218,7 +251,7 @@
             },
             {
               "title": "Otvori LUMU i prati sesiju",
-              "body": "U TV izborniku pokreni LUMA ikonu i potvrdi Stremio QR mobitelom. U Developer Mode prije isteka Remain Session odaberi EXTEND. Laptop nije potreban za gledanje kompatibilnih izravnih izvora nakon instalacije."
+              "body": "U TV izborniku pokreni LUMA ikonu. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app. U Developer Mode prije isteka Remain Session odaberi EXTEND."
             }
           ]
         }
@@ -336,7 +369,7 @@
             },
             {
               "title": "Pokreni LUMU",
-              "body": "LUMU nakon instalacije pronađi u Apps ili Settings → Applications → Manage Installed Applications. Prijavi se Stremio QR-om. To ne jamči podršku svih audio i videoformata."
+              "body": "LUMU nakon instalacije pronađi u Apps ili Settings → Applications → Manage Installed Applications. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app. To ne jamči podršku svih audio i videoformata."
             }
           ]
         }
@@ -451,7 +484,7 @@
             },
             {
               "title": "Ne mijenjaj sustav radi instalacije",
-              "body": "Za LUMU nisu potrebni tvornički reset, brisanje Stremija, root ili promjena firmwarea. Za nenavedeni model potreban je zaseban potvrđen postupak."
+              "body": "Za LUMU nisu potrebni tvornički reset, root ili promjena firmwarea. Za nenavedeni model potreban je zaseban potvrđen postupak."
             }
           ]
         }

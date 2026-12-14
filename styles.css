@@ -738,3 +738,12 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .previews-view{width:82vw;max-width:100rem;margin:0 auto}.previews-view .trailer-media{padding-bottom:0;height:62vh;min-height:200px;border-radius:var(--r-card);overflow:hidden}
 .previews-info{margin-top:1.5rem}.previews-count{margin:0 0 .5rem;font-size:.9rem;color:var(--text-2)}.previews-info h1{margin:0 0 .5rem;font-size:2rem}.previews-info .note{margin:0 0 1rem}
 .previews-info .actions{align-items:center}.previews-hint{font-size:.9rem;color:var(--text-3)}
+/* LUMA opened as a website on a phone: four posters across, rows of buttons that wrap, episodes two across. */
+@media(max-width:600px){
+.rail.grid,.layer .shelf.similar .rail.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem .5rem}
+.layer.mood .picks .rail.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:0 var(--edge)}
+.detail-content .actions,.hero .actions,.layer.mood .actions{flex-wrap:wrap}
+.player .player-controls{flex-wrap:wrap;row-gap:.5rem}.player .player-controls .spacer{flex:none;flex-basis:100%;width:100%;height:0}.player .player-controls button{white-space:nowrap}
+.episode-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mood-title{font-size:2rem;padding:0 var(--edge)}.mood-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:0 var(--edge)}.mood-extra{padding:0 var(--edge)}.mood-extra .mood-option{width:auto;flex:1}
+}
