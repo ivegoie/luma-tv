@@ -667,7 +667,7 @@
   var SOUNDS={move:[1000,760,.055,.18],ok:[620,930,.13,.25],back:[760,480,.12,.2]},uiAudio=null;
   function uiSound(kind){if(config.uiSounds===false||state.player)return;try{var A=window.AudioContext||window.webkitAudioContext,s=SOUNDS[kind];if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
       var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
-  // The start, once per launch: the sound and the picture begin together (the picture waits for the sound at most 0.7 s; a browser that
+  // The start, once per launch, after a second of dark: the sound and the picture begin together (the picture waits for the sound at most 0.7 s; a browser that
   // wants a key press first plays it silent). At the end the wordmark flies to the logo in the top bar, or just fades where there is none.
   // Any key ends it early; that key does nothing else.
   var introSkip=null;
@@ -676,11 +676,12 @@
     function end(wait){introSkip=null;setTimeout(function(){intro.remove();document.body.classList.remove('intro-on');},wait);}
     function land(){if(!introSkip)return;var mark=intro.querySelector('b'),brand=document.querySelector('.topbar .brand'),a=mark.getBoundingClientRect(),b=brand&&brand.getBoundingClientRect(),still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;mark.style.animationPlayState='paused';intro.classList.add('out'); // the slow drift stops here, or the mark would land a little too big
       if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,flight=mark.parentNode;flight.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+scale+')';}else intro.classList.add('fade');
-      end(600);}
-    function go(){if(started)return;started=true;intro.classList.add('play');setTimeout(land,2800);}
+      end(740);}
+    function go(){if(started)return;started=true;intro.classList.add('play');setTimeout(land,3100);}
     introSkip=function(){started=true;if(tune)try{tune.pause();}catch(_){}intro.classList.add('play');intro.classList.add('out');intro.classList.add('fade');end(580);return true;};
-    if(sound)try{tune=new Audio('assets/sounds/turning-on.mp3');tune.volume=.7;tune.addEventListener('playing',go);var playing=tune.play();if(playing&&playing.catch)playing.catch(go);}catch(_){}
-    setTimeout(go,sound?700:0);}
+    // One second of plain dark first: a TV is still switching to the app when the page appears, and the opening was being missed.
+    setTimeout(function(){if(started)return;if(sound)try{tune=new Audio('assets/sounds/turning-on.mp3');tune.volume=.7;tune.addEventListener('playing',go);var playing=tune.play();if(playing&&playing.catch)playing.catch(go);}catch(_){}
+      setTimeout(go,sound?700:0);},1000);}
   function openWelcome(){var steps=[['Ovo je tvoj profil','Lista, povijest gledanja i preporuke samo su tvoji. Ime i lik mijenjaš u Postavke → Račun'],['Traži naslov ili glumca','U pretrazi piši daljinskim ili pritisni „Mobitelom" i tipkaj na mobitelu'],['Nastavi gdje si stao','Započeto te čeka u redu „Nastavi gledati", a nove epizode tvojih serija u redu „Nove epizode"']],at=0,layer=pushLayer('welcome','Dobrodošlica'),box=el('div','welcome');append(layer.body,box);
     function paint(){box.textContent='';var next=button(at<steps.length-1?'Dalje':'Počni gledati',function(){if(++at>=steps.length)popLayer();else paint();},'primary','welcome-next');append(box,el('p','welcome-count',(at+1)+' / '+steps.length),el('h1','',steps[at][0]),el('p','welcome-text',steps[at][1]),next);focus(next);}paint();}
   function renderSaved(screen){var again=doneFilms().metas.slice(0,200),ours=kidsOnly()?[]:shared;if(bookmarks.length||again.length||ours.length){screen.classList.add('browse-screen');append(screen,createHero());updateHero(bookmarks[0]||ours[0]||again[0]);}var content=el('div','page-content browse-catalogs saved-catalogs');append(content,el('h1','','Moja lista'));

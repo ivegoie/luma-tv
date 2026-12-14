@@ -681,23 +681,24 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .layer.mood .picks .rail.grid{grid-template-columns:repeat(3,15rem);justify-content:center;gap:2rem}
 .layer.mood .picks{margin-top:0}
 .layer.mood .actions{justify-content:center;margin-top:1.5rem}
-/* The start, timed to assets/sounds/turning-on.mp3 (its hit lands 0.86 s in): a thin line and a faint glow grow in the dark, the wordmark
+/* The start, timed to assets/sounds/turning-on.mp3 (its hit lands 0.86 s in), after one second of plain dark so the TV has settled: a
+   thin line and a faint glow grow in the dark, the wordmark
    slams into place on the hit with a red bloom and a streak of light, holds while the sound dies away, then flies up to become the logo
    in the top bar. Transform and opacity only. */
 #intro{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.intro-back{position:absolute;top:0;right:0;bottom:0;left:0;background:#0b0c10;transition:opacity 420ms linear 140ms}
+.intro-back{position:absolute;top:0;right:0;bottom:0;left:0;background:#0b0c10;transition:opacity 520ms linear 180ms}
 .intro-back i,.intro-back u{position:absolute;left:50%;top:50%;opacity:0}
 .intro-back i{width:46rem;height:46rem;margin:-23rem 0 0 -23rem;background:radial-gradient(closest-side,#e7384770,#e7384726 45%,#e7384700)}
 .intro-back u{width:64rem;height:.2rem;margin:3.6rem 0 0 -32rem;background:linear-gradient(90deg,#e7384700,#e73847 30%,#ffd9dc 50%,#e73847 70%,#e7384700)}
-#intro span{position:relative;font-size:7rem;line-height:1;letter-spacing:.02em;font-weight:700;color:var(--red);transition:transform 560ms cubic-bezier(.77,0,.175,1),opacity 400ms linear}
+#intro span{position:relative;font-size:7rem;line-height:1;letter-spacing:.02em;font-weight:700;color:var(--red);transition:transform 700ms cubic-bezier(.77,0,.175,1),opacity 400ms linear}
 #intro b{display:block;font-weight:inherit;opacity:0}
-#intro.play b{animation:intro-hit 520ms 720ms both,intro-drift 2000ms linear 1240ms forwards}
+#intro.play b{animation:intro-hit 700ms 540ms both,intro-drift 2400ms linear 1240ms forwards}
 #intro.play .intro-back i{animation:intro-bloom 2800ms both}
 #intro.play .intro-back u{animation:intro-streak 2400ms both}
 #intro.out .intro-back{opacity:0}
 #intro.fade span{opacity:0;transform:scale(1.12)}
 .intro-on .topbar .brand{visibility:hidden}
-@keyframes intro-hit{0%{opacity:0;transform:scale(2.4);animation-timing-function:cubic-bezier(.6,0,.9,.4)}27%{opacity:1;transform:scale(.96);animation-timing-function:cubic-bezier(.23,1,.32,1)}100%{opacity:1;transform:none}}
+@keyframes intro-hit{0%{opacity:0;transform:scale(2.4);animation-timing-function:cubic-bezier(.5,0,.9,.5)}46%{opacity:1;transform:scale(.96);animation-timing-function:cubic-bezier(.23,1,.32,1)}100%{opacity:1;transform:none}}
 @keyframes intro-drift{from{opacity:1;transform:none}to{opacity:1;transform:scale(1.05)}}
 @keyframes intro-bloom{0%{opacity:0;transform:scale(.3);animation-timing-function:cubic-bezier(.4,0,.8,.6)}30%{opacity:.3;transform:scale(.5);animation-timing-function:cubic-bezier(.23,1,.32,1)}34%{opacity:1;transform:scale(.85);animation-timing-function:cubic-bezier(.23,1,.32,1)}100%{opacity:.2;transform:scale(1.5)}}
 @keyframes intro-streak{0%{opacity:0;transform:scaleX(.02);animation-timing-function:cubic-bezier(.4,0,.8,.6)}35%{opacity:.55;transform:scaleX(.2);animation-timing-function:cubic-bezier(.23,1,.32,1)}39%{opacity:1;transform:scaleX(.45);animation-timing-function:cubic-bezier(.23,1,.32,1)}62%{opacity:.7;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.08)}}
