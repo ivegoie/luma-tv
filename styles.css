@@ -375,7 +375,7 @@ button:focus .dub-badge{color:#fff}
 /* Nastavi gledati, edit mode: every title wears a remove mark. */
 .rail.is-removing .card-art{position:relative}
 .rail.is-removing .card-art:after{content:'\00d7';position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#0b0c10b3;color:#fff;font-size:4rem;font-weight:500;line-height:1}
-/* Signed-in account: one of six drawn people instead of the words "Moj račun". */
+/* Signed-in account: one of twelve drawn people instead of the words "Moj račun". */
 .avatar,.nav button.account-nav.avatar{border-radius:50%;background:#1f8a8a center/100% 100% no-repeat}
 .avatar-0,.nav button.account-nav.avatar-0{background-color:#2f7f86;background-image:url(assets/avatars/a1.svg)}
 .avatar-1,.nav button.account-nav.avatar-1{background-color:#e9b23c;background-image:url(assets/avatars/a2.svg)}
@@ -383,6 +383,12 @@ button:focus .dub-badge{color:#fff}
 .avatar-3,.nav button.account-nav.avatar-3{background-color:#e0607a;background-image:url(assets/avatars/a4.svg)}
 .avatar-4,.nav button.account-nav.avatar-4{background-color:#7459d9;background-image:url(assets/avatars/a5.svg)}
 .avatar-5,.nav button.account-nav.avatar-5{background-color:#e07a3a;background-image:url(assets/avatars/a6.svg)}
+.avatar-6,.nav button.account-nav.avatar-6{background-color:#3aa675;background-image:url(assets/avatars/a7.svg)}
+.avatar-7,.nav button.account-nav.avatar-7{background-color:#f0d9a8;background-image:url(assets/avatars/a8.svg)}
+.avatar-8,.nav button.account-nav.avatar-8{background-color:#f3b7c4;background-image:url(assets/avatars/a9.svg)}
+.avatar-9,.nav button.account-nav.avatar-9{background-color:#2c4a7a;background-image:url(assets/avatars/a10.svg)}
+.avatar-10,.nav button.account-nav.avatar-10{background-color:#3aa6a0;background-image:url(assets/avatars/a11.svg)}
+.avatar-11,.nav button.account-nav.avatar-11{background-color:#c8473f;background-image:url(assets/avatars/a12.svg)}
 .nav button.account-nav.avatar{width:3.1rem;height:3.1rem;padding:0;border:0}
 .nav button.account-nav.avatar{margin-left:.7rem}
 .nav button.account-nav.avatar:focus{background-color:#fff}
@@ -485,3 +491,5 @@ button{border-radius:.55rem}
 h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .title-logo{display:block;width:auto;height:auto;max-width:24rem;max-height:8.5rem;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 .25rem 1.2rem rgba(0,0,0,.55))}
 .detail-content .title-logo{max-width:27rem;max-height:10rem}
+.profile-tile.profile-face{width:10rem;padding:1rem .8rem}
+.profile-tile.profile-face .avatar{width:8rem;height:8rem}

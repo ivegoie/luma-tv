@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
   try { account = await accountOf(body.authKey); } catch { return reply(503, { error: "stremio-unavailable" }); }
   if (!account) return reply(401, { error: "sign-in" });
 
-  const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 5 ? body.avatar : 0;
+  const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0; // which drawn face; the app decides how many exist
   const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
   const hasId = typeof body.id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id);
 

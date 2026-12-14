@@ -9,8 +9,8 @@
   config.autoTrailers=config.autoTrailers!==false;
   // Profiles keep apart what each person watched. "main" is the original viewer: signed in, its list and progress are the Stremio library.
   // Every other profile keeps its own list, progress, watched films, ratings and viewing preferences. Addons are shared.
-  var AVATARS=[['a1','Tirkizni'],['a2','Žuti'],['a3','Plavi'],['a4','Ružičasti'],['a5','Ljubičasti'],['a6','Narančasti']]; // six drawn people; a profile is named after its colour
-  config.profiles=(Array.isArray(config.profiles)?config.profiles:[]).filter(function(p,i){return p&&(i===0?p.id==='main':/^p\d+$/.test(p.id));}).slice(0,AVATARS.length);
+  var AVATARS=12,MAX_PROFILES=6; // twelve drawn people (assets/avatars/a1…a12.svg, tools/build-avatars.py) to pick from, up to six profiles on a device
+  config.profiles=(Array.isArray(config.profiles)?config.profiles:[]).filter(function(p,i){return p&&(i===0?p.id==='main':/^p\d+$/.test(p.id));}).slice(0,MAX_PROFILES);
   if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];
   if(!config.profiles.some(function(p){return p.id===config.profile;}))config.profile='main';
   function profile(){return config.profiles.filter(function(p){return p.id===config.profile;})[0]||config.profiles[0];}
@@ -23,7 +23,9 @@
   function visibleProfiles(){return config.profiles.filter(function(p){return p.id!=='main'||!mainHidden();});}
   function usesCloud(){return config.profile==='main'&&account.status().connected&&libraryHere();}
   // A profile without a chosen character gets one from the account, so the main viewer looks the same on every device.
-  function avatarIndex(p){if(AVATARS[p.avatar])return p.avatar;var auth=account.status(),mail=p.id==='main'&&auth.connected?String(auth.user.email||''):'',n=0;mail.split('').forEach(function(ch){n=(n*31+ch.charCodeAt(0))%AVATARS.length;});return n;}
+  function avatarIndex(p){if(typeof p.avatar==='number'&&p.avatar>=0&&p.avatar<AVATARS&&p.avatar%1===0)return p.avatar;var auth=account.status(),mail=p.id==='main'&&auth.connected?String(auth.user.email||''):'',n=0;mail.split('').forEach(function(ch){n=(n*31+ch.charCodeAt(0))%6;});return n;}
+  // A profile is known by its face; in words it is "Glavni" (the original viewer) or numbered in the order the profiles were made.
+  function profileName(p){return p.id==='main'?'Glavni':'Profil '+(config.profiles.filter(function(x){return x.id!=='main';}).indexOf(p)+1);}
   function avatarNode(p,cls){var n=el('span','avatar avatar-'+avatarIndex(p)+(cls?' '+cls:''));return n;}
   config.connectionMode=['auto','slow','normal'].indexOf(config.connectionMode)>=0?config.connectionMode:'auto';
   config.subtitleLanguage=config.subtitleLanguage==='off'?'off':'hr';
@@ -336,7 +338,7 @@
     var header=el('header','topbar'),nav=el('nav','nav');nav.setAttribute('aria-label','Glavni izbornik');append(header,el('div','brand','LUMA'));
     [['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');if(pair[0]==='kids'){b.textContent='';b.setAttribute('aria-label',pair[1]);b.classList.add('kids-nav');pair[1].split('').forEach(function(letter){append(b,el('span','',letter));});}append(nav,b);});
     append(nav,el('span','spacer'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});if(!account.status().connected)append(nav,button('Prijavi se',openAccount,'account-nav','account-open'));
-    var who=button('',openProfiles,'account-nav avatar avatar-'+avatarIndex(profile()),'profile-open');who.setAttribute('aria-label','Profil: '+AVATARS[avatarIndex(profile())][1]);append(nav,who);append(header,nav);return header;
+    var who=button('',openProfiles,'account-nav avatar avatar-'+avatarIndex(profile()),'profile-open');who.setAttribute('aria-label','Profil: '+profileName(profile()));append(nav,who);append(header,nav);return header;
   }
   // Secondary profiles are saved to LUMA's own database through the signed-in Stremio account, so a profile can be continued on
   // another device by entering its six-digit code. The main profile is not saved there: its home is the Stremio library.
@@ -356,14 +358,14 @@
   function switchProfile(id){if(state.player||id===config.profile)return;if(pushTimer)pushProfile();if(config.profiles.some(function(p){return p.id===config.profile;}))keepPrefs();config.profile=id;usePrefs(profile());saveSettings();if(config.kidsDub)loadDubList();reloadViewer();pullProfile();}
   // With the library out of sight nobody may stay on the main profile: move to this device's profile, or have one made.
   function ensureProfile(){if(!mainHidden()||config.profile!=='main')return false;var other=visibleProfiles()[0];if(other)switchProfile(other.id);else openProfiles();return true;}
-  function freeAvatars(except){var taken=visibleProfiles().filter(function(p){return p!==except;}).map(avatarIndex);return AVATARS.map(function(_,i){return i;}).filter(function(i){return taken.indexOf(i)<0;});}
+  function freeAvatars(except){var taken=visibleProfiles().filter(function(p){return p!==except;}).map(avatarIndex);return Array.apply(null,Array(AVATARS)).map(function(_,i){return i;}).filter(function(i){return taken.indexOf(i)<0;});}
   function openProfiles(){var layer=pushLayer('profiles','Tko gleda?');
     function list(){layer.body.textContent='';var grid=el('div','profile-grid');
-      visibleProfiles().forEach(function(p,i){var b=button('',function(){popLayer();switchProfile(p.id);},'profile-tile','profile-'+i);append(b,avatarNode(p),el('span','',AVATARS[avatarIndex(p)][1]));if(p.id===config.profile)b.setAttribute('aria-current','true');append(grid,b);});
-      if(config.profiles.length<AVATARS.length){var add=button('',choose,'profile-tile profile-add','profile-add');append(add,el('span','avatar profile-plus','+'),el('span','','Novi profil'));append(grid,add);}
+      visibleProfiles().forEach(function(p,i){var b=button('',function(){popLayer();switchProfile(p.id);},'profile-tile','profile-'+i);append(b,avatarNode(p),el('span','',profileName(p)));if(p.id===config.profile)b.setAttribute('aria-current','true');append(grid,b);});
+      if(config.profiles.length<MAX_PROFILES){var add=button('',choose,'profile-tile profile-add','profile-add');append(add,el('span','avatar profile-plus','+'),el('span','','Novi profil'));append(grid,add);}
       append(layer.body,grid);focus(layer.body.querySelector('[aria-current]')||layer.body.querySelector('button'));}
     function choose(){layer.body.textContent='';append(layer.body,el('p','profile-hint',visibleProfiles().length?'Odaberi lika za novi profil':'Napravi svoj profil: odaberi lika'));var grid=el('div','profile-grid');
-      freeAvatars(null).forEach(function(n){var b=button('',function(){var created={id:'p'+Date.now(),avatar:n};config.profiles.push(created);saveSettings();popLayer();switchProfile(created.id);toast('Novi profil: '+AVATARS[n][1]);},'profile-tile','profile-new-'+n);append(b,el('span','avatar avatar-'+n),el('span','',AVATARS[n][1]));append(grid,b);});
+      freeAvatars(null).forEach(function(n){var b=button('',function(){var created={id:'p'+Date.now(),avatar:n};config.profiles.push(created);saveSettings();popLayer();switchProfile(created.id);toast('Profil je napravljen');},'profile-tile profile-face','profile-new-'+n);b.setAttribute('aria-label','Lik '+(n+1));append(b,el('span','avatar avatar-'+n));append(grid,b);});
       if(account.status().connected){var have=button('',enterCode,'profile-tile profile-add','profile-have');append(have,el('span','avatar profile-plus','#'),el('span','','Imam profil'));append(grid,have);}
       append(layer.body,grid);focus(grid.querySelector('button'));}
     function enterCode(){layer.body.textContent='';var typed='',busy=false,note=el('p','profile-hint','Upiši kôd profila'),boxes=el('div','code-entry'),pad=el('div','code-pad');note.setAttribute('role','status');
@@ -371,13 +373,13 @@
       function fail(text){busy=false;typed='';paint();note.textContent=text;}
       function submit(){busy=true;note.textContent='Tražim profil…';account.profiles({action:'import',code:typed}).then(function(row){
           var here=config.profiles.filter(function(p){return p.cloud&&p.cloud.id===row.id;})[0];if(here){popLayer();switchProfile(here.id);return;}
-          if(config.profiles.length>=AVATARS.length){fail('Na ovom uređaju već je šest profila');return;}
-          var free=freeAvatars(null),created={id:'p'+Date.now(),avatar:free.indexOf(row.avatar)>=0?row.avatar:free[0]};config.profiles.push(created);applyProfile(created,row);popLayer();switchProfile(created.id);toast('Profil je uvezen: '+AVATARS[created.avatar][1]);
+          if(config.profiles.length>=MAX_PROFILES){fail('Na ovom uređaju već je šest profila');return;}
+          var free=freeAvatars(null),created={id:'p'+Date.now(),avatar:free.indexOf(row.avatar)>=0?row.avatar:free[0]};config.profiles.push(created);applyProfile(created,row);popLayer();switchProfile(created.id);toast('Profil je uvezen');
         },function(error){fail(error&&error.code===404?'Nema profila s tim kôdom':error&&error.code===429?'Previše pokušaja. Pokušaj ponovno za 15 minuta':'Baza profila nije dostupna. Pokušaj ponovno');});}
       ['1','2','3','4','5','6','7','8','9','Obriši','0'].forEach(function(key){append(pad,button(key,function(){if(busy)return;if(key==='Obriši')typed=typed.slice(0,-1);else if(typed.length<6)typed+=key;paint();if(typed.length===6)submit();},key==='Obriši'?'code-wide':'','code-'+key));});
       paint();append(layer.body,note,boxes,pad);focus(pad.querySelector('button'));}
     if(visibleProfiles().length)list();else choose();}
-  function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti profil '+AVATARS[avatarIndex(p)][1]+'?'),el('p','note',p.cloud?'Briše se samo s ovog uređaja. Ostaje spremljen i može se vratiti kôdom '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
+  function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti '+(p.id==='main'?'glavni profil':profileName(p).toLowerCase())+'?'),el('p','note',p.cloud?'Briše se samo s ovog uređaja. Ostaje spremljen i može se vratiti kôdom '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
     append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){var next=visibleProfiles()[0];config.profile='';if(next)switchProfile(next.id);else{config.profile='main';usePrefs(profile());saveSettings();reloadViewer();ensureProfile();}}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
   function setPage(page){if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   // Christmas season, every year from 1 December to 1 January.
@@ -672,8 +674,8 @@
     function switchButton(label,value,change,id){var b=button(value(),function(){change();saveSettings();b.textContent=value();b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));},'toggle',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));return b;}
     var auth=account.status(),accountBody=section('Račun','account');
     (function(){var me=profile(),mine=avatarIndex(me),head=el('div','profile-head'),picker=el('div','avatar-picker');
-      append(head,avatarNode(me,'account-avatar'),append(el('div'),el('strong','',AVATARS[mine][1]),el('p','note',me.id==='main'?'Glavni profil':'Profil na ovom uređaju')));append(accountBody,head);if(me.id!=='main'){var codeLine=el('p','profile-code',profileCodeText(me));codeLine.id='profile-code';append(accountBody,codeLine);if(me.cloud)append(accountBody,el('p','note','Na drugom uređaju odaberi „Imam profil" i upiši ovaj kôd da tamo nastaviš gdje si stao'));}append(accountBody,el('p','setting-label','Lik'));
-      freeAvatars(me).forEach(function(n){var b=button('',function(){me.avatar=n;saveSettings();touchProfile();render();focus(app.querySelector('[data-focus="avatar-'+n+'"]'));},'avatar-choice','avatar-'+n);b.setAttribute('aria-label',AVATARS[n][1]);b.setAttribute('aria-pressed',String(n===mine));append(b,el('span','avatar avatar-'+n));append(picker,b);});append(accountBody,picker);
+      append(head,avatarNode(me,'account-avatar'),append(el('div'),el('strong','',profileName(me)),el('p','note',me.id==='main'?'Glavni profil':'Profil na ovom uređaju')));append(accountBody,head);if(me.id!=='main'){var codeLine=el('p','profile-code',profileCodeText(me));codeLine.id='profile-code';append(accountBody,codeLine);if(me.cloud)append(accountBody,el('p','note','Na drugom uređaju odaberi „Imam profil" i upiši ovaj kôd da tamo nastaviš gdje si stao'));}append(accountBody,el('p','setting-label','Lik'));
+      freeAvatars(me).forEach(function(n){var b=button('',function(){me.avatar=n;saveSettings();touchProfile();render();focus(app.querySelector('[data-focus="avatar-'+n+'"]'));},'avatar-choice','avatar-'+n);b.setAttribute('aria-label','Lik '+(n+1));b.setAttribute('aria-pressed',String(n===mine));append(b,el('span','avatar avatar-'+n));append(picker,b);});append(accountBody,picker);
       var row=actions(accountBody);append(row,button('Promijeni profil',openProfiles,'quiet','profile-switch'));if(me.id!=='main')append(row,button('Ukloni ovaj profil',function(){removeProfile(me);},'quiet','profile-remove'));}());
     if(auth.connected){
       var syncStatus=el('p','note',syncLabel());syncStatus.id='account-sync-status';syncStatus.setAttribute('role','status');append(accountBody,el('p','account-email',auth.user.email),syncStatus);
