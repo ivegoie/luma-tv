@@ -3,9 +3,9 @@
   "platforms": [
     {
       "id": "android",
-      "title": "Google / Android TV",
-      "brand": "SONY · TCL · PHILIPS · DRUGI",
-      "summary": "APK · instalacija na samom TV-u",
+      "title": "Google TV / Android TV",
+      "brand": "Sony, TCL, Philips i drugi",
+      "summary": "Instalira se na samom televizoru",
       "references": [
         {
           "label": "Android TV aplikacije",
@@ -56,13 +56,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": true
     },
     {
       "id": "vidaa",
-      "title": "VIDAA",
-      "brand": "HISENSE · ODREĐENI TOSHIBA MODELI",
-      "summary": "LUMA Setup · Windows / Mac",
+      "title": "Hisense",
+      "brand": "Sustav VIDAA, i neki Toshiba modeli",
+      "summary": "Program LUMA Setup za Windows i Mac",
       "references": [
         {
           "label": "Preuzimanja i bilješke izdanja",
@@ -75,7 +76,7 @@
       ],
       "routes": {
         "both": {
-          "status": "LUMA SETUP · PROBNO IZDANJE 0.1.0",
+          "status": "LUMA Setup, probno izdanje 0.1.0",
           "description": "Jedan program s ugrađenim Sideeom za Windows i Mac. Preuzimanje uključuje Python i sve potrebne biblioteke. Ovo je instalacija pomoću računala; nakon dodavanja ikone Setup i računalo nisu potrebni za pokretanje LUME. Novi program još nije potvrđen na fizičkom TV-u.",
           "steps": [
             {
@@ -124,17 +125,18 @@
             }
           ]
         }
-      }
+      },
+      "ready": true
     },
     {
       "id": "web",
       "title": "Računalo ili mobitel",
-      "brand": "CHROME · SAFARI · EDGE",
-      "summary": "Bez instalacije · u pregledniku",
+      "brand": "Chrome, Safari, Edge",
+      "summary": "Bez instalacije, u pregledniku",
       "references": [],
       "routes": {
         "both": {
-          "status": "RADI ODMAH",
+          "status": "Radi odmah",
           "description": "LUMA radi i kao obična stranica, bez instalacije. Koje formate slike i zvuka pušta ovisi o pregledniku, pa dio izvora koji rade na televizoru ovdje neće raditi.",
           "steps": [
             {
@@ -158,13 +160,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": true
     },
     {
       "id": "webos",
-      "title": "webOS",
-      "brand": "LG",
-      "summary": "IPK · potreban Developer Mode",
+      "title": "LG",
+      "brand": "Sustav webOS",
+      "summary": "Treba Developer Mode",
       "references": [
         {
           "label": "LG Developer Mode",
@@ -177,7 +180,7 @@
       ],
       "routes": {
         "ios": {
-          "status": "IPK PROJEKT PRIPREMLJEN · MOBILNA INSTALACIJA NIJE POTVRĐENA",
+          "status": "Paket je pripremljen, instalacija s mobitela nije potvrđena",
           "description": "LG koristi IPK i Developer Mode. Safari sam ne prenosi taj paket preko LG-ove razvojne veze. Pripremljen je projekt LUMA aplikacije, ali IPK još nije objavljen i instalacija s iPhonea nije potvrđena.",
           "steps": [
             {
@@ -217,7 +220,7 @@
           ]
         },
         "android": {
-          "status": "IPK PROJEKT PRIPREMLJEN · NEMA IZRAVNOG WEB INSTALERA",
+          "status": "Paket je pripremljen, nema izravne instalacije s weba",
           "description": "LG koristi IPK i Developer Mode. Android ima mogućnost razvojnih alata kroz Termux, ali taj postupak još nije potvrđen za LUMU i nije instalacija jednim klikom u pregledniku. U nastavku je službeni postupak s LG razvojnim alatima.",
           "steps": [
             {
@@ -255,13 +258,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "tizen",
-      "title": "Tizen",
-      "brand": "SAMSUNG",
-      "summary": "Treba WGT i potpis za televizor",
+      "title": "Samsung",
+      "brand": "Sustav Tizen",
+      "summary": "Paket još nije spreman",
       "references": [
         {
           "label": "Samsung — TV Device",
@@ -274,7 +278,7 @@
       ],
       "routes": {
         "ios": {
-          "status": "LUMA WGT JOŠ NIJE SPREMAN",
+          "status": "Paket još nije spreman",
           "description": "Samsung koristi vlastiti potpisani WGT paket. Ne prima Android APK. Za LUMU još nema potpisanog WGT-a ni provjerenog postupka instalacije s iPhonea.",
           "steps": [
             {
@@ -298,7 +302,7 @@
           ]
         },
         "android": {
-          "status": "LUMA WGT JOŠ NIJE SPREMAN",
+          "status": "Paket još nije spreman",
           "description": "TizenBrew Installer dokumentira Android put preko Termuxa. To je dodatni alat, uz Samsungovo potpisivanje; obična web stranica ne obavlja samu instalaciju. LUMA WGT još nije izrađen i provjeren.",
           "steps": [
             {
@@ -326,13 +330,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "fireos",
-      "title": "Fire OS",
-      "brand": "AMAZON FIRE TV · ANDROID OSNOVA",
-      "summary": "APK put · provjeri točan sustav",
+      "title": "Amazon Fire TV",
+      "brand": "Fire OS na Androidu",
+      "summary": "Paket još nije objavljen",
       "references": [
         {
           "label": "Amazon — instalacija APK-a",
@@ -345,7 +350,7 @@
       ],
       "routes": {
         "both": {
-          "status": "EKSPERIMENTALNO · APK JOŠ NIJE OBJAVLJEN",
+          "status": "Eksperimentalno, paket još nije objavljen",
           "description": "Ovi koraci vrijede za uređaje s Fire OS-om na Android osnovi. Ne vrijede za Amazon Vega OS. APK projekt koristi Android TV značajke; kompatibilnost s konkretnim Fire TV modelom još nije potvrđena.",
           "steps": [
             {
@@ -373,13 +378,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "vega",
-      "title": "Vega OS",
-      "brand": "ODREĐENI AMAZON FIRE TV MODELI",
-      "summary": "Nema LUMA paketa za ovaj sustav",
+      "title": "Amazon Fire TV, noviji modeli",
+      "brand": "Sustav Vega OS",
+      "summary": "Nema LUMA paketa",
       "references": [
         {
           "label": "Amazon Developer",
@@ -388,7 +394,7 @@
       ],
       "routes": {
         "both": {
-          "status": "JOŠ NIJE PODRŽANO",
+          "status": "Još nije podržano",
           "description": "Za Vega OS još nije pripremljen poseban LUMA paket. Android TV APK nije instalacijski paket za ovaj sustav.",
           "steps": [
             {
@@ -401,13 +407,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "roku",
-      "title": "Roku OS",
-      "brand": "ROKU TV · ODREĐENI HISENSE I TCL MODELI",
-      "summary": "Potreban je zaseban Roku razvoj",
+      "title": "Roku TV",
+      "brand": "I neki Hisense i TCL modeli",
+      "summary": "Nema LUMA paketa",
       "references": [
         {
           "label": "Roku — sideloading i ograničenja",
@@ -416,7 +423,7 @@
       ],
       "routes": {
         "both": {
-          "status": "JOŠ NIJE PODRŽANO",
+          "status": "Još nije podržano",
           "description": "Trenutačna LUMA nema Roku aplikaciju. Postojanje Rokuova web instalera ne znači da ovaj HTML frontend može postati Roku aplikacija.",
           "steps": [
             {
@@ -433,13 +440,14 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "tvos",
-      "title": "tvOS",
-      "brand": "APPLE TV",
-      "summary": "Nema objavljene LUMA tvOS aplikacije",
+      "title": "Apple TV",
+      "brand": "Sustav tvOS",
+      "summary": "Nema LUMA aplikacije",
       "references": [
         {
           "label": "Apple — TestFlight",
@@ -448,7 +456,7 @@
       ],
       "routes": {
         "both": {
-          "status": "JOŠ NIJE PODRŽANO",
+          "status": "Još nije podržano",
           "description": "LUMA zasad nema tvOS aplikaciju u App Storeu ni TestFlightu. Android APK, LG IPK i Samsung WGT nisu paketi za Apple TV.",
           "steps": [
             {
@@ -461,17 +469,18 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     },
     {
       "id": "other",
-      "title": "Drugi sustavi",
-      "brand": "TITAN OS · NETCAST · DRUGI",
-      "summary": "Prvo treba utvrditi model i OS",
+      "title": "Drugi televizori",
+      "brand": "Titan OS, NetCast i drugi",
+      "summary": "Prvo treba utvrditi model i sustav",
       "references": [],
       "routes": {
         "both": {
-          "status": "POTREBNA PROVJERA SUSTAVA",
+          "status": "Treba provjeriti sustav",
           "description": "Naziv proizvođača nije dovoljan: ista marka može koristiti različite sustave i trgovine aplikacija.",
           "steps": [
             {
@@ -488,7 +497,8 @@
             }
           ]
         }
-      }
+      },
+      "ready": false
     }
   ]
 }
