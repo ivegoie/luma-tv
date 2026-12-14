@@ -49,14 +49,18 @@
     <button type="submit" id="send">Pošalji na televizor</button>
   </form>
   <p id="status" role="status"></p>
-  <p>Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje. Nemaš TorBox? Račun otvaraš na <a href="https://torbox.app" target="_blank" rel="noopener noreferrer">torbox.app</a></p>
+  <p><span id="where">Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje.</span> Nemaš TorBox? Račun otvaraš na <a href="https://torbox.app" target="_blank" rel="noopener noreferrer">torbox.app</a></p>
 </main>
 <script>
 // Hands this viewer's own TorBox key to the one TV whose code was scanned (the address carries that TV's channel, #<id>). The TV tries
 // the key and answers on the same channel; this page keeps nothing and writes the key nowhere but into that one message.
 (function(){
-  var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',id=location.hash.slice(1),link=document.getElementById('link'),status=document.getElementById('status'),box=document.getElementById('key'),button=document.getElementById('send'),ws=null,ref=0,beat=null,joined=false,waiting=null;
-  if(!/^[0-9a-f]{24}$/.test(id)){link.textContent='';status.textContent='Kôd ne vrijedi. Skeniraj ga ponovno s televizora';box.disabled=button.disabled=true;return;}
+  var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',parts=location.hash.slice(1).split('.'),id=parts[0],here=parts[1]==='here',link=document.getElementById('link'),status=document.getElementById('status'),box=document.getElementById('key'),button=document.getElementById('send'),ws=null,ref=0,beat=null,joined=false,waiting=null;
+  // Opened from LUMA in this same browser (#<id>.here) the page speaks of LUMA; scanned from a TV it speaks of the television.
+  var T=here?{send:'Pošalji',busy:'LUMA provjerava ključ…',wait:'Još se spajam s LUMA-om. Pokušaj za koju sekundu',gone:'LUMA nije odgovorila. Je li u njoj još otvoren ekran za TorBox?',bad:'Poveznica ne vrijedi. Otvori je ponovno iz LUMA-e',where:'Ključ ostaje samo u ovom pregledniku i LUMA ga ne sprema nigdje drugdje.'}
+    :{send:'Pošalji na televizor',busy:'Televizor provjerava ključ…',wait:'Još se spajam s televizorom. Pokušaj za koju sekundu',gone:'Televizor nije odgovorio. Je li na njemu još otvoren kôd?',bad:'Kôd ne vrijedi. Skeniraj ga ponovno s televizora',where:'Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje.'};
+  button.textContent=T.send;document.getElementById('where').textContent=T.where;
+  if(!/^[0-9a-f]{24}$/.test(id)){link.textContent='';status.textContent=T.bad;box.disabled=button.disabled=true;return;}
   var name='luma-key-'+id,topic='realtime:'+name;
   function done(text,again){clearTimeout(waiting);status.textContent=text;button.disabled=!again;box.disabled=!again;document.getElementById('paste').disabled=!again;}
   function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
@@ -67,9 +71,9 @@
     mine.onclose=function(){if(ws===mine){joined=false;clearInterval(beat);link.textContent='Spajam…';}};}
   // The answer comes back over the socket, so the key is only sent once the socket is in the channel.
   document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();var key=box.value.trim();if(!key){status.textContent='Zalijepi ključ u polje';return;}
-    if(!ws||ws.readyState!==1||!joined){connect();status.textContent='Još se spajam s televizorom. Pokušaj za koju sekundu';return;}
-    button.disabled=true;box.disabled=true;status.textContent='Televizor provjerava ključ…';ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:'key',payload:{key:key}},ref:String(++ref)}));
-    waiting=setTimeout(function(){done('Televizor nije odgovorio. Je li na njemu još otvoren kôd?',true);},25000);});
+    if(!ws||ws.readyState!==1||!joined){connect();status.textContent=T.wait;return;}
+    button.disabled=true;box.disabled=true;status.textContent=T.busy;ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:'key',payload:{key:key}},ref:String(++ref)}));
+    waiting=setTimeout(function(){done(T.gone,true);},25000);});
   // One tap instead of a long press, where the browser lets a page read the clipboard after a tap.
   var paste=document.getElementById('paste');if(navigator.clipboard&&navigator.clipboard.readText){paste.hidden=false;paste.addEventListener('click',function(){navigator.clipboard.readText().then(function(text){if(String(text).trim()){box.value=String(text).trim().slice(0,100);status.textContent='';}else status.textContent='Međuspremnik je prazan. Prvo kopiraj ključ';},function(){status.textContent='Preglednik ne dopušta čitanje. Zalijepi dugim pritiskom na polje';});});}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});connect();

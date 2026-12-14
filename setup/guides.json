@@ -5,54 +5,48 @@
       "id": "android",
       "title": "Google TV / Android TV",
       "brand": "Sony, TCL, Philips i drugi",
-      "summary": "Instalira se na samom televizoru",
-      "references": [
-        {
-          "label": "Android TV aplikacije",
-          "href": "https://developer.android.com/training/tv/get-started/create"
-        },
-        {
-          "label": "Downloader",
-          "href": "https://www.aftvnews.com/downloader/"
-        }
-      ],
+      "summary": "Instalacija na televizoru, bez računala",
+      "references": [],
       "routes": {
         "both": {
-          "status": "APK 0.3.0",
-          "description": "Jedan TV APK za Android TV i Google TV, od Androida 8.0. Mobitel služi za ovaj vodič; datoteka se preuzima i instalira na televizoru. Probni APK provjeren je u Google TV emulatoru (Android 14); na fizičkom televizoru još nije potvrđen.",
+          "status": "Aplikacija 0.3.0",
+          "description": "LUMA se instalira izravno na televizor. Nije u trgovini Google Play, pa je televizor instalira tek kad to sam potvrdiš.",
           "steps": [
             {
-              "title": "Provjeri sustav",
-              "body": "Na TV-u otvori Settings → System / Device Preferences → About. Mora pisati Android TV ili Google TV. Na nekim modelima nazivi izbornika se razlikuju."
+              "title": "Provjeri koji televizor imaš",
+              "body": "Na televizoru otvori Settings → System → About. Ako tamo piše Android TV ili Google TV, možeš dalje.",
+              "note": "Izbornici se od modela do modela malo razlikuju."
             },
             {
-              "title": "Instaliraj Downloader na TV",
-              "body": "U trgovini Google Play na televizoru pronađi Downloader by AFTVnews i instaliraj ga. Ovu stranicu možeš pratiti na iPhoneu ili Android mobitelu.",
+              "title": "Instaliraj aplikaciju Downloader",
+              "body": "Na televizoru otvori trgovinu Google Play, potraži Downloader i instaliraj ga. To je besplatna aplikacija kojom televizor preuzima datoteke s interneta.",
               "actions": [
                 {
-                  "label": "Službeni Downloader",
+                  "label": "Što je Downloader",
                   "href": "https://www.aftvnews.com/downloader/"
                 }
               ]
             },
             {
-              "title": "Preuzmi TV APK",
-              "body": "U Downloaderu na televizoru upiši adresu ivegoie.github.io/luma-tv/luma.apk i odaberi Go.",
-              "note": "LUMA nije u Google Play trgovini. Ovo je probno izdanje s razvojnim potpisom; rad nije potvrđen na svim modelima.",
+              "title": "Preuzmi LUMA-u",
+              "body": "Otvori Downloader, upiši ovu adresu i pritisni Go",
+              "type": "ivegoie.github.io/luma-tv/luma.apk"
+            },
+            {
+              "title": "Potvrdi instalaciju",
+              "body": "Kad se preuzimanje završi, odaberi Install. Televizor će prvi put pitati smije li Downloader instalirati aplikacije: dopusti mu i potvrdi instalaciju.",
+              "note": "Ako se pojavi upozorenje o nepoznatom izdavaču, odaberi da svejedno želiš instalirati. Dopuštenje za Downloader poslije možeš isključiti u postavkama televizora."
+            },
+            {
+              "title": "Otvori LUMA-u i poveži TorBox",
+              "body": "LUMA je sada među aplikacijama na televizoru. Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, skeniraj kôd mobitelom i na mobitelu zalijepi svoj TorBox API ključ. Zatim odaberi lik i upiši ime za svoj profil.",
+              "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
               "actions": [
                 {
-                  "label": "LUMA TV APK",
-                  "href": "https://ivegoie.github.io/luma-tv/luma.apk"
+                  "label": "Otvori torbox.app",
+                  "href": "https://torbox.app"
                 }
               ]
-            },
-            {
-              "title": "Potvrdi instalaciju na TV-u",
-              "body": "Kad Downloader preuzme datoteku, odaberi Install. Na zahtjev sustava dopusti instalaciju samo Downloaderu i potvrdi instalaciju LUME. Nakon instalacije možeš ponovno isključiti to dopuštenje."
-            },
-            {
-              "title": "Pokreni LUMU i poveži TorBox",
-              "body": "U Apps otvori LUMA. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app."
             }
           ]
         }
@@ -61,66 +55,64 @@
     {
       "id": "vidaa",
       "title": "Hisense",
-      "brand": "Sustav VIDAA, i neki Toshiba modeli",
-      "summary": "Program LUMA Setup za Windows i Mac",
-      "references": [
-        {
-          "label": "Preuzimanja i bilješke izdanja",
-          "href": "https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1"
-        },
-        {
-          "label": "Sidee · ugrađena MIT jezgra",
-          "href": "https://github.com/Empi9245/Sidee"
-        }
-      ],
+      "brand": "I neki Toshiba televizori",
+      "summary": "Instalacija s računala, Windows ili Mac",
+      "references": [],
       "routes": {
         "both": {
-          "status": "LUMA Setup, probno izdanje 0.1.1",
-          "description": "Jedan program s ugrađenim Sideeom za Windows i Mac. Preuzimanje uključuje Python i sve potrebne biblioteke. Ovo je instalacija pomoću računala; nakon dodavanja ikone Setup i računalo nisu potrebni za pokretanje LUME. Novi program još nije potvrđen na fizičkom TV-u.",
+          "status": "Program LUMA Setup 0.1.1",
+          "description": "Hisense ne dopušta instalaciju na samom televizoru, pa se LUMA dodaje s računala. Računalo ti treba samo jednom, poslije LUMA radi sama. Program je još u probnoj fazi.",
           "steps": [
             {
-              "title": "Preuzmi LUMA Setup na računalo",
-              "body": "Odaberi Windows ili svoju vrstu Maca. Preuzimaš jedan program; zaseban Sidee i Python nisu potrebni. Windows izdanje je za x64, a Mac izdanja za macOS 15 ili noviji.",
+              "title": "Preuzmi program LUMA Setup",
+              "body": "Preuzmi inačicu za svoje računalo. Macovi od 2020. nadalje uglavnom imaju Apple čip, stariji Intel.",
+              "note": "Za Windows 10 ili 11 te macOS 15 ili noviji.",
               "actions": [
                 {
-                  "label": "Windows 10/11 · EXE",
+                  "label": "Windows",
                   "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Windows-x64.exe"
                 },
                 {
-                  "label": "Mac · Apple Silicon",
+                  "label": "Mac s Apple čipom",
                   "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Mac-arm64.dmg"
                 },
                 {
-                  "label": "Mac · Intel",
+                  "label": "Mac s Intelom",
                   "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Mac-x64.dmg"
                 }
               ]
             },
             {
-              "title": "Pokreni program",
-              "body": "Windows: pokreni preuzeti EXE. Mac: otvori DMG, povuci LUMA Setup u Applications i pokreni ga. Uključi televizor i spoji TV i računalo na istu kućnu mrežu.",
-              "note": "Probno izdanje nije potpisano certifikatom izdavača. Sustav pri prvom otvaranju može tražiti potvrdu i dopuštenje za kućnu mrežu.",
+              "title": "Pokreni ga",
+              "body": "Na Windowsu pokreni preuzetu datoteku. Na Macu je otvori, povuci LUMA Setup u Applications i pokreni ga odande.\nTelevizor mora biti uključen i spojen na istu kućnu mrežu kao računalo.",
+              "note": "Računalo će pri prvom pokretanju možda upozoriti da program nije od poznatog izdavača i pitati smije li pristupiti kućnoj mreži. Potvrdi oboje.",
               "actions": [
                 {
-                  "label": "Appleove upute za prvo otvaranje",
+                  "label": "Kako otvoriti program na Macu",
                   "href": "https://support.apple.com/en-us/102445"
                 }
               ]
             },
             {
-              "title": "Odaberi TV i unesi PIN",
-              "body": "LUMA Setup automatski traži VIDAA televizore. Odaberi svoj TV i pritisni Prikaži PIN na TV-u. Unesi četiri znamenke s televizora i odaberi Instaliraj LUMU.",
-              "note": "Ako TV nije pronađen, unutar programa odaberi Unesi IP adresu. Adresa je u mrežnim postavkama televizora."
+              "title": "Odaberi televizor i upiši PIN",
+              "body": "Program sam pronađe Hisense televizore u tvojoj mreži. Odaberi svoj i pritisni „Prikaži PIN na TV-u”. Prepiši četiri znamenke s televizora i pokreni instalaciju.",
+              "note": "Ako televizora nema na popisu, odaberi „Unesi IP adresu”. Adresu nađeš na televizoru u Settings → Network."
             },
             {
-              "title": "Pričekaj potvrdu instalacije",
-              "body": "Program provjerava postojeće aplikacije, sprema njihov popis i dodaje samo LUMA ikonu. Ako LUMA već ima istu adresu, ne instalira je ponovno. Na kraju provjerava da su prethodni app ID-jevi ostali prisutni.",
-              "note": "Ako TV ne potvrdi ishod, program ne ponavlja instalaciju automatski. Koristi Provjeri instalaciju ili pogledaj TV izbornik."
+              "title": "Pričekaj da završi",
+              "body": "Program doda LUMA ikonu među aplikacije na televizoru. Ostale aplikacije ne dira.",
+              "note": "Ako program ne javi da je gotovo, pritisni „Provjeri instalaciju” ili pogledaj je li LUMA među aplikacijama na televizoru."
             },
             {
-              "title": "Pokreni LUMU na televizoru",
-              "body": "Odaberi Otvori LUMU na TV-u ili je pokreni kroz Home → Apps → LUMA. Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app. Setup zatim možeš zatvoriti.",
-              "note": "Registracija ikone preko Sideeove jezgre prethodno je potvrđena na Hisense 50A6K / V0000.09.09A.P0930. Podrška drugih modela i firmwarea razlikuje se."
+              "title": "Otvori LUMA-u i poveži TorBox",
+              "body": "Na televizoru otvori LUMA-u među aplikacijama. Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, skeniraj kôd mobitelom i na mobitelu zalijepi svoj TorBox API ključ. Zatim odaberi lik i upiši ime za svoj profil. Program na računalu sada možeš zatvoriti.",
+              "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika.",
+              "actions": [
+                {
+                  "label": "Otvori torbox.app",
+                  "href": "https://torbox.app"
+                }
+              ]
             }
           ]
         }
@@ -129,32 +121,40 @@
     {
       "id": "web",
       "title": "Računalo ili mobitel",
-      "brand": "Chrome, Safari, Edge",
-      "summary": "Bez instalacije, u pregledniku",
+      "brand": "U pregledniku",
+      "summary": "Bez instalacije",
       "references": [],
       "routes": {
         "both": {
-          "status": "Radi odmah",
-          "description": "LUMA radi i kao obična stranica, bez instalacije. Koje formate slike i zvuka pušta ovisi o pregledniku, pa dio izvora koji rade na televizoru ovdje neće raditi.",
+          "status": "Bez instalacije",
+          "description": "LUMA radi i kao obična stranica. Dio filmova koji rade na televizoru ovdje se neće moći pustiti, jer preglednici ne podržavaju sve formate slike i zvuka.",
           "steps": [
             {
-              "title": "Otvori LUMU u pregledniku",
-              "body": "Na računalu ili mobitelu otvori ivegoie.github.io/luma-tv. Na računalu se koristi mišem, na mobitelu prstom.",
+              "title": "Otvori LUMA-u",
+              "body": "U pregledniku na računalu ili mobitelu otvori ovu adresu",
               "actions": [
                 {
-                  "label": "Otvori LUMU",
+                  "label": "Otvori LUMA-u",
                   "href": "https://ivegoie.github.io/luma-tv/"
+                }
+              ],
+              "type": "ivegoie.github.io/luma-tv"
+            },
+            {
+              "title": "Poveži TorBox",
+              "body": "Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, pa „Upiši ključ na ovom uređaju” i zalijepi svoj TorBox API ključ. Na računalu umjesto toga možeš skenirati kôd mobitelom. Zatim odaberi lik i upiši ime za svoj profil.",
+              "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
+              "actions": [
+                {
+                  "label": "Otvori torbox.app",
+                  "href": "https://torbox.app"
                 }
               ]
             },
             {
-              "title": "Poveži svoj TorBox",
-              "body": "Na pitanje odakle LUMA uzima filmove odaberi Moj TorBox, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ. Zatim odaberi lik i ime za svoj profil. TorBox račun otvaraš na torbox.app."
-            },
-            {
-              "title": "Gledaj preko cijelog zaslona",
-              "body": "Pusti naslov i u playeru odaberi Cijeli zaslon.",
-              "note": "Profil i postavke ostaju u tom pregledniku. Na drugom uređaju ili u drugom pregledniku TorBox povezuješ ponovno."
+              "title": "Gledaj",
+              "body": "Pusti film ili seriju. Gumb „Cijeli zaslon” u playeru širi sliku preko cijelog ekrana.",
+              "note": "Profil i postavke pamti preglednik u kojem si ih napravio. U drugom pregledniku ili na drugom uređaju TorBox povežeš ponovno."
             }
           ]
         }

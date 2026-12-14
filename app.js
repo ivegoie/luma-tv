@@ -663,15 +663,17 @@
   function hasSources(){return account.status().connected||config.addons.some(function(u){return u!==C.DEFAULT_ADDON;});}
   // With `prove` the same screen only checks that the pasted key is the one this TV already runs on (a forgotten PIN).
   function openTorbox(done,prove){var view=codeLayer(prove?'Zaboravljen PIN':'Poveži TorBox',prove?'Potvrdi svojim TorBoxom':'Poveži svoj TorBox',['Skeniraj kôd kamerom mobitela','Na mobitelu zalijepi svoj TorBox API ključ',prove?'Nakon toga biraš novi PIN':'LUMA postavi izvore i spremna je za gledanje']),layer=view.layer,panel=view.panel,id=randomId(),link=null,busy=false;
-    append(view.copy,el('p','note','Ključ ostaje samo na ovom televizoru. Nemaš TorBox? Račun otvaraš na torbox.app'));layer.cleanup=function(){if(link){link.close();link=null;}};
+    append(view.copy,el('p','note',M.lite?'Ključ ostaje samo na ovom televizoru. Nemaš TorBox? Račun otvaraš na torbox.app':'Ključ ostaje samo na ovom uređaju. Nemaš TorBox? Račun otvaraš na torbox.app'));layer.cleanup=function(){if(link){link.close();link=null;}};
+    // In a browser the same page can be opened right here: a phone cannot scan its own screen, and a laptop need not reach for one.
+    if(!M.lite)append(view.copy,button('Upiši ključ na ovom uređaju',function(){window.open('key.html#'+id+'.here','_blank');},'quiet','torbox-here'));
     function answer(ok,message){if(link)link.say('result',{ok:ok,message:message});}
     // TorBox does not publish the key's shape: anything that is safe inside an address and long enough to be a key is tried.
     link=channel('luma-key-'+id,function(event,data){var key=String(data.key||'').trim(),addon='https://torrentio.strem.fun/torbox='+key;if(event!=='key'||busy)return;if(!/^[A-Za-z0-9._~-]{16,120}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}
-      if(prove){if(config.addons.indexOf(addon+'/manifest.json')<0){answer(false,'To nije TorBox ključ s ovog televizora');return;}answer(true,'Potvrđeno. Nastavi na televizoru');popLayer();done();return;}busy=true;
+      if(prove){if(config.addons.indexOf(addon+'/manifest.json')<0){answer(false,'To nije TorBox ključ s ovog televizora');return;}answer(true,M.lite?'Potvrđeno. Nastavi na televizoru':'Potvrđeno. Vrati se u LUMA-u');popLayer();done();return;}busy=true;
       // One real question to Torrentio tells a working key from a mistyped or expired one, which comes back as a single "error" entry.
       fetch(addon+'/stream/movie/tt0126029.json').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(reply){var streams=reply&&reply.streams||[];if(!layer.node.isConnected)return;
         if(streams.length&&streams.every(function(x){return /error/i.test(String(x.name||''));})){busy=false;answer(false,'TorBox ne prihvaća ovaj ključ ili pretplata nije aktivna');return;}
-        config.addons=config.addons.filter(function(u){return !TORBOX_ADDON.test(u);}).concat([addon+'/manifest.json']);saveSettings();answer(true,'');toast('TorBox je povezan');popLayer();loadCatalogs();render();if(done)done();
+        config.addons=config.addons.filter(function(u){return !TORBOX_ADDON.test(u);}).concat([addon+'/manifest.json']);saveSettings();answer(true,M.lite?'':'TorBox je povezan. Vrati se u LUMA-u');toast('TorBox je povezan');popLayer();loadCatalogs();render();if(done)done();
       }).catch(function(){busy=false;answer(false,'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});});
     append(panel,el('p','loading','Pripremam kôd…'));typeCall({action:'key-qr',id:id}).then(function(row){if(layer.node.isConnected){panel.textContent='';append(panel,codeImage(String(row.qr||''),'QR kôd za povezivanje TorBoxa'));}},function(){if(layer.node.isConnected){panel.textContent='';append(panel,el('p','note','Kôd trenutačno nije dostupan. Pokušaj ponovno'));}});}
   // What a new TV asks first: where the films come from. The owner's own way in, an account whose addons and library LUMA uses, is
