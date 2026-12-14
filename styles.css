@@ -669,3 +669,15 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .layer .shelf.similar .rail.grid:focus-within .card:not(:focus) .card-title{color:var(--text-3)}
 .tv-lite .layer .shelf.similar .rail.grid .card-art{transition:none}
 .tv-lite .layer .shelf.similar .rail.grid .card:focus .card-art{box-shadow:none}
+/* Search: the last searches wait where results will appear. */
+.recent-searches h2{margin:0 0 1rem;font-size:1.2rem}
+.recent-searches .recent{display:flex;width:100%;max-width:28rem;justify-content:flex-start;margin:0 0 .5rem}
+.recent-searches .recent .icon{width:1.2rem;height:1.2rem;margin:0 .75rem 0 0}
+.recent-searches .recent-clear{margin-top:1rem}
+/* "Predloži mi": two questions on big keys, then three posters. */
+.mood-title{margin:8vh 0 2rem;text-align:center;font-size:2.5rem;font-weight:600;letter-spacing:-.022em}
+.mood-grid{display:grid;grid-template-columns:repeat(3,16rem);gap:1rem;justify-content:center}
+.mood-option{height:7rem;justify-content:center;border-radius:var(--r-panel);background:var(--raised);font-size:1.4rem;font-weight:600}
+.layer.mood .picks .rail.grid{grid-template-columns:repeat(3,15rem);justify-content:center;gap:2rem}
+.layer.mood .picks{margin-top:0}
+.layer.mood .actions{justify-content:center;margin-top:1.5rem}

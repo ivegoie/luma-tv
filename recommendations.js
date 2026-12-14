@@ -44,6 +44,8 @@
   // The episode right after the last watched one, when it came out in the last `days` days; null otherwise.
   function newEpisode(videos,lastId,now,days){var list=(videos||[]).filter(function(v){return v&&v.season>0&&v.released;}).sort(function(a,b){return a.season-b.season||a.episode-b.episode;}),at=-1;list.forEach(function(v,i){if(v.id===lastId)at=i;});if(at<0)return null;
     var next=list[at+1],t=next?Date.parse(next.released):NaN;return t<=now&&t>=now-(days||45)*864e5?next:null;} // a viewer who is seasons behind is not waiting for news
+  // Minutes from a running time as catalogues write it: "97 min", "1h 37min", "2h".
+  function runtimeMinutes(value){var text=String(value||''),h=text.match(/(\d+)\s*h/i),m=text.match(/(\d+)\s*min/i);return (h?Number(h[1])*60:0)+(m?Number(m[1]):0);}
   // The episode right after the last watched one, when it is due within `days` days.
   function comingEpisode(videos,lastId,now,days){var list=(videos||[]).filter(function(v){return v&&v.season>0&&v.released;}).sort(function(a,b){return a.season-b.season||a.episode-b.episode;}),at=-1;list.forEach(function(v,i){if(v.id===lastId)at=i;});var next=at<0?null:list[at+1],t=next?Date.parse(next.released):NaN;return t>now&&t<=now+(days||60)*864e5?next:null;}
   // Titles from `pool` closest to `meta`: shared genres and cast count for, distance in years counts against.
@@ -56,5 +58,5 @@
     function most(values,least){var count=Object.create(null),best='';values.forEach(function(v){count[v]=(count[v]||0)+1;if(!best||count[v]>count[best])best=v;});return best&&count[best]>=least?best:'';}
     var genreKeys=[],people=[];list.forEach(function(e){genres(e.meta).forEach(function(k){genreKeys.push(k);});(e.meta.cast||[]).slice(0,4).forEach(function(n){people.push(String(n));});});var top=most(genreKeys,1);
     return {titles:list.length,films:list.filter(function(e){return e.meta.type==='movie';}).length,series:list.filter(function(e){return e.meta.type==='series';}).length,hours:Math.round(seconds/3600),genre:top?genreLabel(top):'',actor:most(people,2),top:list.slice(0,6).map(function(e){return e.meta;})};}
-  return {create:create,genreKey:genreKey,genreLabel:genreLabel,newEpisode:newEpisode,comingEpisode:comingEpisode,similar:similar,yearStats:yearStats};
+  return {create:create,genreKey:genreKey,genreLabel:genreLabel,runtimeMinutes:runtimeMinutes,newEpisode:newEpisode,comingEpisode:comingEpisode,similar:similar,yearStats:yearStats};
 }));

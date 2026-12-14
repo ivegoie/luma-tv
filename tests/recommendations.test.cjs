@@ -28,3 +28,4 @@ test('the year summary counts titles, hours, the leading genre and a face seen a
   assert.deepEqual([stats.titles,stats.films,stats.series,stats.hours,stats.genre,stats.actor],[3,2,1,4,'Komedija','Ana']);assert.equal(stats.top[0].id,'tt1');
   assert.equal(R.yearStats([],2026).titles,0);
 });
+test('running times are read as minutes',()=>{assert.deepEqual(['97 min','1h 37min','2h','',undefined,'N/A'].map(R.runtimeMinutes),[97,97,120,0,0,0]);});
