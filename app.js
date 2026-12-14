@@ -660,11 +660,12 @@
     if(text===watchNextSent)return;watchNextSent=text;tellNative({do:'watchnext',items:items});}
   window.lumaVoice=function(text){if(typeof text!=='string'||!text.trim()){toast('Nisam razumio. Pokušaj ponovno');return;}while(state.layers.length)popLayer();state.query=text.trim().slice(0,80);rememberSearch(state.query);setPage('search');searchDebounce.flush(state.query);};
   window.lumaOpen=function(type,id){if(!/^(movie|series)$/.test(type)||!/^tt\d+$/.test(id)||state.player)return;openDetails(C.cleanMeta({id:id,type:type,name:''}));};
-  // Quiet interface sounds drawn with Web Audio, falling notes like the start-up hit: a tick for moving, a soft thump for OK, a short note for Back.
-  // Silent while a film plays. Each entry: start Hz, end Hz, seconds, loudness.
-  var SOUNDS={move:[420,300,.045,.05],ok:[240,120,.16,.1],back:[300,180,.11,.07]},uiAudio=null;
+  // Interface sounds drawn with Web Audio: a short tick for moving, a rising note for OK, a falling one for Back. Silent while a film plays.
+  // Each entry: start Hz, end Hz, seconds, loudness. Around 1 kHz and triangle-shaped so that small TV speakers carry them; the first
+  // version (a 300 Hz sine at 0.05) could not be heard at all.
+  var SOUNDS={move:[1000,760,.055,.18],ok:[620,930,.13,.25],back:[760,480,.12,.2]},uiAudio=null;
   function uiSound(kind){if(config.uiSounds===false||state.player)return;try{var A=window.AudioContext||window.webkitAudioContext,s=SOUNDS[kind];if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
-      var t=uiAudio.currentTime,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='sine';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
+      var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
   // The start, once per launch: the sound and the picture begin together (the picture waits for the sound at most 0.7 s; a browser that
   // wants a key press first plays it silent). At the end the wordmark flies to the logo in the top bar, or just fades where there is none.
   // Any key ends it early; that key does nothing else.
