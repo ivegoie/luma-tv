@@ -10,7 +10,7 @@
       "routes": {
         "both": {
           "status": "Aplikacija 0.3.0",
-          "description": "LUMA se instalira izravno na televizor. Nije u trgovini Google Play, pa je televizor instalira tek kad to sam potvrdiš.",
+          "description": "LUMA-u preuzima i instalira sam televizor, pomoću besplatne aplikacije Downloader. Mobitel ti služi samo za čitanje ovih uputa. LUMA nije u trgovini Google Play, pa je televizor instalira tek kad to sam potvrdiš.",
           "steps": [
             {
               "title": "Provjeri koji televizor imaš",
@@ -26,24 +26,26 @@
               ]
             },
             {
-              "title": "Instaliraj aplikaciju Downloader",
+              "title": "Instaliraj Downloader na televizor",
               "body": "Na televizoru otvori trgovinu Google Play, potraži Downloader i instaliraj ga. To je besplatna aplikacija kojom televizor preuzima datoteke s interneta.",
+              "note": "Uzmi onaj čiji je izdavač AFTVnews. Postoje lažne kopije sa sličnim imenom."
+            },
+            {
+              "title": "Preuzmi LUMA-u u Downloaderu",
+              "body": "Otvori Downloader na televizoru. Ako pita smije li pristupiti datotekama, dopusti. Odaberi polje za adresu, upiši ovu adresu i pritisni Go",
+              "type": "ivegoie.github.io/luma-tv/luma.apk",
+              "note": "Tipkanje daljinskim je sporo. Lakše je u aplikaciji Google TV na mobitelu: otvori daljinski, pa tipkovnicu, i adresu upiši ili zalijepi s mobitela.",
               "actions": [
                 {
-                  "label": "Što je Downloader",
-                  "href": "https://www.aftvnews.com/downloader/"
+                  "label": "Kopiraj adresu",
+                  "copy": "ivegoie.github.io/luma-tv/luma.apk"
                 }
               ]
             },
             {
-              "title": "Preuzmi LUMA-u",
-              "body": "Otvori Downloader, upiši ovu adresu i pritisni Go",
-              "type": "ivegoie.github.io/luma-tv/luma.apk"
-            },
-            {
-              "title": "Potvrdi instalaciju",
-              "body": "Kad se preuzimanje završi, odaberi Install. Televizor će prvi put pitati smije li Downloader instalirati aplikacije: dopusti mu i potvrdi instalaciju.",
-              "note": "Ako se pojavi upozorenje o nepoznatom izdavaču, odaberi da svejedno želiš instalirati. Dopuštenje za Downloader poslije možeš isključiti u postavkama televizora."
+              "title": "Instaliraj LUMA-u",
+              "body": "Kad se preuzimanje završi, televizor ponudi instalaciju: odaberi Install.\nAko javi da iz ovog izvora ne smije instalirati aplikacije, odaberi Settings, uključi Downloader, vrati se tipkom Natrag i ponovno odaberi Install.",
+              "note": "Ako se pojavi upozorenje da aplikacija nije poznata, odaberi da je svejedno želiš instalirati. Downloaderu poslije možeš ukinuti to dopuštenje ili ga obrisati."
             },
             {
               "title": "Otvori LUMA-u",
