@@ -714,7 +714,7 @@
   // Interface sounds drawn with Web Audio: a short tick for moving, a rising note for OK, a falling one for Back. Silent while a film plays.
   // Each entry: start Hz, end Hz, seconds, loudness. Around 1 kHz and triangle-shaped so that small TV speakers carry them; the first
   // version (a 300 Hz sine at 0.05) could not be heard at all.
-  var SOUNDS={move:[1000,760,.055,.18],ok:[620,930,.13,.25],back:[760,480,.12,.2]},uiAudio=null;
+  var SOUNDS={move:[1000,760,.055,.09],ok:[620,930,.13,.125],back:[760,480,.12,.1]},uiAudio=null; // half as loud as first shipped, at the owner's request
   function uiSound(kind){if(config.uiSounds===false||state.player)return;try{var A=window.AudioContext||window.webkitAudioContext,s=SOUNDS[kind];if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
       var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
   // The start, once per launch, after a second of dark: the sound and the picture begin together (the picture waits for the sound at most 0.7 s; a browser that
