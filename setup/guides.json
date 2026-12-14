@@ -67,7 +67,7 @@
       "references": [
         {
           "label": "Preuzimanja i bilješke izdanja",
-          "href": "https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.0"
+          "href": "https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1"
         },
         {
           "label": "Sidee · ugrađena MIT jezgra",
@@ -76,7 +76,7 @@
       ],
       "routes": {
         "both": {
-          "status": "LUMA Setup, probno izdanje 0.1.0",
+          "status": "LUMA Setup, probno izdanje 0.1.1",
           "description": "Jedan program s ugrađenim Sideeom za Windows i Mac. Preuzimanje uključuje Python i sve potrebne biblioteke. Ovo je instalacija pomoću računala; nakon dodavanja ikone Setup i računalo nisu potrebni za pokretanje LUME. Novi program još nije potvrđen na fizičkom TV-u.",
           "steps": [
             {
@@ -85,15 +85,15 @@
               "actions": [
                 {
                   "label": "Windows 10/11 · EXE",
-                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.0/LUMA-Setup-Windows-x64.exe"
+                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Windows-x64.exe"
                 },
                 {
                   "label": "Mac · Apple Silicon",
-                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.0/LUMA-Setup-Mac-arm64.dmg"
+                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Mac-arm64.dmg"
                 },
                 {
                   "label": "Mac · Intel",
-                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.0/LUMA-Setup-Mac-x64.dmg"
+                  "href": "https://github.com/ivegoie/luma-tv/releases/download/luma-setup-v0.1.1/LUMA-Setup-Mac-x64.dmg"
                 }
               ]
             },
