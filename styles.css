@@ -681,3 +681,32 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .layer.mood .picks .rail.grid{grid-template-columns:repeat(3,15rem);justify-content:center;gap:2rem}
 .layer.mood .picks{margin-top:0}
 .layer.mood .actions{justify-content:center;margin-top:1.5rem}
+/* The start: the wordmark rises in, a red line sweeps under it, and the page takes over. */
+#intro{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:flex;align-items:center;justify-content:center;background:#0b0c10;pointer-events:none;opacity:0}
+#intro.play{animation:intro-out 2400ms var(--motion-ease) both}
+#intro span{position:relative;font-size:6rem;font-weight:700;letter-spacing:.02em;color:var(--red);opacity:0;transform:scale(.92)}
+#intro.play span{animation:intro-mark 1300ms cubic-bezier(.2,.7,.2,1) 200ms both}
+#intro span:after{content:'';position:absolute;left:0;right:0;bottom:-.6rem;height:.25rem;border-radius:var(--r-small);background:var(--red);transform:scaleX(0);transform-origin:left}
+#intro.play span:after{animation:intro-line 900ms cubic-bezier(.2,.7,.2,1) 700ms both}
+@keyframes intro-out{0%,80%{opacity:1}100%{opacity:0}}
+@keyframes intro-mark{to{opacity:1;transform:none}}
+@keyframes intro-line{to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#intro.play span,#intro.play span:after{animation-duration:1ms}}
+/* Halloween, Valentine's Day and summer put a small mark beside the logo. */
+.season-halloween .brand,.season-valentine .brand,.season-summer .brand{position:relative}
+.season-halloween .brand:after,.season-valentine .brand:after,.season-summer .brand:after{content:'';position:absolute;left:100%;top:-.2rem;width:1rem;height:1rem;margin-left:.25rem;background:center/contain no-repeat}
+.season-halloween .brand:after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cellipse cx=%2224%22 cy=%2229%22 rx=%2219%22 ry=%2214%22 fill=%22%23f08a24%22/%3E%3Cellipse cx=%2224%22 cy=%2229%22 rx=%228%22 ry=%2214%22 fill=%22%23f7a94b%22/%3E%3Cpath d=%22M21 16c0-6 3-9 8-10l1 4c-3 1-4 3-4 6z%22 fill=%22%234e8a3a%22/%3E%3C/svg%3E")}
+.season-valentine .brand:after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath fill=%22%23ff6b8b%22 d=%22M24 42S6 30 6 18a10 10 0 0 1 18-6 10 10 0 0 1 18 6c0 12-18 24-18 24z%22/%3E%3C/svg%3E")}
+.season-summer .brand:after{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Ccircle cx=%2224%22 cy=%2224%22 r=%2210%22 fill=%22%23ffd23f%22/%3E%3Cpath stroke=%22%23ffd23f%22 stroke-width=%224%22 stroke-linecap=%22round%22 d=%22M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4%22/%3E%3C/svg%3E")}
+/* Settings: one line per home row, with its switch and a way up. */
+.home-row{gap:.5rem}
+.home-row>span{flex:1}
+.home-row button[disabled]{opacity:.35}
+/* Details and episodes: "Gledaj redom" sits by the series heading, the season mark at the end of the season tabs. */
+.layer .shelf.similar .shelf-head{align-items:center;margin-bottom:.5rem}
+.season-tabs .season-mark{margin-left:auto}
+.detail-content .actions .rate .icon{pointer-events:none}
+.next-episode-panel .actions .icon{width:1.2rem;height:1.2rem;margin:0 .5rem 0 0}
+.next-episode-panel [data-focus=rate-down] .icon{transform:scale(-1)}
+.next-episode-panel.rate-panel{width:40rem}
+.next-episode-panel.rate-panel .actions{flex-wrap:nowrap}

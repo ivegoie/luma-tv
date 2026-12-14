@@ -64,6 +64,8 @@
       if(item.removed)item.temp=true;changed=true;
     }
     if(edit.rewind&&edit.rewind.at>=stamp(state.lastWatched)&&amount(state.timeOffset)>0){state.timeOffset=0;changed=true;} // "remove from continue watching": the same rewind Stremio's own dismiss does; newer progress wins
+    // "Već sam gledao" and its undo: the watched flag only, where the viewer stopped is left alone.
+    if(edit.watched){var seen=!!edit.watched.value;state.flaggedWatched=seen?1:0;state.timesWatched=seen?Math.max(1,amount(state.timesWatched)):0;if(seen&&edit.watched.at>stamp(state.lastWatched))state.lastWatched=new Date(edit.watched.at).toISOString();if(item.removed)item.temp=true;changed=true;}
     if(changed)item._mtime=new Date(Math.max(stamp(item._mtime),edit.at)).toISOString();
     return item;
   }
@@ -134,7 +136,7 @@
     function disconnect(){epoch++;session=null;syncing=null;flushing=null;data={userId:null,addons:[],items:{},pending:{},lastSync:0};error='';store.write('stremio-session',null);store.write('stremio-cache',null);emit('disconnected');}
     function edit(meta,part){if(!session||!safeId(meta.id)||meta._sample||meta.id==='custom-direct')return;var at=time(),prev=data.pending[meta.id]||{meta:copy(meta)};
       var next=Object.assign({},prev,{meta:copy(meta),at:at});if(part.bookmark!==undefined)next.bookmark={value:part.bookmark,at:at};
-      if(part.progress)next.progress=Object.assign({},part.progress,{at:at});if(part.rewind)next.rewind={at:at};data.pending[meta.id]=next;persist();emit('local');}
+      if(part.progress)next.progress=Object.assign({},part.progress,{at:at});if(part.rewind)next.rewind={at:at};if(part.watched!==undefined)next.watched={value:!!part.watched,at:at};data.pending[meta.id]=next;persist();emit('local');}
     function setBookmark(meta,value){edit(meta,{bookmark:!!value});return flush();}
     function recordProgress(meta,videoId,progress){edit(meta,{progress:Object.assign({},progress,{videoId:videoId})});}
     function changeAddon(url,manifest,remove){var t=ticket();return queue(function(){return post('addonCollectionGet',{type:'AddonCollectionGet',update:true},t).then(function(res){
@@ -159,7 +161,7 @@
       });}
     // The account a sign-in key belongs to, without signing this device in with it (used to confirm the owner before a PIN reset).
     function owner(authKey){return send('POST',API+'getUser',{type:'GetUser',authKey:authKey}).then(result).then(function(user){return user&&typeof user._id==='string'?user._id:'';});}
-    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,profiles:profiles,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink,owner:owner};
+    return {status:status,connect:connect,disconnect:disconnect,sync:sync,flush:flush,views:getViews,watched:watched,finished:finished,profiles:profiles,dismissProgress:function(meta){edit(meta,{rewind:true});return flush();},markWatched:function(meta,value){edit(meta,{watched:!!value});return flush();},item:getItem,addons:function(){return addonList(data.addons);},descriptors:function(){return copy(data.addons);},setBookmark:setBookmark,recordProgress:recordProgress,changeAddon:changeAddon,createLink:createLink,readLink:readLink,owner:owner};
   }
   return {ready:ready,codecReady:function(){return !!pako;},createClient:createClient,mergeItem:mergeItem,views:views,addonList:addonList,unpackWatched:unpackWatched,packWatched:packWatched,episodeIds:episodeIds};
 }));
