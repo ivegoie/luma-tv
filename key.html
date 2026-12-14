@@ -26,6 +26,8 @@
   button{margin-top:12px;width:100%;font:inherit;font-size:18px;font-weight:600;padding:16px;border:0;border-radius:12px;background:#f5f5f7;color:#111;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1)}
   button:active{transform:scale(.98)}
   button:disabled{opacity:.5}
+  button.quiet{background:#22252e;color:#f5f5f7;font-size:16px;font-weight:500}
+  button[hidden]{display:none}
   button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   p{margin:16px 0 0;font-size:14px;line-height:20px;color:#a3a9b8}
   #status{min-height:20px;font-size:16px;line-height:24px;color:#f5f5f7}
@@ -38,11 +40,12 @@
   <h1>Poveži svoj TorBox</h1>
   <ol>
     <li><span>Otvori <a href="https://torbox.app/settings" target="_blank" rel="noopener noreferrer">torbox.app/settings</a> i prijavi se</span></li>
-    <li><span>Kopiraj svoj API ključ</span></li>
-    <li><span>Vrati se ovamo i zalijepi ga</span></li>
+    <li><span>U odjeljku „API key” kopiraj svoj ključ</span></li>
+    <li><span>Vrati se na ovu stranicu i zalijepi ga</span></li>
   </ol>
   <form id="form">
     <input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" placeholder="TorBox API ključ" aria-label="TorBox API ključ">
+    <button type="button" id="paste" class="quiet" hidden>Zalijepi iz međuspremnika</button>
     <button type="submit" id="send">Pošalji na televizor</button>
   </form>
   <p id="status" role="status"></p>
@@ -55,7 +58,7 @@
   var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',id=location.hash.slice(1),link=document.getElementById('link'),status=document.getElementById('status'),box=document.getElementById('key'),button=document.getElementById('send'),ws=null,ref=0,beat=null,joined=false,waiting=null;
   if(!/^[0-9a-f]{24}$/.test(id)){link.textContent='';status.textContent='Kôd ne vrijedi. Skeniraj ga ponovno s televizora';box.disabled=button.disabled=true;return;}
   var name='luma-key-'+id,topic='realtime:'+name;
-  function done(text,again){clearTimeout(waiting);status.textContent=text;button.disabled=!again;box.disabled=!again;}
+  function done(text,again){clearTimeout(waiting);status.textContent=text;button.disabled=!again;box.disabled=!again;document.getElementById('paste').disabled=!again;}
   function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
     mine.onopen=function(){mine.send(JSON.stringify({topic:topic,event:'phx_join',payload:{config:{broadcast:{self:false}}},ref:String(++ref)}));clearInterval(beat);beat=setInterval(function(){if(mine.readyState===1)mine.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));},25000);};
     mine.onmessage=function(e){var m;try{m=JSON.parse(e.data);}catch(_){return;}if(!m||m.topic!==topic)return;
@@ -67,6 +70,8 @@
     if(!ws||ws.readyState!==1||!joined){connect();status.textContent='Još se spajam s televizorom. Pokušaj za koju sekundu';return;}
     button.disabled=true;box.disabled=true;status.textContent='Televizor provjerava ključ…';ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:'key',payload:{key:key}},ref:String(++ref)}));
     waiting=setTimeout(function(){done('Televizor nije odgovorio. Je li na njemu još otvoren kôd?',true);},25000);});
+  // One tap instead of a long press, where the browser lets a page read the clipboard after a tap.
+  var paste=document.getElementById('paste');if(navigator.clipboard&&navigator.clipboard.readText){paste.hidden=false;paste.addEventListener('click',function(){navigator.clipboard.readText().then(function(text){if(String(text).trim()){box.value=String(text).trim().slice(0,100);status.textContent='';}else status.textContent='Međuspremnik je prazan. Prvo kopiraj ključ';},function(){status.textContent='Preglednik ne dopušta čitanje. Zalijepi dugim pritiskom na polje';});});}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});connect();
 }());
 </script>

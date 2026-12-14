@@ -665,7 +665,8 @@
   function openTorbox(done,prove){var view=codeLayer(prove?'Zaboravljen PIN':'Poveži TorBox',prove?'Potvrdi svojim TorBoxom':'Poveži svoj TorBox',['Skeniraj kôd kamerom mobitela','Na mobitelu zalijepi svoj TorBox API ključ',prove?'Nakon toga biraš novi PIN':'LUMA postavi izvore i spremna je za gledanje']),layer=view.layer,panel=view.panel,id=randomId(),link=null,busy=false;
     append(view.copy,el('p','note','Ključ ostaje samo na ovom televizoru. Nemaš TorBox? Račun otvaraš na torbox.app'));layer.cleanup=function(){if(link){link.close();link=null;}};
     function answer(ok,message){if(link)link.say('result',{ok:ok,message:message});}
-    link=channel('luma-key-'+id,function(event,data){var key=String(data.key||'').trim(),addon='https://torrentio.strem.fun/torbox='+key;if(event!=='key'||busy)return;if(!/^[A-Za-z0-9-]{20,80}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}
+    // TorBox does not publish the key's shape: anything that is safe inside an address and long enough to be a key is tried.
+    link=channel('luma-key-'+id,function(event,data){var key=String(data.key||'').trim(),addon='https://torrentio.strem.fun/torbox='+key;if(event!=='key'||busy)return;if(!/^[A-Za-z0-9._~-]{16,120}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}
       if(prove){if(config.addons.indexOf(addon+'/manifest.json')<0){answer(false,'To nije TorBox ključ s ovog televizora');return;}answer(true,'Potvrđeno. Nastavi na televizoru');popLayer();done();return;}busy=true;
       // One real question to Torrentio tells a working key from a mistyped or expired one, which comes back as a single "error" entry.
       fetch(addon+'/stream/movie/tt0126029.json').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(reply){var streams=reply&&reply.streams||[];if(!layer.node.isConnected)return;
