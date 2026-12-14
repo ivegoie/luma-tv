@@ -6,10 +6,11 @@ const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg','.mp3':'audio/mpeg','.mp4':'video/mp4','.m3u8':'application/vnd.apple.mpegurl','.ts':'video/mp2t'};
 http.createServer((req,res)=>{
   let name; try { name=decodeURIComponent(new URL(req.url,'http://local').pathname); } catch {res.writeHead(400).end();return;}
-  if(name==='/')name='/index.html';
+  if(name.endsWith('/'))name+='index.html'; // a folder shows its index.html, as on the hosted site (/setup/)
   const file=path.resolve(root,'.'+name);
   if(!file.startsWith(root+path.sep) && file!==root){res.writeHead(403).end();return;}
   fs.stat(file,(err,stat)=>{
+    if(!err&&stat.isDirectory()){res.writeHead(301,{Location:name+'/'}).end();return;}
     if(err||!stat.isFile()){res.writeHead(404).end('Not found');return;}
     const headers={'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};
     const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
