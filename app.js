@@ -9,7 +9,7 @@
   config.autoTrailers=config.autoTrailers!==false;
   // Profiles keep apart what each person watched. "main" is the original viewer: signed in, its list and progress are the Stremio library.
   // Every other profile keeps its own list, progress, watched films, ratings and viewing preferences. Addons are shared.
-  var AVATARS=[['fox','Lisica'],['cat','Mačka'],['bear','Medo'],['panda','Panda'],['robot','Robot'],['monster','Čudovište']];
+  var AVATARS=[['a1','Tirkizni'],['a2','Žuti'],['a3','Plavi'],['a4','Ružičasti'],['a5','Ljubičasti'],['a6','Narančasti']]; // six drawn people; a profile is named after its colour
   config.profiles=(Array.isArray(config.profiles)?config.profiles:[]).filter(function(p,i){return p&&(i===0?p.id==='main':/^p\d+$/.test(p.id));}).slice(0,AVATARS.length);
   if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];
   if(!config.profiles.some(function(p){return p.id===config.profile;}))config.profile='main';
@@ -278,12 +278,17 @@
     var h=el('section','hero'),preview=el('div','hero-preview');h.id='hero';h.dataset.focus='hero-banner';h.tabIndex=0;h.setAttribute('role','region');preview.hidden=true;append(h,el('div','hero-art'),preview,el('div','hero-shade'),el('div','hero-copy'));h.addEventListener('focusout',function(){setTimeout(function(){if(document.getElementById('hero')===h&&!h.contains(document.activeElement))stopHeroTrailer();},0);});h.addEventListener('mouseenter',function(){if(!state.layers.length&&!state.player&&state.ready&&!h.contains(document.activeElement))focus(h);});h.addEventListener('mouseleave',function(){if(document.activeElement===h)h.blur();});return h;
   }
   function paintHero(hero){if(!hero||hero.closest('.is-editing'))return;var value=hero._lumaArtwork;M.background(hero,value?'url('+JSON.stringify(N.imageURL(value,'hero',networkPolicy().slow))+')':'');}
+  // A title is shown as the film's own logo artwork when the catalogue has one, the way it appears on its poster; the plain name stays
+  // as the fallback and as the image's text. Weak TVs and slow connections keep the text (the artwork can weigh up to 1 MB).
+  function titleNode(meta){var h=el('h1','',meta.name);if(M.lite||networkPolicy().slow||!/^tt\d+$/.test(meta.id))return h;
+    var img=new Image();img.className='title-logo';img.alt=meta.name;img.decoding='async';img.onload=function(){if(img.naturalWidth<80||!h.isConnected)return;h.textContent='';h.classList.add('has-logo');h.appendChild(img);};
+    img.src='https://images.metahub.space/logo/medium/'+meta.id+'/img';return h;}
   function updateHero(meta){
     stopHeroTrailer();var hero=document.getElementById('hero');if(!hero)return;state.hero=meta;hero.setAttribute('aria-label',meta.name);
     var focused=hero.contains(document.activeElement)?document.activeElement.dataset.focus:null;
     hero._lumaArtwork=meta.background||meta.poster;paintHero(hero);
     var copy=hero.querySelector('.hero-copy');copy.textContent='';
-    var heroText=el('p','hero-description');describe(heroText,meta,meta.description||'');append(copy,el('h1','',meta.name),metaLine(meta),heroText);
+    var heroText=el('p','hero-description');describe(heroText,meta,meta.description||'');append(copy,titleNode(meta),metaLine(meta),heroText);
     function activate(fn){return function(){if(heroTrailerBlocked&&heroTrailer){heroTrailer.play();return;}fn();};}
     var acts=el('div','actions hero-actions');append(acts,action(config.oneClick?(latestProgress(meta)?'Nastavi':'Reproduciraj'):(meta.type==='series'?'Odaberi epizodu':'Prikaži izvore'),'play',activate(function(){openDetails(meta,true);}), 'primary','hero-play'),action('Više informacija','info',activate(function(){openDetails(meta);}), 'quiet','hero-detail'));append(copy,acts);
     if(!meta._sample){append(acts,action('Trailer','trailer',activate(function(){openTrailer(meta);}), 'quiet','hero-trailer'));}
@@ -394,7 +399,7 @@
   function render(){
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
     var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
-    app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||12};});
+    app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||0};});
     app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';app.classList.remove('scrolled');screen.addEventListener('scroll',function(){app.classList.toggle('scrolled',screen.scrollTop>24);},{passive:true});var snowing=festive();app.classList.toggle('xmas',snowing);if(snowing&&state.page==='kids')screen.classList.add('snow');snowfall(snowing);if(snowing)loadXmas(); /* Christmas season: snow on every page, a hat on the logo, lights along the top, a row of Christmas films; Djeca also gets snow caps */ append(app,screen);
     if(state.page==='settings')renderSettings(screen);
     else if(state.page==='search')renderSearch(screen);
@@ -577,7 +582,7 @@
     layer.refresh=function(){fill(current);};
     function fill(m){current=m;layer.meta=m;layer.body.textContent='';var old=layer.node.querySelector('.detail-backdrop');if(old)old.remove();old=layer.node.querySelector('.detail-shade');if(old)old.remove();
       if(m.background){var bg=image(m.background,'detail-backdrop');layer.node.insertBefore(bg,layer.node.firstChild);layer.node.insertBefore(el('div','detail-shade'),layer.node.children[1]);}
-      var content=el('div','detail-content');append(content,el('h1','',m.name),metaLine(m));
+      var content=el('div','detail-content');append(content,titleNode(m),metaLine(m));
       var desc=el('p','description-full');describe(desc,m,m.description||'Opis nije dostupan iz povezanih dodataka');if(m.description.length>650)desc.tabIndex=0;append(content,desc);if(m.cast&&m.cast.length)append(content,el('p','detail-credits','Glume: '+m.cast.slice(0,4).join(', ')));
       var actions=el('div','actions'),resume=latestProgress(m),ep=resume&&m.videos.find(function(v){return v.id===resume.videoId;});
       if(resume&&(m.type!=='series'||ep))append(actions,action('Nastavi'+(ep?' · S'+ep.season+' E'+ep.episode:'')+(resume.time>=10?' · '+C.formatTime(resume.time):''),'play',function(){openStreams(m,resume.videoId,ep,config.oneClick);},'primary','detail-resume'));
