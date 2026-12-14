@@ -395,7 +395,7 @@
     stopPreviews();clearTimeout(heroTimer);doneCache=null;
     var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
     app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||12};});
-    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';var snowing=festive();app.classList.toggle('xmas',snowing);if(snowing&&state.page==='kids')screen.classList.add('snow');snowfall(snowing);if(snowing)loadXmas(); /* Christmas season: snow on every page, a hat on the logo, lights along the top, a row of Christmas films; Djeca also gets snow caps */ append(app,screen);
+    app.classList.toggle('kids-mode',state.page==='kids');app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';app.classList.remove('scrolled');screen.addEventListener('scroll',function(){app.classList.toggle('scrolled',screen.scrollTop>24);},{passive:true});var snowing=festive();app.classList.toggle('xmas',snowing);if(snowing&&state.page==='kids')screen.classList.add('snow');snowfall(snowing);if(snowing)loadXmas(); /* Christmas season: snow on every page, a hat on the logo, lights along the top, a row of Christmas films; Djeca also gets snow caps */ append(app,screen);
     if(state.page==='settings')renderSettings(screen);
     else if(state.page==='search')renderSearch(screen);
     else if(state.page==='saved')renderSaved(screen);
@@ -578,7 +578,7 @@
     function fill(m){current=m;layer.meta=m;layer.body.textContent='';var old=layer.node.querySelector('.detail-backdrop');if(old)old.remove();old=layer.node.querySelector('.detail-shade');if(old)old.remove();
       if(m.background){var bg=image(m.background,'detail-backdrop');layer.node.insertBefore(bg,layer.node.firstChild);layer.node.insertBefore(el('div','detail-shade'),layer.node.children[1]);}
       var content=el('div','detail-content');append(content,el('h1','',m.name),metaLine(m));
-      var desc=el('p','description-full');describe(desc,m,m.description||'Opis nije dostupan iz povezanih dodataka');if(m.description.length>650)desc.tabIndex=0;append(content,desc);
+      var desc=el('p','description-full');describe(desc,m,m.description||'Opis nije dostupan iz povezanih dodataka');if(m.description.length>650)desc.tabIndex=0;append(content,desc);if(m.cast&&m.cast.length)append(content,el('p','detail-credits','Glume: '+m.cast.slice(0,4).join(', ')));
       var actions=el('div','actions'),resume=latestProgress(m),ep=resume&&m.videos.find(function(v){return v.id===resume.videoId;});
       if(resume&&(m.type!=='series'||ep))append(actions,action('Nastavi'+(ep?' · S'+ep.season+' E'+ep.episode:'')+(resume.time>=10?' · '+C.formatTime(resume.time):''),'play',function(){openStreams(m,resume.videoId,ep,config.oneClick);},'primary','detail-resume'));
       if(m.type!=='series')append(actions,action(resume?'Od početka':'Reproduciraj','play',function(){openStreams(m,m.id,null,config.oneClick,!!resume);},resume?'quiet':'primary','detail-play'));else if(!resume){var firstEpisode=episodeForPlay(m);if(firstEpisode)append(actions,action('Reproduciraj','play',function(){openStreams(m,firstEpisode.id,firstEpisode,config.oneClick);},'primary','detail-play'));}
