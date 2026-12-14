@@ -14,8 +14,16 @@
           "steps": [
             {
               "title": "Provjeri koji televizor imaš",
-              "body": "Na televizoru otvori Settings → System → About. Ako tamo piše Android TV ili Google TV, možeš dalje.",
-              "note": "Izbornici se od modela do modela malo razlikuju."
+              "body": "Na televizoru otvori Settings → System → About. Ako tamo vidiš redak „Android TV OS version”, možeš dalje.",
+              "note": "Izbornici se od modela do modela malo razlikuju.",
+              "images": [
+                {
+                  "src": "img/tv-about.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "Postavke televizora, ekran About, s označenim retkom Android TV OS version"
+                }
+              ]
             },
             {
               "title": "Instaliraj aplikaciju Downloader",
@@ -38,13 +46,51 @@
               "note": "Ako se pojavi upozorenje o nepoznatom izdavaču, odaberi da svejedno želiš instalirati. Dopuštenje za Downloader poslije možeš isključiti u postavkama televizora."
             },
             {
-              "title": "Otvori LUMA-u i poveži TorBox",
-              "body": "LUMA je sada među aplikacijama na televizoru. Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, skeniraj kôd mobitelom i na mobitelu zalijepi svoj TorBox API ključ. Zatim odaberi lik i upiši ime za svoj profil.",
-              "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
+              "title": "Otvori LUMA-u",
+              "body": "LUMA je sada među aplikacijama na televizoru. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "images": [
+                {
+                  "src": "img/tv-source.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                }
+              ]
+            },
+            {
+              "title": "Pošalji svoj TorBox ključ s mobitela",
+              "body": "Televizor pokaže QR kôd: skeniraj ga kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
+              "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Na slici je kôd zamućen: skeniraj onaj sa svog televizora.",
+              "images": [
+                {
+                  "src": "img/tv-torbox.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "LUMA na televizoru prikazuje QR kôd za povezivanje TorBoxa"
+                },
+                {
+                  "src": "img/phone-key.webp",
+                  "width": 780,
+                  "height": 1328,
+                  "alt": "Stranica na mobitelu s poljem za TorBox API ključ i gumbom Pošalji na televizor"
+                }
+              ],
               "actions": [
                 {
                   "label": "Otvori torbox.app",
                   "href": "https://torbox.app"
+                }
+              ]
+            },
+            {
+              "title": "Napravi svoj profil",
+              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga LUMA je spremna za gledanje.",
+              "images": [
+                {
+                  "src": "img/tv-profile.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "Izbor lika za novi profil u LUMA-i"
                 }
               ]
             }
@@ -104,15 +150,54 @@
               "note": "Ako program ne javi da je gotovo, pritisni „Provjeri instalaciju” ili pogledaj je li LUMA među aplikacijama na televizoru."
             },
             {
-              "title": "Otvori LUMA-u i poveži TorBox",
-              "body": "Na televizoru otvori LUMA-u među aplikacijama. Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, skeniraj kôd mobitelom i na mobitelu zalijepi svoj TorBox API ključ. Zatim odaberi lik i upiši ime za svoj profil. Program na računalu sada možeš zatvoriti.",
-              "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika.",
+              "title": "Otvori LUMA-u",
+              "body": "Na televizoru otvori LUMA-u među aplikacijama. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "images": [
+                {
+                  "src": "img/tv-source.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                }
+              ]
+            },
+            {
+              "title": "Pošalji svoj TorBox ključ s mobitela",
+              "body": "Televizor pokaže QR kôd: skeniraj ga kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
+              "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Na slici je kôd zamućen: skeniraj onaj sa svog televizora.",
+              "images": [
+                {
+                  "src": "img/tv-torbox.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "LUMA na televizoru prikazuje QR kôd za povezivanje TorBoxa"
+                },
+                {
+                  "src": "img/phone-key.webp",
+                  "width": 780,
+                  "height": 1328,
+                  "alt": "Stranica na mobitelu s poljem za TorBox API ključ i gumbom Pošalji na televizor"
+                }
+              ],
               "actions": [
                 {
                   "label": "Otvori torbox.app",
                   "href": "https://torbox.app"
                 }
               ]
+            },
+            {
+              "title": "Napravi svoj profil",
+              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga LUMA je spremna za gledanje. Program na računalu sada možeš zatvoriti.",
+              "images": [
+                {
+                  "src": "img/tv-profile.webp",
+                  "width": 1280,
+                  "height": 720,
+                  "alt": "Izbor lika za novi profil u LUMA-i"
+                }
+              ],
+              "note": "Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika."
             }
           ]
         }
@@ -138,12 +223,28 @@
                   "href": "https://ivegoie.github.io/luma-tv/"
                 }
               ],
-              "type": "ivegoie.github.io/luma-tv"
+              "type": "ivegoie.github.io/luma-tv",
+              "images": [
+                {
+                  "src": "img/web-home.webp",
+                  "width": 1280,
+                  "height": 800,
+                  "alt": "Početna stranica LUMA-e u pregledniku na računalu"
+                }
+              ]
             },
             {
               "title": "Poveži TorBox",
-              "body": "Kad se LUMA otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”, pa „Upiši ključ na ovom uređaju” i zalijepi svoj TorBox API ključ. Na računalu umjesto toga možeš skenirati kôd mobitelom. Zatim odaberi lik i upiši ime za svoj profil.",
+              "body": "LUMA pita odakle uzima filmove: odaberi „Moj TorBox”. Na mobitelu pritisni „Upiši ključ na ovom uređaju”, a na računalu možeš i skenirati kôd mobitelom. Na stranici koja se otvori prijavi se na torbox.app, kopiraj ključ iz odjeljka „API key”, zalijepi ga i pošalji. Zatim odaberi lik i upiši ime za svoj profil.",
               "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
+              "images": [
+                {
+                  "src": "img/web-torbox.webp",
+                  "width": 1280,
+                  "height": 800,
+                  "alt": "LUMA u pregledniku: QR kôd i gumb Upiši ključ na ovom uređaju"
+                }
+              ],
               "actions": [
                 {
                   "label": "Otvori torbox.app",
