@@ -391,14 +391,20 @@
   function loadXmas(){if(xmasList||xmasLoading)return;xmasLoading=true;json('christmas.json?v='+encodeURIComponent(build||''),{priority:2}).then(function(data){xmasList=C.uniqueMetas((data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,120),'luma:xmas');},function(){xmasList=[];})
     .then(function(){xmasLoading=false;if(xmasList.length&&!state.layers.length&&!state.player&&(state.page==='home'||state.page==='movie'||state.page==='kids'))render();});}
   // Easter egg: 2, 5, 1, 2 on the remote, anywhere, or 2512 typed into search, sends Santa across the screen with his tune
-  // (sounds/christmas-egg.mp3; without that file he flies in silence). Works all year; never over a playing video.
+  // (assets/sounds/christmas-egg.mp3, at under half volume; without that file he flies in silence). Works all year; never over a playing video.
   var eggKeys='',eggBusy=false,eggTune=null;
   function santa(){if(eggBusy||state.player)return;eggBusy=true;
-    var host=el('div','santa-flight'),sleigh=el('div','santa-sleigh'),img=new Image();img.alt='';img.src='assets/santa.svg';host.setAttribute('aria-hidden','true');append(sleigh,img);append(host,sleigh);document.body.appendChild(host);
-    try{eggTune=new Audio('sounds/christmas-egg.mp3');eggTune.volume=.85;var playing=eggTune.play();if(playing&&playing.catch)playing.catch(function(){});}catch(_){eggTune=null;}
-    // a trail of stars falls from behind the sleigh
-    var trail=setInterval(function(){var r=img.getBoundingClientRect();if(!r.width||r.left>window.innerWidth)return;var star=el('i','santa-star');star.style.left=(r.left+r.width*(.02+Math.random()*.16))+'px';star.style.top=(r.top+r.height*(.5+Math.random()*.4))+'px';host.appendChild(star);setTimeout(function(){star.remove();},1500);},60);
-    setTimeout(function(){clearInterval(trail);host.remove();eggBusy=false;},9200);}
+    var host=el('div','santa-flight'),sleigh=el('div','santa-sleigh'),near=el('div','santa-near'),tail=el('span','santa-tail'),img=new Image();img.alt='';img.src='assets/santa.svg';host.setAttribute('aria-hidden','true');append(near,img,tail);append(sleigh,near);append(host,sleigh);
+    // The sleigh follows one smooth curve and leans into it: in from the lower left, over the top of the screen, out to the upper right.
+    // (Browsers without motion paths get the plainer four-point flight from the stylesheet.)
+    var W=window.innerWidth,H=window.innerHeight;function at(x,y){return Math.round(x*W)+' '+Math.round(y*H);}
+    if(window.CSS&&CSS.supports&&CSS.supports('offset-path','path("M0 0L1 1")')){sleigh.style.offsetPath="path('M "+at(-.26,.84)+" C "+at(.04,.74)+", "+at(.24,.30)+", "+at(.47,.27)+" C "+at(.66,.25)+", "+at(.80,.42)+", "+at(1,.31)+" C "+at(1.12,.25)+", "+at(1.2,.13)+", "+at(1.36,.02)+"')";sleigh.classList.add('on-path');}
+    document.body.appendChild(host);
+    try{eggTune=new Audio('assets/sounds/christmas-egg.mp3');eggTune.volume=.42;var playing=eggTune.play();if(playing&&playing.catch)playing.catch(function(){});}catch(_){eggTune=null;}
+    // Stardust streams from the back of the sleigh: mostly fine gold dust, now and then a bright star.
+    var count=0,trail=setInterval(function(){var r=tail.getBoundingClientRect();if(r.left<-80||r.left>W+80)return;count++;
+      var star=el('i','santa-star'+(count%5===0?' big':count%2?' dust':''));star.style.left=(r.left+(Math.random()-.5)*26)+'px';star.style.top=(r.top+(Math.random()-.5)*30)+'px';host.appendChild(star);setTimeout(function(){star.remove();},1900);},38);
+    setTimeout(function(){clearInterval(trail);},9300);setTimeout(function(){host.remove();eggBusy=false;},11300);}
   function eggDigit(digit){eggKeys=(eggKeys+digit).slice(-4);if(eggKeys==='2512'){eggKeys='';santa();}}
   // Winter snow, on every page. The flakes live outside the page so redrawing it does not restart them; each one has its own size, speed, start
   // and sway, which is what keeps it from looking like a moving wallpaper. Every sixth flake is a crystal that turns as it falls.
