@@ -29,3 +29,11 @@ test('the year summary counts titles, hours, the leading genre and a face seen a
   assert.equal(R.yearStats([],2026).titles,0);
 });
 test('running times are read as minutes',()=>{assert.deepEqual(['97 min','1h 37min','2h','',undefined,'N/A'].map(R.runtimeMinutes),[97,97,120,0,0,0]);});
+test('a film for two: what both want comes first, what either refuses never shows',()=>{
+  const f=(id,genres,imdbRating)=>({id,type:'movie',name:id,genres,imdbRating});
+  const pool=[f('tt1',['Comedy'],'8.5'),f('tt2',['Action','Comedy'],'6.9'),f('tt3',['Action','Horror'],'9.0'),f('tt4',['Action'],'7.4'),f('tt5',['Drama'],'9.3'),f('tt2',['Action','Comedy'],'6.9')];
+  const picks=R.together(pool,[{want:['comedy'],veto:['horror']},{want:['action','adventure'],veto:[]}]);
+  assert.deepEqual(picks.map(e=>e.meta.id+':'+e.fits),['tt2:2','tt1:1','tt4:1']); // the action comedy leads despite its lower rating; the horror and the unrelated drama are out
+  assert.deepEqual(R.together(pool,[{want:['horror'],veto:[]},{want:['comedy'],veto:['horror']}]).map(e=>e.meta.id),['tt1','tt2']); // one refuses what the other wants: only the other half is left
+  assert.deepEqual(R.together([],[{want:['comedy']},{want:['action']}]),[]);
+});

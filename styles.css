@@ -728,3 +728,5 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .layer.phone .login-copy .note{margin-top:1.5rem}.layer.phone .login-copy button{margin-top:1rem}
 /* Moja lista with nothing in it has no backdrop above it, so it needs the room every other page leaves for the top bar. */
 .screen:not(.browse-screen) .saved-catalogs{padding:7.25rem var(--edge) 3rem}.screen:not(.browse-screen) .saved-catalogs>h1{font-size:2.5rem;margin-bottom:1rem}
+/* The quiz for two inside Predloži mi: a quiet line under a heading or under the entry button. */
+.mood-title.has-note{margin-bottom:.75rem}.mood-title.is-result{margin-top:3vh}.mood-title.is-result+.mood-note{margin-bottom:1.25rem}.mood-note{margin:0 0 2rem;text-align:center;font-size:.9rem;color:var(--text-2)}.mood-grid+div .mood-note{margin:.75rem 0 0}

@@ -58,5 +58,11 @@
     function most(values,least){var count=Object.create(null),best='';values.forEach(function(v){count[v]=(count[v]||0)+1;if(!best||count[v]>count[best])best=v;});return best&&count[best]>=least?best:'';}
     var genreKeys=[],people=[];list.forEach(function(e){genres(e.meta).forEach(function(k){genreKeys.push(k);});(e.meta.cast||[]).slice(0,4).forEach(function(n){people.push(String(n));});});var top=most(genreKeys,1);
     return {titles:list.length,films:list.filter(function(e){return e.meta.type==='movie';}).length,series:list.filter(function(e){return e.meta.type==='series';}).length,hours:Math.round(seconds/3600),genre:top?genreLabel(top):'',actor:most(people,2),top:list.slice(0,6).map(function(e){return e.meta;})};}
-  return {create:create,genreKey:genreKey,genreLabel:genreLabel,runtimeMinutes:runtimeMinutes,newEpisode:newEpisode,comingEpisode:comingEpisode,similar:similar,yearStats:yearStats};
+  // One film for several viewers. Each names the genres they want and the ones they refuse tonight. A film anyone refuses is out; the rest
+  // come back with how many viewers they suit, those that suit everyone first and the better rated first within that.
+  function together(pool,viewers){var seen=Object.create(null);
+    return (pool||[]).map(function(m){var keys=(m.genres||m.genre||[]).map(genreKey),key=C.key(m);if(seen[key]||viewers.some(function(v){return (v.veto||[]).some(function(k){return keys.indexOf(k)>=0;});}))return null;seen[key]=true;
+      var fits=viewers.filter(function(v){return (v.want||[]).some(function(k){return keys.indexOf(k)>=0;});}).length;return fits?{meta:m,fits:fits,rating:parseFloat(m.imdbRating)||6}:null;})
+      .filter(Boolean).sort(function(a,b){return b.fits-a.fits||b.rating-a.rating;});}
+  return {create:create,genreKey:genreKey,genreLabel:genreLabel,runtimeMinutes:runtimeMinutes,newEpisode:newEpisode,comingEpisode:comingEpisode,similar:similar,yearStats:yearStats,together:together};
 }));

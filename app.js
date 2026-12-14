@@ -63,7 +63,7 @@
   if (!Array.isArray(config.addons)) config.addons = [C.DEFAULT_ADDON];
   config.addons = config.addons.slice(0,12).filter(function(u){try{C.manifestURL(u);return true;}catch(_){return false;}});
   var bookmarks = C.uniqueMetas(store.read(dataKey('bookmarks'),[])).slice(0,150);
-  var shared = C.uniqueMetas(store.read('shared',[])).slice(0,150); // "Gledamo zajedno": one list for the household, the same in every profile on this device
+  var shared = C.uniqueMetas(store.read('shared',[])).slice(0,150); // The shared list: one list for the household, the same in every profile on this device
   var history = store.read(dataKey('history'),{}); if(!history || typeof history!=='object' || Array.isArray(history))history={};
   var state = {page:'home',addons:[],rows:[],errors:[],hero:null,ready:false,generation:0,searchGeneration:0,query:'',layers:[],player:null},sourceFailures=Object.create(null);
   // A source that kills the TV's browser leaves no error to catch. A marker written before playback and cleared once the video runs
@@ -270,7 +270,7 @@
   function metaLine(meta){var n=el('div','meta-line');if(meta.imdbRating)append(n,append(el('span','rating'),icon('star'),el('span','',meta.imdbRating)));if(meta.releaseInfo)append(n,el('span','',meta.releaseInfo));if(meta.runtime)append(n,el('span','',meta.runtime));append(n,el('span','tag',meta.type==='series'?'Serija':'Film'));if(meta.genres.length)append(n,el('span','',meta.genres.slice(0,2).map(R.genreLabel).join(' / ')));return n;}
   function image(url,cls,alt){var img=el('img',cls);img.alt=alt||'';img.referrerPolicy='no-referrer';img.loading='lazy';img.decoding='async';if(cls==='poster-fit'||cls==='detail-backdrop'){img.classList.add('motion-image');img.addEventListener('load',function(){img.classList.add('is-loaded');});}img.fetchPriority='low';imageLoader.observe(img,url,cls==='detail-backdrop'?'hero':'card');return img;}
   function isShared(meta){return shared.some(function(m){return C.key(m)===C.key(meta);});}
-  function shareTitle(meta,b){var on=!isShared(meta);shared=on?[C.cleanMeta(meta)].concat(shared).slice(0,150):shared.filter(function(m){return C.key(m)!==C.key(meta);});store.write('shared',shared);warnStorage();toast(on?'Dodano u „Gledamo zajedno“':'Uklonjeno iz „Gledamo zajedno“');if(b)b.setAttribute('aria-pressed',String(on));}
+  function shareTitle(meta,b){var on=!isShared(meta);shared=on?[C.cleanMeta(meta)].concat(shared).slice(0,150):shared.filter(function(m){return C.key(m)!==C.key(meta);});store.write('shared',shared);warnStorage();toast(on?'Dodano na zajedničku listu':'Uklonjeno sa zajedničke liste');if(b)b.setAttribute('aria-pressed',String(on));}
   function card(meta, id, progress){
     var slot=el('div','card-slot'),b=button('',function(){if(cardTrailerBlocked&&cardTrailer&&focusedCard===b){cardTrailer.play();return;}openDetails(meta,!!progress,progress&&progress.videoId);},'card',id),art=el('div','card-art'),status=el('span','card-preview-status');
     b.setAttribute('aria-label',meta.name+(meta._sample?' — probni video':''));status.setAttribute('role','status');status.hidden=true;
@@ -554,18 +554,28 @@
     pool=pool.filter(function(m){return m&&!m._sample&&!isDone(m)&&experience.rating(m)!==-1;});if(!pool.length){toast('Još nemam prijedlog. Pokušaj kad se katalozi učitaju');return;}openDetails(pool[Math.floor(Math.random()*pool.length)]);}
   // "Predloži mi": the viewer names a mood and how much time there is; LUMA offers three films from those genres, better rated ones more often.
   var MOODS=[['Smijeh',['comedy']],['Napetost',['thriller','mystery']],['Akcija',['action','adventure']],['Nešto dirljivo',['drama','romance']],['Uz obitelj',['family']],['Strah',['horror']]],SPANS=[['Do sat i pol',0,100],['Oko dva sata',100,135],['Svejedno',0,0]];
-  function openMood(){var layer=pushLayer('mood','Predloži mi'),mood=null,pool=[],at=0;
-    function step(title,options,pick,prefix){layer.body.textContent='';var grid=el('div','mood-grid');append(layer.body,el('h1','mood-title',title),grid);options.forEach(function(o,i){append(grid,button(o[0],function(){pick(o);},'mood-option',prefix+'-'+i));});focus(grid.querySelector('button'));}
-    function askMood(){step('Kakav film ti se gleda?',MOODS,function(o){mood=o;step('Koliko imaš vremena?',SPANS,load,'span');},'mood');}
-    function load(span){layer.body.textContent='';append(layer.body,el('p','loading','Biram prijedloge…'));var jobs=[];mood[1].forEach(function(key){var job=recommendations.genreJobs(state.addons,{preferredGenres:[]},{genre:key,limit:2}).filter(function(j){return j.catalog.type==='movie';})[0];if(job)jobs.push(job);});
+  function openMood(){var layer=pushLayer('mood','Predloži mi'),mood=null,pool=[],at=0,heading='',note='',restart=null;
+    function step(title,options,pick,prefix,extra){layer.body.textContent='';var grid=el('div','mood-grid');append(layer.body,el('h1','mood-title',title),grid);options.forEach(function(o,i){append(grid,button(o[0],function(){pick(o);},'mood-option',prefix+'-'+i));});if(extra)append(layer.body,extra);focus(grid.querySelector('button'));}
+    function askMood(){var row=el('div','actions');append(row,button('Gledajmo zajedno',askTogether,'quiet','mood-together'));step('Kakav film ti se gleda?',MOODS,function(o){mood=o;step('Koliko imaš vremena?',SPANS,load,'span');},'mood',append(el('div'),row,el('p','mood-note','Kviz za dvoje: svatko kaže što mu se gleda, LUMA nađe film za oboje')));}
+    // Films of the given genres that fit the time, minus what this profile has finished or turned down. Two catalogue pages per genre.
+    function films(keys,span,then){layer.body.textContent='';append(layer.body,el('p','loading','Biram prijedloge…'));var jobs=[];keys.forEach(function(key){var job=recommendations.genreJobs(state.addons,{preferredGenres:[]},{genre:key,limit:2}).filter(function(j){return j.catalog.type==='movie';})[0];if(job)jobs.push(job);});
       var urls=[];jobs.forEach(function(job){urls.push([job.url,job.addon.url],[C.resourceURL(job.addon.url,'catalog','movie',job.catalog.id,Object.assign({},job.extra,{skip:50})),job.addon.url]);});
       Promise.all(urls.map(function(u){return json(u[0],{priority:1}).then(function(data){return catalogMetas(data.metas,u[1]);}).catch(function(){return [];});})).then(function(lists){if(!layer.node.isConnected)return;var seen=Object.create(null);
-        pool=[].concat.apply([],lists).filter(function(m){var mins=R.runtimeMinutes(m.runtime),key=C.key(m);if(seen[key]||!m.poster||isDone(m)||experience.rating(m)===-1||isToon(m)||mins&&mins<60||span[2]&&!(mins>span[1]&&mins<=span[2]))return false;seen[key]=true;return true;})
-          .map(function(m){return {meta:m,score:(parseFloat(m.imdbRating)||6)+Math.random()*2.5};}).sort(function(a,b){return b.score-a.score;}).map(function(e){return e.meta;});at=0;show();});}
-    function show(){layer.body.textContent='';var row=el('div','actions'),again=button('Promijeni izbor',askMood,'quiet','mood-again');
-      if(!pool.length){append(row,again);append(layer.body,textBlock('Nema prijedloga za ovaj izbor','Probaj drugo raspoloženje ili više vremena'),row);focus(again);return;}
+        then([].concat.apply([],lists).filter(function(m){var mins=R.runtimeMinutes(m.runtime),key=C.key(m);if(seen[key]||!m.poster||isDone(m)||experience.rating(m)===-1||isToon(m)||mins&&mins<60||span[2]&&!(mins>span[1]&&mins<=span[2]))return false;seen[key]=true;return true;}));});}
+    function load(span){films(mood[1],span,function(list){pool=list.map(function(m){return {meta:m,score:(parseFloat(m.imdbRating)||6)+Math.random()*2.5};}).sort(function(a,b){return b.score-a.score;}).map(function(e){return e.meta;});at=0;heading=mood[0];note='';restart=askMood;show();});}
+    function show(){layer.body.textContent='';var row=el('div','actions'),again=button(restart===askMood?'Promijeni izbor':'Ispočetka',restart,'quiet','mood-again');
+      if(!pool.length){append(row,again);append(layer.body,textBlock('Nema prijedloga za ovaj izbor',restart===askMood?'Probaj drugo raspoloženje ili više vremena':'Probajte s manje zabrana ili više vremena'),row);focus(again);return;}
       var host=el('section','shelf similar picks'),rail=el('div','rail grid');pool.slice(at,at+3).forEach(function(m,i){append(rail,card(Object.assign({},m,{_note:[m.releaseInfo,m.runtime].filter(Boolean).join(' · ')}),'pick-'+i));});
-      if(pool.length>3)append(row,button('Druga tri',function(){at=at+3<pool.length?at+3:0;show();},'quiet','mood-more'));append(row,again);append(host,rail);append(layer.body,el('h1','mood-title',mood[0]),host,row);imageLoader.refresh();focus(rail.querySelector('button'));}
+      if(pool.length>3)append(row,button('Druga tri',function(){at=at+3<pool.length?at+3:0;show();},'quiet','mood-more'));append(row,again);append(host,rail);append(layer.body,el('h1','mood-title'+(note?' has-note is-result':''),heading));if(note)append(layer.body,el('p','mood-note',note));append(layer.body,host,row);imageLoader.refresh();focus(rail.querySelector('button'));}
+    // "Gledajmo zajedno": a short quiz for two on one remote. Each says what they feel like and what they refuse tonight; the answer is
+    // the films that give both what they asked for, or the nearest thing when no such film exists.
+    function askTogether(){var viewers=[],names=['Prvi gledatelj','Drugi gledatelj'];
+      function ask(who){step(names[who]+': kakav film ti se gleda?',MOODS,function(want){var rest=MOODS.filter(function(o){return o!==want;}).concat([['Sve može',[]]]);
+        step(names[who]+': a što večeras nikako?',rest,function(veto){viewers[who]={label:want[0],want:want[1],veto:veto[1]};if(who===0)hand();else step('Koliko imate vremena?',SPANS,find,'span');},'veto');},'mood');}
+      function hand(){layer.body.textContent='';var row=el('div','actions'),go=button('Idemo',function(){ask(1);},'primary','together-next');append(row,go);append(layer.body,el('h1','mood-title has-note','Daljinski ide drugom gledatelju'),el('p','mood-note','Ista dva pitanja, pa LUMA spaja odgovore'),row);focus(go);}
+      function find(span){var keys=[];viewers.forEach(function(v){v.want.forEach(function(k){if(keys.indexOf(k)<0)keys.push(k);});});
+        films(keys,span,function(list){var picks=R.together(list,viewers),both=picks.filter(function(e){return e.fits===viewers.length;});pool=(both.length>=3?both:picks).map(function(e){return e.meta;});at=0;heading=viewers[0].label+' + '+viewers[1].label;note=both.length>=3?'Ovi filmovi pogađaju oboje':both.length?'Malo je filmova za oboje, pa su prvi oni, a zatim najbliži':'Nema filma koji pogađa oboje. Ovo je najbliže';restart=askTogether;show();});}
+      ask(0);}
     askMood();}
   // "Nove epizode": the most recently watched series are asked for their episode lists a few times a day.
   var newEps={scope:'',at:0,items:[],soon:[],loading:false};
@@ -686,7 +696,7 @@
   function renderSaved(screen){var again=doneFilms().metas.slice(0,200),ours=kidsOnly()?[]:shared;if(bookmarks.length||again.length||ours.length){screen.classList.add('browse-screen');append(screen,createHero());updateHero(bookmarks[0]||ours[0]||again[0]);}var content=el('div','page-content browse-catalogs saved-catalogs');append(content,el('h1','','Moja lista'));
     if(bookmarks.length)append(content,shelf({title:bookmarks.length+' spremljenih naslova',items:bookmarks},'saved'));
     else append(content,textBlock('Tvoja lista čeka prvu priču','Otvori film ili seriju i odaberi „Moja lista"'));
-    if(ours.length)append(content,shelf({title:'Gledamo zajedno',items:ours},'shared'));
+    if(ours.length)append(content,shelf({title:'Zajednička lista',items:ours},'shared'));
     if(again.length)append(content,shelf({title:'Pogledajte ponovno',items:again},'again'));
     append(screen,content);
   }
@@ -826,7 +836,7 @@
       var saved=button('',function(){bookmark(m,saved);},'quiet','detail-save');setSaved(saved,isSaved(m));append(actions,saved);if(!m._sample)append(actions,action('Trailer','trailer',function(){openTrailer(m);},'quiet','detail-trailer'));append(content,actions);append(layer.body,content);
       var like=button('',function(){experience.rate(m,1);touchProfile();updateFeedback();},'quiet rate','detail-like'),dislike=button('',function(){experience.rate(m,-1);touchProfile();updateFeedback();},'quiet rate rate-down','detail-dislike');append(like,icon('thumb'));append(dislike,icon('thumb'));like.setAttribute('aria-label','Sviđa mi se');dislike.setAttribute('aria-label','Ne zanima me');function updateFeedback(){recommendations.enrich(m);like.setAttribute('aria-pressed',String(experience.rating(m)===1));dislike.setAttribute('aria-pressed',String(experience.rating(m)===-1));discoverySignature='';}append(actions,like,dislike);updateFeedback();
       if(m.type==='movie'&&!m._sample){var seenButton=button('',function(){var on=!isDone(m);markSeen(m,on);seenButton.setAttribute('aria-pressed',String(on));toast(on?'Označeno kao pogledano':'Oznaka je maknuta');},'quiet rate','detail-seen');append(seenButton,icon('check'));seenButton.setAttribute('aria-label','Već sam gledao');seenButton.setAttribute('aria-pressed',String(isDone(m)));append(actions,seenButton);}
-      if(!m._sample&&!kidsOnly()&&visibleProfiles().length>1){var together=button('',function(){shareTitle(m,together);},'quiet rate','detail-shared');append(together,icon('people'));together.setAttribute('aria-label','Gledamo zajedno');together.setAttribute('aria-pressed',String(isShared(m)));append(actions,together);}
+      if(!m._sample&&!kidsOnly()&&visibleProfiles().length>1){var together=button('',function(){shareTitle(m,together);},'quiet rate','detail-shared');append(together,icon('people'));together.setAttribute('aria-label','Zajednička lista');together.setAttribute('aria-pressed',String(isShared(m)));append(actions,together);}
       if(m.type==='series')renderEpisodes(layer,m);if(full){var serial=el('section','shelf similar'),alike=el('section','shelf similar');serial.hidden=alike.hidden=true;append(layer.body,serial,alike);tmdbExtras(m).then(function(extras){return serial.isConnected?collectionRow(serial,m,extras):{};}).then(function(skip){if(alike.isConnected)similarRow(alike,m,skip||{});});}if(m._sample)append(layer.body,el('p','note','Probni MP4 niske rezolucije. Uspjeh ovog testa ne potvrđuje 4K, HEVC ili druge izvore.'));
     }
     fill(meta);append(layer.body,el('p','loading','Učitavam detalje…'));
