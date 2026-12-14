@@ -12,3 +12,18 @@ test('a title is offered in one row only, and genre rows fill up with what the r
   const comedy=model.genres.find(r=>r.genre==='comedy');assert.ok(comedy&&comedy.items.length>=4,'the comedy row still has enough titles');
   assert.ok(model.genres.every(r=>r.items.length>=4));assert.ok(model.recommended.length>0);
 });
+test('a new episode is one released lately, after the last one watched',()=>{
+  const day=864e5,now=Date.parse('2026-12-14'),iso=t=>new Date(t).toISOString(),videos=[{id:'s:1:1',season:1,episode:1,released:iso(now-400*day)},{id:'s:1:2',season:1,episode:2,released:iso(now-393*day)},{id:'s:2:1',season:2,episode:1,released:iso(now-5*day)},{id:'s:2:2',season:2,episode:2,released:iso(now+2*day)},{id:'s:0:1',season:0,episode:1,released:iso(now-day)}];
+  assert.equal(R.newEpisode(videos,'s:1:2',now).id,'s:2:1');assert.equal(R.newEpisode(videos,'s:2:1',now),null,'an episode that is not out yet is not new');
+  assert.equal(R.newEpisode(videos,'s:1:1',now),null,'the next episode of an old season is not news');assert.equal(R.newEpisode(videos,'unknown',now),null);
+});
+test('similar titles share a genre, and shared cast and a close year rank higher',()=>{
+  const meta={id:'tt1',type:'movie',name:'Elf',genres:['Comedy','Family'],cast:['Will Ferrell'],releaseInfo:'2003'},pool=[{id:'tt1',type:'movie',name:'Elf',genres:['Comedy']},{id:'tt2',type:'movie',name:'Old comedy',genres:['Comedy'],releaseInfo:'1950'},{id:'tt3',type:'movie',name:'Same actor',genres:['Comedy'],cast:['will ferrell'],releaseInfo:'2008'},{id:'tt4',type:'movie',name:'Horror',genres:['Horror'],releaseInfo:'2003'},{id:'tt3',type:'movie',name:'Same actor',genres:['Comedy']}];
+  assert.deepEqual(R.similar(meta,pool,5).map(m=>m.id),['tt3','tt2']);
+});
+test('the year summary counts titles, hours, the leading genre and a face seen at least twice',()=>{
+  const at=Date.parse('2026-06-01'),film=(id,genres,cast)=>({id,type:'movie',name:id,genres,cast}),show={id:'tt9',type:'series',name:'Show',genres:['Drama'],cast:['Ana']};
+  const stats=R.yearStats([{meta:film('tt1',['Comedy'],['Ana','Ivo']),at,time:0,duration:7200,done:true},{meta:film('tt2',['Comedy'],['Ana']),at,time:1800,duration:6000},{meta:show,at,time:0,duration:3600,done:true},{meta:show,at,time:1800,duration:3600},{meta:film('tt3',['Horror'],[]),at:Date.parse('2025-06-01'),time:0,duration:7200,done:true}],2026);
+  assert.deepEqual([stats.titles,stats.films,stats.series,stats.hours,stats.genre,stats.actor],[3,2,1,4,'Komedija','Ana']);assert.equal(stats.top[0].id,'tt1');
+  assert.equal(R.yearStats([],2026).titles,0);
+});

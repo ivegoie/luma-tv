@@ -41,5 +41,18 @@
     }
     return {enrich:enrich,build:build,pickHero:pickHero,genreJobs:genreJobs};
   }
-  return {create:create,genreKey:genreKey,genreLabel:genreLabel};
+  // The episode right after the last watched one, when it came out in the last `days` days; null otherwise.
+  function newEpisode(videos,lastId,now,days){var list=(videos||[]).filter(function(v){return v&&v.season>0&&v.released;}).sort(function(a,b){return a.season-b.season||a.episode-b.episode;}),at=-1;list.forEach(function(v,i){if(v.id===lastId)at=i;});if(at<0)return null;
+    var next=list[at+1],t=next?Date.parse(next.released):NaN;return t<=now&&t>=now-(days||45)*864e5?next:null;} // a viewer who is seasons behind is not waiting for news
+  // Titles from `pool` closest to `meta`: shared genres and cast count for, distance in years counts against.
+  function similar(meta,pool,limit){var mine=genres(meta),cast=(meta.cast||[]).map(function(n){return String(n).toLowerCase();}),seen=Object.create(null),at=year(meta);seen[C.key(meta)]=true;
+    return (pool||[]).map(function(m){if(!m||seen[C.key(m)])return null;seen[C.key(m)]=true;var g=genres(m).filter(function(k){return mine.indexOf(k)>=0;}).length;if(!g)return null;
+      var c=(m.cast||[]).filter(function(n){return cast.indexOf(String(n).toLowerCase())>=0;}).length,y=year(m);return {meta:m,score:g*3+c*4-(at&&y?Math.abs(at-y)/8:1)};}).filter(Boolean).sort(function(a,b){return b.score-a.score;}).slice(0,limit||12).map(function(e){return e.meta;});}
+  // What one calendar year of watching adds up to. `entries` are history records: {meta,at,time,duration,done}.
+  function yearStats(entries,yearNumber){var titles=Object.create(null),seconds=0;(entries||[]).forEach(function(h){if(!h||!h.meta||h.meta._sample||new Date(h.at).getFullYear()!==yearNumber)return;var s=Math.max(0,Number(h.done?h.duration||h.time:h.time)||0),key=C.key(h.meta);seconds+=s;if(!titles[key])titles[key]={meta:h.meta,seconds:0};titles[key].seconds+=s;});
+    var list=Object.keys(titles).map(function(k){return titles[k];}).sort(function(a,b){return b.seconds-a.seconds;});
+    function most(values,least){var count=Object.create(null),best='';values.forEach(function(v){count[v]=(count[v]||0)+1;if(!best||count[v]>count[best])best=v;});return best&&count[best]>=least?best:'';}
+    var genreKeys=[],people=[];list.forEach(function(e){genres(e.meta).forEach(function(k){genreKeys.push(k);});(e.meta.cast||[]).slice(0,4).forEach(function(n){people.push(String(n));});});var top=most(genreKeys,1);
+    return {titles:list.length,films:list.filter(function(e){return e.meta.type==='movie';}).length,series:list.filter(function(e){return e.meta.type==='series';}).length,hours:Math.round(seconds/3600),genre:top?genreLabel(top):'',actor:most(people,2),top:list.slice(0,6).map(function(e){return e.meta;})};}
+  return {create:create,genreKey:genreKey,genreLabel:genreLabel,newEpisode:newEpisode,similar:similar,yearStats:yearStats};
 }));

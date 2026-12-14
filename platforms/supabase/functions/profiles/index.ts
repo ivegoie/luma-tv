@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import QRCode from "npm:qrcode-svg@1.1.0";
 
 // LUMA viewer profiles. This function is the only way to the `profiles` table (row level security lets nobody else in).
 // Every request carries the caller's Stremio sign-in key. It is checked with Stremio to learn which account is asking,
@@ -8,6 +9,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const ORIGINS = ["https://ivegoie.github.io", "http://127.0.0.1:4173", "http://localhost:4173"];
 const FIELDS = "id, code, avatar, data, updated_at";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const TYPE_PAGE = "https://ivegoie.github.io/luma-tv/type.html#"; // the phone page; the address is fixed here so this cannot draw codes for other sites
+const TYPE_LIFE = 20 * 60_000;
 const known = new Map<string, { account: string; until: number }>();
 
 function headers(req: Request): Record<string, string> {
@@ -54,6 +57,30 @@ Deno.serve(async (req: Request) => {
     body = JSON.parse(text);
   } catch { return reply(400, { error: "bad-json" }); }
   if (!body || typeof body !== "object") return reply(400, { error: "bad-json" });
+
+  // Typing on a phone for the TV's search box. No sign-in: the TV asks for a session, shows its address as a QR code, and
+  // the phone that scans it can only write a short text into that one session. Sessions expire after twenty minutes.
+  if (body.action === "type-open") {
+    await db.from("remote_input").delete().lt("created_at", new Date(Date.now() - TYPE_LIFE).toISOString());
+    const { count, error: countError } = await db.from("remote_input").select("id", { count: "exact", head: true });
+    if (countError) return reply(500, { error: "db" });
+    if ((count || 0) >= 300) return reply(429, { error: "busy" });
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const { error } = await db.from("remote_input").insert({ id });
+    if (error) return reply(500, { error: "db" });
+    const qr = new QRCode({ content: TYPE_PAGE + id, padding: 2, width: 256, height: 256, ecl: "M", join: true, container: "svg-viewbox" }).svg();
+    return reply(200, { id, qr });
+  }
+  if (body.action === "type-send" || body.action === "type-read") {
+    if (typeof body.id !== "string" || !/^[0-9a-f]{24}$/.test(body.id)) return reply(400, { error: "id" });
+    const live = new Date(Date.now() - TYPE_LIFE).toISOString();
+    const rows = db.from("remote_input");
+    const { data: row, error } = body.action === "type-send"
+      ? await rows.update({ text: String(body.text ?? "").slice(0, 80), go: body.go === true, sent_at: new Date().toISOString() }).eq("id", body.id).gt("created_at", live).select("sent_at").maybeSingle()
+      : await rows.select("text, go, sent_at").eq("id", body.id).gt("created_at", live).maybeSingle();
+    if (error) return reply(500, { error: "db" });
+    return row ? reply(200, row) : reply(404, { error: "gone" });
+  }
 
   let account = "";
   try { account = await accountOf(body.authKey); } catch { return reply(503, { error: "stremio-unavailable" }); }
