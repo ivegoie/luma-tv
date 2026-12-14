@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c10">
+<title>LUMA kviz</title>
+<style>
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+  header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
+  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
+  #status{font-size:14px;color:#a3a9b8}
+  main{width:100%;max-width:360px;margin:auto 0;padding:32px 0}
+  h1{margin:0 0 24px;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+  p{margin:-12px 0 24px;font-size:16px;line-height:24px;color:#a3a9b8}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{font:inherit;color:inherit;border:0;background:#22252e;min-height:72px;padding:12px;border-radius:16px;font-size:18px;font-weight:600;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
+  button:active{transform:scale(.97);background:#3d4352}
+  button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  button.quiet{width:100%;min-height:56px;font-size:16px;font-weight:500;color:#c6c8d1}
+  @media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">LUMA</div><div id="status" role="status">Spajam…</div></header>
+<main id="main"></main>
+<script>
+// One viewer's side of the "Gledajmo zajedno" quiz. The address carries the channel the TV opened (#<id>); this page asks the TV who is
+// watching, then sends one answer there: what this viewer feels like and what they refuse tonight. Nobody else's answer is shown here.
+(function(){
+  var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',id=location.hash.slice(1),status=document.getElementById('status'),main=document.getElementById('main');
+  // Same order as MOODS in app.js: the TV reads the answer as positions in that list.
+  var MOODS=['Smijeh','Napetost','Akcija','Nešto dirljivo','Uz obitelj','Strah'],names=null,answer={profile:-1,want:-1,veto:-1},ws=null,ref=0,beat=null,joined=false,started=false,me='';
+  function el(tag,text){var n=document.createElement(tag);if(text)n.textContent=text;return n;}
+  function screen(title,note,options,pick){main.textContent='';main.appendChild(el('h1',title));if(note)main.appendChild(el('p',note));var grid=el('div');grid.className='grid';options.forEach(function(o){var b=el('button',o[0]);b.type='button';b.addEventListener('click',function(){pick(o[1]);});grid.appendChild(b);});main.appendChild(grid);}
+  if(!/^[0-9a-f]{24}$/.test(id)){status.textContent='';screen('Kôd ne vrijedi','Skeniraj ga ponovno s televizora',[],null);return;}
+  try{me=sessionStorage.getItem('luma-quiz-me')||'';}catch(_){}
+  if(!/^[0-9a-f]{16}$/.test(me)){var bytes=new Uint8Array(8);crypto.getRandomValues(bytes);me=[].map.call(bytes,function(b){return ('0'+b.toString(16)).slice(-2);}).join('');try{sessionStorage.setItem('luma-quiz-me',me);}catch(_){}}
+  var name='luma-quiz-'+id,topic='realtime:'+name;
+  function overSocket(event,payload){ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:event,payload:payload},ref:String(++ref)}));}
+  function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
+    mine.onopen=function(){mine.send(JSON.stringify({topic:topic,event:'phx_join',payload:{config:{broadcast:{self:false}}},ref:String(++ref)}));clearInterval(beat);beat=setInterval(function(){if(mine.readyState===1)mine.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));},25000);};
+    mine.onmessage=function(e){var m;try{m=JSON.parse(e.data);}catch(_){return;}if(!m||m.topic!==topic)return;
+      if(m.event==='phx_reply'&&m.payload&&m.payload.status==='ok'&&!joined){joined=true;status.textContent='Spojeno';overSocket('hello',{});}
+      else if(m.event==='broadcast'&&m.payload&&m.payload.event==='roster'&&!started){var list=(m.payload.payload||{}).names;names=Array.isArray(list)?list.slice(0,8).map(String):[];start();}};
+    mine.onclose=function(){if(ws===mine){joined=false;clearInterval(beat);}};}
+  // The TV answers "hello" with the profiles on it. If nothing comes back in three seconds the quiz starts without that question.
+  function start(){if(started)return;started=true;if(names&&names.length>1)screen('Tko si?','',names.map(function(n,i){return [n,i];}).concat([['Gost',-1]]),function(i){answer.profile=i;want();});else want();}
+  function want(){screen('Kakav film ti se gleda?','',MOODS.map(function(m,i){return [m,i];}),function(i){answer.want=i;
+    screen('A što večeras nikako?','',MOODS.map(function(m,k){return [m,k];}).filter(function(o){return o[1]!==i;}).concat([['Sve može',-1]]),function(k){answer.veto=k;post();});});}
+  function post(){var body={who:me,profile:answer.profile,want:answer.want,veto:answer.veto};
+    function done(ok){main.textContent='';main.appendChild(el('h1',ok?'Odgovor je poslan':'Slanje nije uspjelo'));main.appendChild(el('p',ok?'Filmovi se pojave na televizoru kad svi odgovore':'Provjeri internet pa pokušaj ponovno'));var again=el('button',ok?'Promijeni odgovor':'Pošalji ponovno');again.type='button';again.className='quiet';again.addEventListener('click',ok?want:post);main.appendChild(again);}
+    if(ws&&ws.readyState===1&&joined){overSocket('answer',body);done(true);return;}
+    connect();fetch('https://'+HOST+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({messages:[{topic:name,event:'answer',payload:body}]})}).then(function(r){done(r.ok);},function(){done(false);});}
+  connect();setTimeout(start,3000);document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});
+}());
+</script>
+</body>
+</html>

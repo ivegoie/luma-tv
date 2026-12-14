@@ -20,7 +20,7 @@
   button:active,button.held{transform:scale(.96);background:#3d4352}
   button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   svg{width:28px;height:28px;fill:currentColor;flex:none}
-  .pad{width:min(100%,320px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px;margin-top:auto}
+  .pad{width:min(100%,320px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px}
   .pad button{border-radius:16px}
   .pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .ok{grid-area:2/2}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}
   .pad .ok{background:#f5f5f7;color:#111;font-size:22px;font-weight:700;border-radius:50%}
@@ -29,11 +29,19 @@
   .row{width:min(100%,320px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .row button{min-height:56px;border-radius:12px;font-size:17px;font-weight:600}
   .row.small button{min-height:48px;font-size:15px;font-weight:500;color:#c6c8d1}
-  form{width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:auto}
+  form{width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:8px}
   /* 16px and up, so the phone does not zoom the page when the box is tapped */
   input{min-width:0;font:inherit;font-size:17px;padding:14px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none;-webkit-user-select:text;user-select:text}
   input:focus{border-color:#f5f5f7}
   form button{padding:0 18px;border-radius:12px;font-size:16px;font-weight:600}
+  /* Titles found on the phone; a tap opens one on the TV. */
+  #found{width:min(100%,320px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+  #found:empty{display:none}
+  #found button{display:block;min-width:0;padding:0;background:none;border-radius:8px;text-align:left}
+  #found img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#22252e}
+  #found span{display:block;margin-top:4px;font-size:12px;line-height:16px;color:#c6c8d1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hint{width:min(100%,320px);margin:-12px 0 0;font-size:13px;line-height:20px;color:#a3a9b8}
+  #hint:empty{display:none}
   @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
@@ -58,6 +66,8 @@
   <input id="box" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="Naslov ili glumac" aria-label="Naslov ili glumac">
   <button type="submit">Traži</button>
 </form>
+<p id="hint" role="status"></p>
+<div id="found"></div>
 <script>
 // The address carries the channel one TV listens on (#<id>). A press travels over a Realtime socket when one is open (fastest),
 // otherwise as a plain request, so the page works straight after the phone wakes up. The key is the project's public one.
@@ -78,7 +88,17 @@
     b.addEventListener('pointerdown',function(e){e.preventDefault();stop();b.classList.add('held');send('key',{k:k});if(b.hasAttribute('data-hold'))repeat=setTimeout(function again(){send('key',{k:k});repeat=setTimeout(again,140);},420);});
     b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();send('key',{k:k});}});});
   ['pointerup','pointercancel','blur'].forEach(function(type){window.addEventListener(type,stop);});document.addEventListener('contextmenu',function(e){e.preventDefault();});
-  document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});
+  // The second screen: what is typed is looked up in the public catalogue right here and shown as posters; a tap opens the title
+  // on the TV. Pressing "Traži" also runs the same search on the TV, as before.
+  var found=document.getElementById('found'),hint=document.getElementById('hint'),typing=null,asked='';
+  function look(){var q=box.value.trim();if(q===asked)return;asked=q;found.textContent='';hint.textContent=q.length<2?'':'Tražim…';if(q.length<2)return;
+    Promise.all(['movie','series'].map(function(type){return fetch('https://v3-cinemeta.strem.io/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json').then(function(r){return r.json();}).then(function(d){return (d.metas||[]).slice(0,9);},function(){return [];});})).then(function(lists){if(q!==asked)return;
+      var all=[],n=Math.max(lists[0].length,lists[1].length);for(var i=0;i<n;i++){if(lists[0][i])all.push(lists[0][i]);if(lists[1][i])all.push(lists[1][i]);}
+      all=all.filter(function(m){return m&&/^tt\d+$/.test(m.id)&&(m.type==='movie'||m.type==='series')&&m.poster;}).slice(0,12);hint.textContent=all.length?'Dodirni naslov da se otvori na televizoru':'Nema naslova za ovaj upit';
+      all.forEach(function(m){var b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');b.type='button';img.src='https://images.metahub.space/poster/small/'+m.id+'/img';img.alt='';img.onerror=function(){b.remove();};name.textContent=m.name;b.setAttribute('aria-label',m.name);b.appendChild(img);b.appendChild(name);
+        b.addEventListener('click',function(){send('open',{type:m.type,id:m.id});hint.textContent=m.name+' se otvara na televizoru';});found.appendChild(b);});});}
+  box.addEventListener('input',function(){clearTimeout(typing);typing=setTimeout(look,450);});
+  document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(typing);look();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();else stop();});connect();
 }());
 </script>
