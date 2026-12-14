@@ -516,7 +516,7 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .santa-near img{display:block;width:100%;animation:santa-bob 1.5s ease-in-out infinite alternate}
 .santa-tail{position:absolute;left:3%;top:78%;width:1px;height:1px}
 @keyframes santa-path{from{offset-distance:0%}to{offset-distance:100%}}
-@keyframes santa-fly{0%{transform:translate3d(-52rem,62vh,0) rotate(-15deg)}28%{transform:translate3d(10vw,32vh,0) rotate(-11deg)}52%{transform:translate3d(38vw,15vh,0) rotate(-4deg)}74%{transform:translate3d(66vw,13vh,0) rotate(3deg)}100%{transform:translate3d(112vw,24vh,0) rotate(9deg)}}
+@keyframes santa-fly{0%{transform:translate3d(-52rem,52vh,0) rotate(-12deg)}100%{transform:translate3d(108vw,4vh,0) rotate(-7deg)}}
 @keyframes santa-near{0%{transform:scale(.6)}48%{transform:scale(1)}100%{transform:scale(.72)}}
 @keyframes santa-bob{from{transform:translateY(-.4rem)}to{transform:translateY(.4rem)}}
 .santa-star{position:absolute;width:.8rem;height:.8rem;margin:-.4rem 0 0 -.4rem;background:#ffe9a3;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:santa-star 1.8s cubic-bezier(.2,.7,.3,1) forwards}
