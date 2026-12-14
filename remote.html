@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LUMA daljinski">
+<title>LUMA daljinski</title>
+<style>
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:24px;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
+  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
+  #status{font-size:14px;color:#a3a9b8}
+  button{font:inherit;color:inherit;border:0;background:#22252e;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
+  button:active,button.held{transform:scale(.96);background:#3d4352}
+  button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  svg{width:28px;height:28px;fill:currentColor;flex:none}
+  .pad{width:min(100%,320px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px;margin-top:auto}
+  .pad button{border-radius:16px}
+  .pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .ok{grid-area:2/2}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}
+  .pad .ok{background:#f5f5f7;color:#111;font-size:22px;font-weight:700;border-radius:50%}
+  .pad .ok:active,.pad .ok.held{background:#c6c8d1}
+  .left svg{transform:rotate(-90deg)}.right svg{transform:rotate(90deg)}.down svg{transform:rotate(180deg)}
+  .row{width:min(100%,320px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row button{min-height:56px;border-radius:12px;font-size:17px;font-weight:600}
+  .row.small button{min-height:48px;font-size:15px;font-weight:500;color:#c6c8d1}
+  form{width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:auto}
+  /* 16px and up, so the phone does not zoom the page when the box is tapped */
+  input{min-width:0;font:inherit;font-size:17px;padding:14px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none;-webkit-user-select:text;user-select:text}
+  input:focus{border-color:#f5f5f7}
+  form button{padding:0 18px;border-radius:12px;font-size:16px;font-weight:600}
+  @media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">LUMA</div><div id="status" role="status">Spajam…</div></header>
+<div class="pad">
+  <button class="up" data-k="up" data-hold aria-label="Gore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
+  <button class="left" data-k="left" data-hold aria-label="Lijevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
+  <button class="ok" data-k="ok" aria-label="OK">OK</button>
+  <button class="right" data-k="right" data-hold aria-label="Desno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
+  <button class="down" data-k="down" data-hold aria-label="Dolje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
+</div>
+<div class="row">
+  <button data-k="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7 1.9-1.9-3.7-3.7H20v-2.8H9.2l3.7-3.7z"/></svg>Natrag</button>
+  <button data-k="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l9 7-9 7zM15 5h2.6v14H15zm4.4 0H22v14h-2.6z"/></svg>Pauza</button>
+</div>
+<div class="row small">
+  <button data-k="rew" data-hold>Natrag 10 s</button>
+  <button data-k="fwd" data-hold>Naprijed 10 s</button>
+</div>
+<form id="form">
+  <input id="box" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="Naslov ili glumac" aria-label="Naslov ili glumac">
+  <button type="submit">Traži</button>
+</form>
+<script>
+// The address carries the channel one TV listens on (#<id>). A press travels over a Realtime socket when one is open (fastest),
+// otherwise as a plain request, so the page works straight after the phone wakes up. The key is the project's public one.
+(function(){
+  var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',id=location.hash.slice(1),status=document.getElementById('status'),box=document.getElementById('box'),ws=null,ref=0,beat=null,joined=false;
+  if(!/^[0-9a-f]{24}$/.test(id)){status.textContent='Kôd ne vrijedi. Skeniraj ga ponovno s televizora';[].forEach.call(document.querySelectorAll('button,input'),function(n){n.disabled=true;});return;}
+  var name='luma-'+id,topic='realtime:'+name;
+  function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
+    mine.onopen=function(){mine.send(JSON.stringify({topic:topic,event:'phx_join',payload:{config:{broadcast:{self:false}}},ref:String(++ref)}));clearInterval(beat);beat=setInterval(function(){if(mine.readyState===1)mine.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));},25000);};
+    mine.onmessage=function(e){try{var m=JSON.parse(e.data);if(m.event==='phx_reply'&&m.topic===topic&&m.payload&&m.payload.status==='ok'){joined=true;status.textContent='Spojeno';}}catch(_){}};
+    mine.onclose=function(){if(ws===mine){joined=false;clearInterval(beat);}};}
+  function send(event,payload){if(navigator.vibrate)navigator.vibrate(8);
+    if(ws&&ws.readyState===1&&joined){ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:event,payload:payload},ref:String(++ref)}));return;}
+    connect();fetch('https://'+HOST+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({messages:[{topic:name,event:event,payload:payload}]})}).then(function(r){status.textContent=r.ok?'Spojeno':'Slanje nije uspjelo';},function(){status.textContent='Nema veze s internetom';});}
+  // A held arrow repeats, like on a real remote.
+  var repeat=null;function stop(){clearTimeout(repeat);repeat=null;[].forEach.call(document.querySelectorAll('.held'),function(n){n.classList.remove('held');});}
+  [].forEach.call(document.querySelectorAll('[data-k]'),function(b){var k=b.getAttribute('data-k');
+    b.addEventListener('pointerdown',function(e){e.preventDefault();stop();b.classList.add('held');send('key',{k:k});if(b.hasAttribute('data-hold'))repeat=setTimeout(function again(){send('key',{k:k});repeat=setTimeout(again,140);},420);});
+    b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();send('key',{k:k});}});});
+  ['pointerup','pointercancel','blur'].forEach(function(type){window.addEventListener(type,stop);});document.addEventListener('contextmenu',function(e){e.preventDefault();});
+  document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();else stop();});connect();
+}());
+</script>
+</body>
+</html>

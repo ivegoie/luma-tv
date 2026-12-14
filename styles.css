@@ -722,3 +722,6 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .next-episode-panel.rate-panel .actions{flex-wrap:nowrap}
 /* Search keyboard on Google TV: Mobitelom, Glasom and Traži share the last row. */
 .keyboard.has-extras .primary,.keyboard.has-extras .wide.extra{grid-column:span 2}
+/* The address of the Android app, large enough to copy from across the room; the remote's note and button under its steps. */
+.update-address{margin:.5rem 0 1rem;font-size:1.5rem;font-weight:600;color:#fff}
+.layer.phone .login-copy .note{margin-top:1.5rem}.layer.phone .login-copy button{margin-top:1rem}

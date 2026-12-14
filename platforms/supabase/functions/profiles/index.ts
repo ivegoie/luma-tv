@@ -10,6 +10,7 @@ const ORIGINS = ["https://ivegoie.github.io", "http://127.0.0.1:4173", "http://l
 const FIELDS = "id, code, avatar, data, updated_at";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TYPE_PAGE = "https://ivegoie.github.io/luma-tv/type.html#"; // the phone page; the address is fixed here so this cannot draw codes for other sites
+const REMOTE_PAGE = "https://ivegoie.github.io/luma-tv/remote.html#";
 const TYPE_LIFE = 20 * 60_000;
 const known = new Map<string, { account: string; until: number }>();
 
@@ -70,6 +71,12 @@ Deno.serve(async (req: Request) => {
     if (error) return reply(500, { error: "db" });
     const qr = new QRCode({ content: TYPE_PAGE + id, padding: 2, width: 256, height: 256, ecl: "M", join: true, container: "svg-viewbox" }).svg();
     return reply(200, { id, qr });
+  }
+  // The phone remote: draws the code for the remote page of one TV. Nothing is stored; key presses travel over a Realtime
+  // channel named after the id, which the TV made up itself.
+  if (body.action === "remote-qr") {
+    if (typeof body.id !== "string" || !/^[0-9a-f]{24}$/.test(body.id)) return reply(400, { error: "id" });
+    return reply(200, { qr: new QRCode({ content: REMOTE_PAGE + body.id, padding: 2, width: 256, height: 256, ecl: "M", join: true, container: "svg-viewbox" }).svg() });
   }
   if (body.action === "type-send" || body.action === "type-read") {
     if (typeof body.id !== "string" || !/^[0-9a-f]{24}$/.test(body.id)) return reply(400, { error: "id" });

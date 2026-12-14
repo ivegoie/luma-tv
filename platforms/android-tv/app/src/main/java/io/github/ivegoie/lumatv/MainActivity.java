@@ -1,6 +1,13 @@
 package io.github.ivegoie.lumatv;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
+import android.os.Build;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -29,14 +36,17 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Installed TV launcher for hosted LUMA. No JavaScript interface is exposed to the page. The page asks for two things by
- * writing a console line that starts with "luma-native:" (voice search, the home screen's continue-watching row), and is
- * answered only through window.lumaVoice / window.lumaOpen with values this class has checked.
+ * Installed TV launcher for hosted LUMA. No JavaScript interface is exposed to the page. The page asks for three things by
+ * writing a console line that starts with "luma-native:" (voice search, the home screen's continue-watching row, updating
+ * this app), and is answered only through window.lumaVoice / window.lumaOpen / window.lumaUpdate with values this class has checked.
  */
 public final class MainActivity extends Activity {
     private static final String APP_URL = "https://ivegoie.github.io/luma-tv/index.html";
     private static final String NATIVE = "luma-native:";
+    private static final String APK_URL = "https://ivegoie.github.io/luma-tv/luma.apk";
+    private static final String INSTALLED = "io.github.ivegoie.lumatv.INSTALLED";
     private static final int VOICE = 7;
+    private boolean updating;
     private WebView web;
     private LinearLayout root;
     private View errorPanel;
@@ -52,7 +62,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setMediaPlaybackRequiresUserGesture(false);
         // Chromecast/Google TV user agents lack "TV"; the frontend needs it to pick its light TV mode.
-        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/2"); // the number tells the page which native requests this build understands
+        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/3"); // the number tells the page which native requests this build understands
         settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebChromeClient(new WebChromeClient() {
@@ -84,7 +94,9 @@ public final class MainActivity extends Activity {
     }
     private static String startUrl(Intent intent) { String[] title=opened(intent); return title==null?APP_URL:APP_URL+"#open="+title[0]+":"+title[1]; }
     @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent); setIntent(intent);
+        super.onNewIntent(intent);
+        if(INSTALLED.equals(intent.getAction())) { installed(intent); return; }
+        setIntent(intent);
         String[] title=opened(intent);
         if(title!=null&&errorPanel==null) web.evaluateJavascript("window.lumaOpen&&window.lumaOpen('"+title[0]+"','"+title[1]+"')",null);
     }
@@ -98,8 +110,45 @@ public final class MainActivity extends Activity {
         } else if("watchnext".equals(what)) {
             final JSONArray items=request.optJSONArray("items");
             if(items!=null) new Thread(() -> watchNext(items)).start();
-        }
+        } else if("update".equals(what)) update();
     }
+    /** Downloads the published app and hands it to the system installer, which asks the viewer before it replaces anything. The address is fixed here; the page cannot choose it. */
+    private void update() {
+        if(updating) return;
+        updating=true;
+        new Thread(() -> {
+            PackageInstaller installer=getPackageManager().getPackageInstaller(); int id=-1;
+            try {
+                PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(getPackageName());
+                id=installer.createSession(params);
+                try(PackageInstaller.Session session=installer.openSession(id)) {
+                    HttpURLConnection link=(HttpURLConnection)new URL(APK_URL).openConnection(); link.setConnectTimeout(15000); link.setReadTimeout(30000);
+                    try(InputStream in=link.getInputStream(); OutputStream out=session.openWrite("luma.apk",0,-1)) {
+                        byte[] part=new byte[65536]; long total=0; int n;
+                        while((n=in.read(part))>0) { total+=n; if(total>20_000_000) throw new java.io.IOException("too large"); out.write(part,0,n); }
+                        session.fsync(out);
+                    } finally { link.disconnect(); }
+                    PendingIntent done=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class).setAction(INSTALLED),PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
+                    session.commit(done.getIntentSender());
+                }
+            } catch(Exception problem) {
+                if(BuildConfig.DEVTOOLS) android.util.Log.w("LUMA","update failed",problem);
+                if(id>=0) try { installer.abandonSession(id); } catch(Exception gone) { }
+                runOnUiThread(() -> updateEnded(false));
+            }
+        }).start();
+    }
+    /** The installer reports back here: first to show its own question, then with the outcome. */
+    private void installed(Intent report) {
+        int status=report.getIntExtra(PackageInstaller.EXTRA_STATUS,PackageInstaller.STATUS_FAILURE);
+        if(BuildConfig.DEVTOOLS) android.util.Log.i("LUMA","installer status "+status+" "+report.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+        if(status==PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent ask=report.getParcelableExtra(Intent.EXTRA_INTENT);
+            try { startActivity(ask); } catch(Exception problem) { updateEnded(false); }
+        } else updateEnded(status==PackageInstaller.STATUS_SUCCESS||status==PackageInstaller.STATUS_FAILURE_ABORTED); // backing out of the question is not a failure
+    }
+    private void updateEnded(boolean quiet) { updating=false; if(!quiet&&web!=null) web.evaluateJavascript("window.lumaUpdate&&window.lumaUpdate('failed')",null); }
     private void heard(String text) { web.evaluateJavascript("window.lumaVoice&&window.lumaVoice("+(text==null?"null":JSONObject.quote(text))+")",null); }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
