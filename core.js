@@ -59,7 +59,7 @@
     return invalid ? null : out;
   }
   function validateManifest(m) {
-    if (!m || typeof m.id !== 'string' || typeof m.name !== 'string' || !Array.isArray(m.resources) || !Array.isArray(m.types)) throw new Error('Dodatak nije vratio valjan Stremio manifest.');
+    if (!m || typeof m.id !== 'string' || typeof m.name !== 'string' || !Array.isArray(m.resources) || !Array.isArray(m.types)) throw new Error('Dodatak nije vratio valjan manifest.');
     return m;
   }
   function safeImage(value) {

@@ -140,7 +140,7 @@ class Window:
     def done(self,result):
         self.installing=False;self.clear(2)
         self.label(self.body,"LUMA je već na TV-u." if result.already else "LUMA je na tvom TV-u.",size=29,bold=True)
-        self.label(self.body,"Pokreni LUMA ikonu i prijavi se Stremio QR-om. Računalo nakon instalacije možeš ugasiti.",color=MUTED)
+        self.label(self.body,"Pokreni LUMA ikonu i poveži svoj TorBox. Računalo nakon instalacije možeš ugasiti.",color=MUTED)
         self.primary=self.button(self.body,"Otvori LUMU na TV-u",self.launch);self.primary.pack(fill="x",pady=(22,12))
         self.button(self.body,"Zatvori",self.close,quiet=True).pack(fill="x")
         self.progress=ttk.Progressbar(self.body,mode="indeterminate");self.progress.pack(fill="x",pady=20)

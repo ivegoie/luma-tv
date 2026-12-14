@@ -5,7 +5,7 @@
 }(typeof self!=='undefined'?self:this,function(C,pako,loadCodec){
   'use strict';
   var codecPromise=null;
-  function ready(){if(pako)return Promise.resolve();if(codecPromise)return codecPromise;if(!loadCodec)return Promise.reject(new Error('Stremio zapis epizoda nije dostupan.'));codecPromise=loadCodec().then(function(codec){pako=codec;},function(error){codecPromise=null;throw error;});return codecPromise;}
+  function ready(){if(pako)return Promise.resolve();if(codecPromise)return codecPromise;if(!loadCodec)return Promise.reject(new Error('Zapis epizoda nije dostupan.'));codecPromise=loadCodec().then(function(codec){pako=codec;},function(error){codecPromise=null;throw error;});return codecPromise;}
   var API='https://api.strem.io/api/',LINK='https://link.stremio.com/api/v2/',PROFILES='https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/profiles';
   function copy(x){return JSON.parse(JSON.stringify(x));}
   function stamp(x){var n=typeof x==='number'?x:Date.parse(x||'');return isFinite(n)?n:0;}
@@ -14,14 +14,14 @@
   function request(method,url,body){return new Promise(function(resolve,reject){
     var x=new XMLHttpRequest();x.open(method,url,true);x.timeout=15000;
     if(body)x.setRequestHeader('Content-Type','application/json');
-    x.onload=function(){if(x.status<200||x.status>=300){reject(err('Stremio nije dostupan (HTTP '+x.status+').',x.status));return;}
-      if(x.responseText.length>16*1024*1024){reject(err('Stremio odgovor je prevelik.'));return;}
-      try{resolve(JSON.parse(x.responseText));}catch(_){reject(err('Stremio nije vratio čitljiv odgovor.'));}};
-    x.onerror=function(){reject(err('Veza sa Stremiom nije dostupna. Provjeri internet i pokušaj ponovno.'));};
-    x.ontimeout=function(){reject(err('Stremio nije odgovorio. Pokušaj ponovno.'));};x.send(body?JSON.stringify(body):null);
+    x.onload=function(){if(x.status<200||x.status>=300){reject(err('Račun nije dostupan (HTTP '+x.status+').',x.status));return;}
+      if(x.responseText.length>16*1024*1024){reject(err('Odgovor računa je prevelik.'));return;}
+      try{resolve(JSON.parse(x.responseText));}catch(_){reject(err('Račun nije vratio čitljiv odgovor.'));}};
+    x.onerror=function(){reject(err('Veza s računom nije dostupna. Provjeri internet i pokušaj ponovno.'));};
+    x.ontimeout=function(){reject(err('Račun nije odgovorio. Pokušaj ponovno.'));};x.send(body?JSON.stringify(body):null);
   });}
-  function result(data){if(data&&data.error)throw err('Stremio nije prihvatio zahtjev (kod '+data.error.code+').',data.error.code);
-    if(!data||!Object.prototype.hasOwnProperty.call(data,'result'))throw err('Nepotpun Stremio odgovor.');return data.result;}
+  function result(data){if(data&&data.error)throw err('Račun nije prihvatio zahtjev (kod '+data.error.code+').',data.error.code);
+    if(!data||!Object.prototype.hasOwnProperty.call(data,'result'))throw err('Nepotpun odgovor računa.');return data.result;}
   function episodeIds(meta){return (meta.videos||[]).slice().sort(function(a,b){return (a.season==null?-1:a.season)-(b.season==null?-1:b.season)||(a.episode==null?-1:a.episode)-(b.episode==null?-1:b.episode)||stamp(a.released)-stamp(b.released);}).map(function(v){return v.id;});}
   function unpackWatched(value,ids){
     if(!value)return ids.map(function(){return false;});
@@ -91,7 +91,7 @@
     function status(){var list=addonList(data.addons);return {connected:!!session,persistent:!!(session&&session.remember),user:session?copy(session.user):null,syncing:!!syncing,pending:Object.keys(data.pending).length,lastSync:data.lastSync||0,error:error,addonCount:data.addons.length,unsupported:list.unsupported};}
     function afterCodec(work){var version=epoch;return ready().then(function(){if(version!==epoch)throw err('Račun je promijenjen.');return work();});}
     function emit(kind){notify(kind,status());}
-    function ticket(){if(!session)throw err('Prijavi se u Stremio.');return {epoch:epoch,key:session.authKey};}
+    function ticket(){if(!session)throw err('Prijavi se.');return {epoch:epoch,key:session.authKey};}
     function assert(t){if(t.epoch!==epoch||!session||t.key!==session.authKey)throw err('Prijava se promijenila.');}
     function post(path,body,t){assert(t);return send('POST',API+path,Object.assign({},body,{authKey:t.key})).then(result).then(function(r){assert(t);return r;});}
     function queue(fn){var p=serial.then(fn);serial=p.catch(function(){});return p;}
@@ -107,7 +107,7 @@
       var chain=Promise.resolve();for(var start=0;start<ids.length;start+=100)(function(batch){chain=chain.then(function(){return post('datastoreGet',{collection:'libraryItem',ids:batch,all:false},t);}).then(function(remote){
         if(!Array.isArray(remote)||remote.some(function(x){return !validItem(x);}))throw err('Biblioteka nije vraćena u očekivanom obliku. Ništa nije prepisano.');
         var map=Object.create(null);remote.forEach(function(x){map[x._id]=x;});var changes=batch.map(function(id){return mergeItem(map[id],edits[id]);});
-        return post('datastorePut',{collection:'libraryItem',changes:changes},t).then(function(ok){if(!ok||ok.success!==true)throw err('Stremio nije potvrdio spremanje.');
+        return post('datastorePut',{collection:'libraryItem',changes:changes},t).then(function(ok){if(!ok||ok.success!==true)throw err('Račun nije potvrdio spremanje.');
           changes.forEach(function(item){data.items[item._id]=item;if(JSON.stringify(data.pending[item._id])===JSON.stringify(edits[item._id]))delete data.pending[item._id];});persist();});
       });}(ids.slice(start,start+100)));return chain;
     }
@@ -124,11 +124,11 @@
       });}).then(function(){if(t.epoch===epoch){syncing=null;emit('synced');}},function(e){if(t.epoch===epoch){syncing=null;error=e.message;emit('error');}throw e;});emit('syncing');return syncing;
     }
     function connect(authKey,remember,stillValid){
-      if(typeof authKey!=='string'||!authKey||authKey.length>4096)return Promise.reject(err('Stremio nije vratio valjanu prijavu.'));
+      if(typeof authKey!=='string'||!authKey||authKey.length>4096)return Promise.reject(err('Prijava nije valjana.'));
       if(!pako)return afterCodec(function(){if(stillValid&&!stillValid())throw err('Prijava je otkazana.');return connect(authKey,remember,stillValid);});
       var start=epoch;return send('POST',API+'getUser',{type:'GetUser',authKey:authKey}).then(result).then(function(user){
-        if(start!==epoch||stillValid&&!stillValid())throw err('Prijava je otkazana.');if(!user||typeof user._id!=='string')throw err('Stremio nije potvrdio račun.');
-        epoch++;session={authKey:authKey,user:{id:user._id,email:String(user.email||'Stremio račun')},remember:remember!==false};
+        if(start!==epoch||stillValid&&!stillValid())throw err('Prijava je otkazana.');if(!user||typeof user._id!=='string')throw err('Račun nije potvrđen.');
+        epoch++;session={authKey:authKey,user:{id:user._id,email:String(user.email||'Račun')},remember:remember!==false};
         var saved=store.read('stremio-cache',null);data=saved&&saved.userId===user._id?saved:{userId:user._id,addons:[],items:{},pending:{},lastSync:0};
         store.write('stremio-session',null);store.write('stremio-cache',null);error='';persist();emit('connected');return sync();
       });
@@ -144,11 +144,11 @@
       var list=res.addons,index=list.findIndex(function(d){return d.transportUrl===url;});
       if(remove){if(index>=0&&list[index].flags&&list[index].flags.protected)throw err('Ovaj službeni dodatak zaštićen je od uklanjanja.');list=list.filter(function(d){return d.transportUrl!==url;});}
       else if(index<0)list.push({transportUrl:url,manifest:C.validateManifest(manifest),flags:{}});
-      return post('addonCollectionSet',{type:'AddonCollectionSet',addons:list},t).then(function(ok){if(!ok||ok.success!==true)throw err('Stremio nije potvrdio promjenu dodataka.');data.addons=list;persist();emit('addons');});
+      return post('addonCollectionSet',{type:'AddonCollectionSet',addons:list},t).then(function(ok){if(!ok||ok.success!==true)throw err('Račun nije potvrdio promjenu dodataka.');data.addons=list;persist();emit('addons');});
     });});}
     function createLink(){return send('GET',LINK+'create?type=Create').then(result).then(function(r){
-      var u;try{u=new URL(r.link);}catch(_){throw err('Stremio nije vratio poveznicu za prijavu.');}
-      if(typeof r.code!=='string'||!/^[a-z0-9]{4,16}$/i.test(r.code)||u.origin!=='https://link.stremio.com')throw err('Neprepoznata Stremio poveznica.');
+      var u;try{u=new URL(r.link);}catch(_){throw err('Poveznica za prijavu nije stigla.');}
+      if(typeof r.code!=='string'||!/^[a-z0-9]{4,16}$/i.test(r.code)||u.origin!=='https://link.stremio.com')throw err('Neprepoznata poveznica.');
       var qr='';try{var q=new URL(r.qrcode);if(q.origin==='https://link.stremio.com')qr=q.href;}catch(_){}
       return {code:r.code,link:u.href,qrcode:qr};
     });}
@@ -156,7 +156,7 @@
       return send('GET',LINK+'read?type=Read&code='+encodeURIComponent(code)).then(function(r){
         // The live v2 service returns 101 for a newly created, not-yet-linked code too.
         // It is not proof of expiry; the UI bounds polling with its own timeout.
-        if(r&&r.error){if(r.error.code===101)return null;throw err('Stremio povezivanje nije dostupno (kod '+r.error.code+').',r.error.code);}
+        if(r&&r.error){if(r.error.code===101)return null;throw err('Povezivanje nije dostupno (kod '+r.error.code+').',r.error.code);}
         var v=result(r);return v&&typeof v.authKey==='string'?v.authKey:null;
       });}
     // The account a sign-in key belongs to, without signing this device in with it (used to confirm the owner before a PIN reset).
