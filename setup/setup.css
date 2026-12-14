@@ -54,6 +54,8 @@ article .step-note{margin-top:16px;font-size:14px;line-height:20px;color:var(--t
 .step-images{display:flex;align-items:flex-start;gap:12px;margin-top:20px}
 article>div{min-width:0}
 .step-images img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.step-images a{display:block;border-radius:12px}
+.step-images img{width:100%}
 .step-images .tv{flex:1 1 0;min-width:0;max-width:600px}
 .step-images .phone{flex:none;width:176px}
 /* What to have ready, before choosing a device. */

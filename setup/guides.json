@@ -19,8 +19,8 @@
               "images": [
                 {
                   "src": "img/tv-about.webp",
-                  "width": 1280,
-                  "height": 720,
+                  "width": 880,
+                  "height": 608,
                   "alt": "Postavke televizora, ekran About, s označenim retkom Android TV OS version"
                 }
               ]
@@ -52,7 +52,7 @@
                 {
                   "src": "img/tv-source.webp",
                   "width": 1280,
-                  "height": 720,
+                  "height": 374,
                   "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
                 }
               ]
@@ -156,7 +156,7 @@
                 {
                   "src": "img/tv-source.webp",
                   "width": 1280,
-                  "height": 720,
+                  "height": 374,
                   "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
                 }
               ]
