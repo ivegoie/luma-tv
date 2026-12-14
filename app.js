@@ -395,10 +395,10 @@
   var eggKeys='',eggBusy=false,eggTune=null;
   function santa(){if(eggBusy||state.player)return;eggBusy=true;
     var host=el('div','santa-flight'),sleigh=el('div','santa-sleigh'),near=el('div','santa-near'),tail=el('span','santa-tail'),img=new Image();img.alt='';img.src='assets/santa.svg';host.setAttribute('aria-hidden','true');append(near,img,tail);append(sleigh,near);append(host,sleigh);
-    // The sleigh follows one smooth curve and leans into it: in from the lower left, over the top of the screen, out to the upper right.
+    // The sleigh follows one gentle arc and leans into it: in from the lower left, steadily up and out at the upper right.
     // (Browsers without motion paths get the plainer four-point flight from the stylesheet.)
     var W=window.innerWidth,H=window.innerHeight;function at(x,y){return Math.round(x*W)+' '+Math.round(y*H);}
-    if(window.CSS&&CSS.supports&&CSS.supports('offset-path','path("M0 0L1 1")')){sleigh.style.offsetPath="path('M "+at(-.26,.84)+" C "+at(.04,.74)+", "+at(.24,.30)+", "+at(.47,.27)+" C "+at(.66,.25)+", "+at(.80,.42)+", "+at(1,.31)+" C "+at(1.12,.25)+", "+at(1.2,.13)+", "+at(1.36,.02)+"')";sleigh.classList.add('on-path');}
+    if(window.CSS&&CSS.supports&&CSS.supports('offset-path','path("M0 0L1 1")')){sleigh.style.offsetPath="path('M "+at(-.28,.66)+" C "+at(.2,.5)+", "+at(.62,.26)+", "+at(1.36,.16)+"')";sleigh.classList.add('on-path');}
     document.body.appendChild(host);
     try{eggTune=new Audio('assets/sounds/christmas-egg.mp3');eggTune.volume=.42;var playing=eggTune.play();if(playing&&playing.catch)playing.catch(function(){});}catch(_){eggTune=null;}
     // Stardust streams from the back of the sleigh: mostly fine gold dust, now and then a bright star.
