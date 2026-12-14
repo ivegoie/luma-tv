@@ -1,6 +1,16 @@
 package io.github.ivegoie.lumatv;
 
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.media.tv.TvContract;
+import android.speech.RecognizerIntent;
+import android.webkit.ConsoleMessage;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -18,9 +28,15 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Installed TV launcher for hosted LUMA. No JavaScript/native bridge is exposed. */
+/**
+ * Installed TV launcher for hosted LUMA. No JavaScript interface is exposed to the page. The page asks for two things by
+ * writing a console line that starts with "luma-native:" (voice search, the home screen's continue-watching row), and is
+ * answered only through window.lumaVoice / window.lumaOpen with values this class has checked.
+ */
 public final class MainActivity extends Activity {
     private static final String APP_URL = "https://ivegoie.github.io/luma-tv/index.html";
+    private static final String NATIVE = "luma-native:";
+    private static final int VOICE = 7;
     private WebView web;
     private LinearLayout root;
     private View errorPanel;
@@ -31,14 +47,22 @@ public final class MainActivity extends Activity {
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(11,12,16));
         // No system keyboard: it steals the D-pad whenever focus crosses a field. LUMA has its own on-screen keyboard.
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM, WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        if(BuildConfig.DEVTOOLS) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this); web.setBackgroundColor(Color.BLACK); web.setFocusable(true); web.setFocusableInTouchMode(true);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setMediaPlaybackRequiresUserGesture(false);
         // Chromecast/Google TV user agents lack "TV"; the frontend needs it to pick its light TV mode.
-        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV");
+        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/2"); // the number tells the page which native requests this build understands
         settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(ConsoleMessage message) {
+                String text=message.message(), page=web.getUrl();
+                if(text==null||!text.startsWith(NATIVE)||page==null||!page.startsWith("https://ivegoie.github.io/luma-tv/")) return super.onConsoleMessage(message);
+                try { command(new JSONObject(text.substring(NATIVE.length()))); } catch(Exception ignored) { }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
@@ -48,7 +72,63 @@ public final class MainActivity extends Activity {
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) { if(request.isForMainFrame()) showError(); }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1,-1)); setContentView(root);
-        web.loadUrl(APP_URL); web.requestFocus();
+        web.loadUrl(startUrl(getIntent())); web.requestFocus();
+    }
+    /** A title picked on the TV's home screen arrives as luma://open/movie/tt1234567; anything else starts LUMA normally. */
+    private static String[] opened(Intent intent) {
+        Uri data=intent==null?null:intent.getData();
+        if(data==null||!"luma".equals(data.getScheme())||!"open".equals(data.getHost())) return null;
+        List<String> parts=data.getPathSegments();
+        if(parts.size()!=2||!parts.get(0).matches("movie|series")||!parts.get(1).matches("tt\\d{5,10}")) return null;
+        return new String[]{parts.get(0),parts.get(1)};
+    }
+    private static String startUrl(Intent intent) { String[] title=opened(intent); return title==null?APP_URL:APP_URL+"#open="+title[0]+":"+title[1]; }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent); setIntent(intent);
+        String[] title=opened(intent);
+        if(title!=null&&errorPanel==null) web.evaluateJavascript("window.lumaOpen&&window.lumaOpen('"+title[0]+"','"+title[1]+"')",null);
+    }
+    private void command(JSONObject request) {
+        String what=request.optString("do");
+        if("voice".equals(what)) {
+            Intent listen=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            listen.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            listen.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hr-HR"); listen.putExtra(RecognizerIntent.EXTRA_PROMPT,"Reci naslov ili glumca");
+            try { startActivityForResult(listen,VOICE); } catch(Exception none) { heard(null); } // no speech service on this TV
+        } else if("watchnext".equals(what)) {
+            final JSONArray items=request.optJSONArray("items");
+            if(items!=null) new Thread(() -> watchNext(items)).start();
+        }
+    }
+    private void heard(String text) { web.evaluateJavascript("window.lumaVoice&&window.lumaVoice("+(text==null?"null":JSONObject.quote(text))+")",null); }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=VOICE) return;
+        ArrayList<String> said=result==RESULT_OK&&data!=null?data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS):null;
+        if(said!=null&&!said.isEmpty()) heard(said.get(0)); else if(result==RESULT_OK) heard(null); // backing out of the microphone says nothing
+    }
+    /** Replaces this app's rows in the home screen's continue-watching list with the titles the page sent (at most five). */
+    private void watchNext(JSONArray items) {
+        try {
+            ContentResolver resolver=getContentResolver(); Uri rows=TvContract.WatchNextPrograms.CONTENT_URI;
+            resolver.delete(rows,null,null); // the provider only ever touches this app's own rows
+            for(int i=0;i<Math.min(5,items.length());i++) {
+                JSONObject item=items.getJSONObject(i); String type=item.optString("type"), id=item.optString("id"), title=item.optString("title"), poster=item.optString("poster");
+                if(!type.matches("movie|series")||!id.matches("tt\\d{5,10}")||title.isEmpty()||title.length()>300) continue;
+                ContentValues row=new ContentValues();
+                row.put(TvContract.WatchNextPrograms.COLUMN_TYPE,"movie".equals(type)?TvContract.WatchNextPrograms.TYPE_MOVIE:TvContract.WatchNextPrograms.TYPE_TV_SERIES);
+                row.put(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE,TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE);
+                row.put(TvContract.WatchNextPrograms.COLUMN_TITLE,title);
+                if(poster.startsWith("https://")&&poster.length()<600) { row.put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,poster); row.put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,TvContract.WatchNextPrograms.ASPECT_RATIO_2_3); }
+                long position=Math.max(0,item.optLong("position")), duration=Math.max(0,item.optLong("duration"));
+                if(duration>0&&duration<=Integer.MAX_VALUE) { row.put(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,(int)duration); row.put(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,(int)Math.min(position,duration)); }
+                row.put(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,item.optLong("at",System.currentTimeMillis()));
+                row.put(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID,type+":"+id);
+                row.put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI,new Intent(Intent.ACTION_VIEW,Uri.parse("luma://open/"+type+"/"+id)).setClass(this,MainActivity.class).toUri(Intent.URI_INTENT_SCHEME));
+                resolver.insert(rows,row);
+            }
+            if(BuildConfig.DEVTOOLS) { android.database.Cursor mine=resolver.query(rows,new String[]{TvContract.WatchNextPrograms.COLUMN_TITLE,TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,TvContract.WatchNextPrograms.COLUMN_INTENT_URI},null,null,null); StringBuilder seen=new StringBuilder(); if(mine!=null){ while(mine.moveToNext()) seen.append(mine.getString(0)).append(" @").append(mine.getInt(1)).append(" ").append(mine.getString(2)).append(" | "); mine.close(); } android.util.Log.i("LUMA","watch next: "+seen); }
+        } catch(Exception problem) { if(BuildConfig.DEVTOOLS) android.util.Log.w("LUMA","watch next failed",problem); } // a TV without this list (or without the permission) simply shows nothing
     }
     private void showError() {
         if(errorPanel!=null) return;
