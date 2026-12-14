@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0c10">
+<title>LUMA i TorBox</title>
+<style>
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+  header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
+  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
+  #link{font-size:14px;color:#a3a9b8}
+  main{width:100%;max-width:360px;padding:32px 0 0}
+  h1{margin:0 0 24px;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+  ol{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}
+  li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;margin-bottom:12px;font-size:16px;line-height:24px}
+  li:before{content:counter(step);width:28px;height:28px;border-radius:50%;background:#22252e;font-size:14px;font-weight:600;line-height:28px;text-align:center}
+  a{color:#f5f5f7}
+  /* 16px and up, so the phone does not zoom the page when the box is tapped */
+  input{width:100%;font:inherit;font-size:16px;padding:16px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none}
+  input:focus{border-color:#f5f5f7}
+  button{margin-top:12px;width:100%;font:inherit;font-size:18px;font-weight:600;padding:16px;border:0;border-radius:12px;background:#f5f5f7;color:#111;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.5}
+  button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  p{margin:16px 0 0;font-size:14px;line-height:20px;color:#a3a9b8}
+  #status{min-height:20px;font-size:16px;line-height:24px;color:#f5f5f7}
+  @media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">LUMA</div><div id="link" role="status">Spajam…</div></header>
+<main>
+  <h1>Poveži svoj TorBox</h1>
+  <ol>
+    <li><span>Otvori <a href="https://torbox.app/settings" target="_blank" rel="noopener noreferrer">torbox.app/settings</a> i prijavi se</span></li>
+    <li><span>Kopiraj svoj API ključ</span></li>
+    <li><span>Vrati se ovamo i zalijepi ga</span></li>
+  </ol>
+  <form id="form">
+    <input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" placeholder="TorBox API ključ" aria-label="TorBox API ključ">
+    <button type="submit" id="send">Pošalji na televizor</button>
+  </form>
+  <p id="status" role="status"></p>
+  <p>Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje. Nemaš TorBox? Račun otvaraš na <a href="https://torbox.app" target="_blank" rel="noopener noreferrer">torbox.app</a></p>
+</main>
+<script>
+// Hands this viewer's own TorBox key to the one TV whose code was scanned (the address carries that TV's channel, #<id>). The TV tries
+// the key and answers on the same channel; this page keeps nothing and writes the key nowhere but into that one message.
+(function(){
+  var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',id=location.hash.slice(1),link=document.getElementById('link'),status=document.getElementById('status'),box=document.getElementById('key'),button=document.getElementById('send'),ws=null,ref=0,beat=null,joined=false,waiting=null;
+  if(!/^[0-9a-f]{24}$/.test(id)){link.textContent='';status.textContent='Kôd ne vrijedi. Skeniraj ga ponovno s televizora';box.disabled=button.disabled=true;return;}
+  var name='luma-key-'+id,topic='realtime:'+name;
+  function done(text,again){clearTimeout(waiting);status.textContent=text;button.disabled=!again;box.disabled=!again;}
+  function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
+    mine.onopen=function(){mine.send(JSON.stringify({topic:topic,event:'phx_join',payload:{config:{broadcast:{self:false}}},ref:String(++ref)}));clearInterval(beat);beat=setInterval(function(){if(mine.readyState===1)mine.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));},25000);};
+    mine.onmessage=function(e){var m;try{m=JSON.parse(e.data);}catch(_){return;}if(!m||m.topic!==topic)return;
+      if(m.event==='phx_reply'&&m.payload&&m.payload.status==='ok'){joined=true;link.textContent='Spojeno';}
+      else if(m.event==='broadcast'&&m.payload&&m.payload.event==='result'){var r=m.payload.payload||{};if(r.ok){box.value='';done('TorBox je povezan. Nastavi na televizoru',false);}else done(String(r.message||'Televizor nije prihvatio ključ'),true);}};
+    mine.onclose=function(){if(ws===mine){joined=false;clearInterval(beat);link.textContent='Spajam…';}};}
+  // The answer comes back over the socket, so the key is only sent once the socket is in the channel.
+  document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();var key=box.value.trim();if(!key){status.textContent='Zalijepi ključ u polje';return;}
+    if(!ws||ws.readyState!==1||!joined){connect();status.textContent='Još se spajam s televizorom. Pokušaj za koju sekundu';return;}
+    button.disabled=true;box.disabled=true;status.textContent='Televizor provjerava ključ…';ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:'key',payload:{key:key}},ref:String(++ref)}));
+    waiting=setTimeout(function(){done('Televizor nije odgovorio. Je li na njemu još otvoren kôd?',true);},25000);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();});connect();
+}());
+</script>
+</body>
+</html>

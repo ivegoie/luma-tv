@@ -110,7 +110,7 @@
     if(kind==='error')toast('Stremio sinkronizacija nije dovršena. Promjene čekaju u LUMI.');
   }
   function syncAccount(){return account.sync().catch(function(){});}
-  function openAccount(){if(account.status().connected){setPage('settings');return;}openLogin();}
+  function openAccount(){if(account.status().connected){setPage('settings');return;}if(hasSources())openLogin();else openSetup();}
   function openLogin(){
     var layer=pushLayer('account-login','Prijava u Stremio'),generation=0,timer,remember=true,closed=false;
     var wrap=el('div','login-layout'),copy=el('div','login-copy'),panel=el('div','login-code-panel');
@@ -657,6 +657,29 @@
   // A title picked on the phone opens here; a children's profile ignores it, since the phone searches the whole catalogue.
   function remoteDo(event,data){if(event==='key'&&REMOTE_KEYS[data.k])pressKey(REMOTE_KEYS[data.k]);else if(event==='text'&&typeof data.text==='string'&&data.text.trim())window.lumaVoice(data.text);else if(event==='open'&&!introOn&&!kidsOnly())window.lumaOpen(String(data.type),String(data.id));else if(event==='seek'&&state.player&&typeof data.to==='number'&&isFinite(data.to))state.player.to(data.to);else if(event==='hello'&&state.player)state.player.tell();}
   function remoteListen(){if(remote){remote.close();remote=null;}if(remoteId())remote=channel('luma-'+remoteId(),remoteDo);}
+  // A TV without a Stremio account can still watch: the viewer connects their own TorBox account. The key is pasted on the phone
+  // (key.html, reached by a QR code), arrives over a one-off Realtime channel, is tried once against Torrentio, and is then kept only
+  // in this TV's settings, inside the address of the Torrentio addon it configures. It is never shown, logged or sent anywhere else.
+  var TORBOX_ADDON=/^https:\/\/torrentio\.strem\.fun\/([^\/]*\|)?torbox=/;
+  function hasSources(){return account.status().connected||config.addons.some(function(u){return u!==C.DEFAULT_ADDON;});}
+  function openTorbox(done){var view=codeLayer('Poveži TorBox','Poveži svoj TorBox',['Skeniraj kôd kamerom mobitela','Na mobitelu zalijepi svoj TorBox API ključ','LUMA postavi izvore i spremna je za gledanje']),layer=view.layer,panel=view.panel,id=randomId(),link=null,busy=false;
+    append(view.copy,el('p','note','Ključ ostaje samo na ovom televizoru. Nemaš TorBox? Račun otvaraš na torbox.app'));layer.cleanup=function(){if(link){link.close();link=null;}};
+    function answer(ok,message){if(link)link.say('result',{ok:ok,message:message});}
+    link=channel('luma-key-'+id,function(event,data){var key=String(data.key||'').trim(),addon='https://torrentio.strem.fun/torbox='+key;if(event!=='key'||busy)return;if(!/^[A-Za-z0-9-]{20,80}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}busy=true;
+      // One real question to Torrentio tells a working key from a mistyped or expired one, which comes back as a single "error" entry.
+      fetch(addon+'/stream/movie/tt0126029.json').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(reply){var streams=reply&&reply.streams||[];if(!layer.node.isConnected)return;
+        if(streams.length&&streams.every(function(x){return /error/i.test(String(x.name||''));})){busy=false;answer(false,'TorBox ne prihvaća ovaj ključ ili pretplata nije aktivna');return;}
+        config.addons=config.addons.filter(function(u){return !TORBOX_ADDON.test(u);}).concat([addon+'/manifest.json']);saveSettings();answer(true,'');toast('TorBox je povezan');popLayer();loadCatalogs();render();if(done)done();
+      }).catch(function(){busy=false;answer(false,'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});});
+    append(panel,el('p','loading','Pripremam kôd…'));typeCall({action:'key-qr',id:id}).then(function(row){if(layer.node.isConnected){panel.textContent='';append(panel,codeImage(String(row.qr||''),'QR kôd za povezivanje TorBoxa'));}},function(){if(layer.node.isConnected){panel.textContent='';append(panel,el('p','note','Kôd trenutačno nije dostupan. Pokušaj ponovno'));}});}
+  // What a new TV asks first: where the films come from. Shown at start and from "Prijavi se" until one of the two is connected.
+  function openSetup(){var layer=pushLayer('mood setup','Dobro došli'),grid=el('div','mood-grid'),own=button('Moj TorBox',function(){popLayer();openTorbox(firstProfile);},'mood-option','setup-torbox');
+    append(grid,own,button('Stremio račun',function(){popLayer();openLogin();},'mood-option','setup-stremio'),button('Kasnije',popLayer,'mood-option','setup-later'));
+    append(layer.body,el('h1','mood-title has-note','Odakle LUMA uzima filmove?'),el('p','mood-note','LUMA sama nema filmove. Treba joj tvoj TorBox račun ili Stremio račun koji već ima dodatke'),grid);focus(own);}
+  // The viewer's own profile on a TV that just got its sources: a face, then a name, then the three welcome screens.
+  function firstProfile(){if(config.welcomed)return;var p=profile(),layer=pushLayer('profiles','Tvoj profil'),grid=el('div','profile-grid');append(layer.body,el('p','profile-hint','Napravi svoj profil: odaberi lika'));
+    for(var n=0;n<AVATARS;n++)(function(n){var b=button('',function(){p.avatar=n;config.welcomed=true;saveSettings();popLayer();render();openWelcome();renameProfile(p);},'profile-tile profile-face','first-face-'+n);b.setAttribute('aria-label','Lik '+(n+1));append(b,el('span','avatar avatar-'+n));append(grid,b);}(n));
+    append(layer.body,grid);focus(grid.querySelector('button'));}
   function openRemote(){var view=codeLayer('Mobitel kao daljinski','Mobitel kao daljinski',['Skeniraj kôd kamerom mobitela','Na mobitelu se otvore strelice, OK, natrag i pretraga s plakatima','Dodaj tu stranicu na početni zaslon mobitela pa je imaš uvijek pri ruci']),layer=view.layer,panel=view.panel;
     function fresh(){config.remote=randomId();saveSettings();remoteListen();}
     function show(){panel.textContent='';append(panel,el('p','loading','Pripremam kôd…'));var id=remoteId();typeCall({action:'remote-qr',id:id}).then(function(row){if(!layer.node.isConnected||id!==remoteId())return;panel.textContent='';append(panel,codeImage(String(row.qr||''),'QR kôd za daljinski na mobitelu'));},function(){if(layer.node.isConnected){panel.textContent='';append(panel,el('p','note','Kôd trenutačno nije dostupan. Pokušaj ponovno'));}});}
@@ -918,7 +941,7 @@
     }
     function paint(){if(!latest||!layer.node.isConnected)return;if(state.layers[state.layers.length-1]!==layer){dirty=true;return;}var focused=painted&&list.contains(document.activeElement),snapshot=latest.snapshot;dirty=!!focused;if(!focused){list.textContent='';sourceGroups=Object.create(null);retryButton=null;emptyMessage=null;sourceCount=0;}if(!listShown&&latest.complete&&!snapshot.ranked.length)listShown=true;list.hidden=!listShown;status.hidden=listShown&&(snapshot.ordered.length>0||latest.complete);if(!listShown)status.textContent=snapshot.ranked.length?'Pokrećem najbolji izvor…':'Tražim izvore…';
       var addonNames=[],addonEntries=Object.create(null);snapshot.ranked.forEach(function(entry){var name=String(entry.addon||'Dodatak');if(!addonEntries[name]){addonEntries[name]=[];addonNames.push(name);}addonEntries[name].push(entry);});addonNames.forEach(function(name){group('addon:'+name,name,addonEntries[name]);});if(snapshot.other.length)group('other','Ostali izvori',snapshot.other);if(snapshot.groups.unavailable.length)group('unavailable','Nepodržani izvori',snapshot.groups.unavailable);
-      if(!snapshot.ranked.length&&latest.complete&&!emptyMessage){emptyMessage=textBlock('Nema preporučenog izvora',snapshot.other.length?'Ostale izvore možeš odabrati ručno':'Provjeri dodatke ili odaberi drugi naslov');append(list,emptyMessage);}
+      if(!snapshot.ranked.length&&latest.complete&&!emptyMessage){if(hasSources()){emptyMessage=textBlock('Nema preporučenog izvora',snapshot.other.length?'Ostale izvore možeš odabrati ručno':'Provjeri dodatke ili odaberi drugi naslov');append(list,emptyMessage);}else{emptyMessage=textBlock('Nema povezanog izvora','Poveži svoj TorBox ili se prijavi Stremio računom pa pusti naslov ponovno');retryButton=button('Poveži izvor',function(){closeToDetail();openSetup();},'primary','sources-connect');append(list,emptyMessage,retryButton);}}
       if(latest.complete&&!retryButton){retryButton=button('Ponovi',function(){popLayer();openStreams(meta,videoId,episode,automatic,fromStart);},'quiet','sources-retry');append(list,retryButton);}if(!focused)M.items(list);if(listShown&&!painted&&list.querySelector('button'))focus(list.querySelector('button'));painted=painted||listShown&&!!list.querySelector('button');
     }
     selection=window.LumaSources.create({count:1,automatic:automatic,delay:3000,allowed:function(){return state.layers[state.layers.length-1]===layer&&!state.player;},rank:function(results){var ranked=evaluate(results).ranked;return preferences.dub&&selection.pending()&&!ranked.some(hasDub)?[]:ranked;},select:function(entry){playEntry(entry,true);},update:function(results,complete){var snapshot=evaluate(results);candidates.splice.apply(candidates,[0,candidates.length].concat(snapshot.ranked));latest={snapshot:snapshot,complete:complete};var all=snapshot.ordered.concat(snapshot.groups.unavailable);tally.textContent=all.length?'Izvora: '+all.length+(preferences.dub?' · sinkroniziranih: '+all.filter(hasDub).length:''):'';if(snapshot.ranked.length)metrics.end('sources');paint();}});
@@ -1023,6 +1046,7 @@
     addonURLs().forEach(function(url,i){var loaded=state.addons.filter(function(a){return a.url===url;})[0],descriptor=account.descriptors().find(function(d){return d.transportUrl===url;}),row=el('div','addon-item'),name=loaded?loaded.manifest.name:descriptor&&descriptor.manifest?descriptor.manifest.name:'Dodatak '+(i+1),remove=button('Ukloni',function(){confirmRemove(url);},'quiet','remove-addon-'+i);
       if(descriptor&&descriptor.flags&&descriptor.flags.protected){remove.disabled=true;remove.textContent='Službeni';}append(row,el('div','',name),remove);append(addons,row);
     });
+    if(!auth.connected)append(addons,button(config.addons.some(function(u){return TORBOX_ADDON.test(u);})?'Promijeni TorBox ključ':'Poveži TorBox',function(){openTorbox();},'quiet','torbox-connect'));
     if(!auth.connected&&config.addons.indexOf(C.DEFAULT_ADDON)<0)append(addons,button('Dodaj zadani katalog',function(){if(config.addons.length>=12){toast('Podržano je do 12 dodataka');return;}config.addons.push(C.DEFAULT_ADDON);saveSettings();loadCatalogs();render();},'quiet'));
     if(auth.unsupported.length)append(addons,el('p','note','Nepodržani dodaci: '+auth.unsupported.join(', ')));
     if(state.errors.length)append(addons,textBlock('Nedostupni dodaci',state.errors.map(function(e){return (e.url?hostName(e.url)+': ':'')+e.error;}).join(' '),'message error'));
@@ -1186,6 +1210,6 @@
   window.addEventListener('online',function(){toast('Mrežna veza je ponovno dostupna');if(account.status().connected)syncAccount();});
   setInterval(function(){if(account.status().connected&&!document.hidden&&!state.player)syncAccount();},60000);
   applyZoom();window.addEventListener('resize',applyZoom);startIntro();remoteListen();setTimeout(nagUpdate,8000);
-  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(!ensureProfile()&&visibleProfiles().length>1&&!kidsOnly())openProfiles();pullProfile();
+  loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(!ensureProfile()&&visibleProfiles().length>1&&!kidsOnly())openProfiles();pullProfile();if(!hasSources()&&!state.layers.length)openSetup();
   (function(){var open=/^#open=(movie|series):(tt\d+)$/.exec(location.hash);if(!open)return;try{window.history.replaceState(null,'',location.pathname+location.search);}catch(_){}window.lumaOpen(open[1],open[2]);}());
 }());
