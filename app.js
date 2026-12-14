@@ -390,6 +390,16 @@
   var xmasList=null,xmasLoading=false;
   function loadXmas(){if(xmasList||xmasLoading)return;xmasLoading=true;json('christmas.json?v='+encodeURIComponent(build||''),{priority:2}).then(function(data){xmasList=C.uniqueMetas((data&&Array.isArray(data.items)?data.items:[]).filter(function(m){return m&&/^tt\d+$/.test(m.id);}).slice(0,120),'luma:xmas');},function(){xmasList=[];})
     .then(function(){xmasLoading=false;if(xmasList.length&&!state.layers.length&&!state.player&&(state.page==='home'||state.page==='movie'||state.page==='kids'))render();});}
+  // Easter egg: 2, 5, 1, 2 on the remote, anywhere, or 2512 typed into search, sends Santa across the screen with his tune
+  // (sounds/christmas-egg.mp3; without that file he flies in silence). Works all year; never over a playing video.
+  var eggKeys='',eggBusy=false,eggTune=null;
+  function santa(){if(eggBusy||state.player)return;eggBusy=true;
+    var host=el('div','santa-flight'),sleigh=el('div','santa-sleigh'),img=new Image();img.alt='';img.src='assets/santa.svg';host.setAttribute('aria-hidden','true');append(sleigh,img);append(host,sleigh);document.body.appendChild(host);
+    try{eggTune=new Audio('sounds/christmas-egg.mp3');eggTune.volume=.85;var playing=eggTune.play();if(playing&&playing.catch)playing.catch(function(){});}catch(_){eggTune=null;}
+    // a trail of stars falls from behind the sleigh
+    var trail=setInterval(function(){var r=img.getBoundingClientRect();if(!r.width||r.left>window.innerWidth)return;var star=el('i','santa-star');star.style.left=(r.left+r.width*(.02+Math.random()*.16))+'px';star.style.top=(r.top+r.height*(.5+Math.random()*.4))+'px';host.appendChild(star);setTimeout(function(){star.remove();},1500);},60);
+    setTimeout(function(){clearInterval(trail);host.remove();eggBusy=false;},9200);}
+  function eggDigit(digit){eggKeys=(eggKeys+digit).slice(-4);if(eggKeys==='2512'){eggKeys='';santa();}}
   // Winter snow, on every page. The flakes live outside the page so redrawing it does not restart them; each one has its own size, speed, start
   // and sway, which is what keeps it from looking like a moving wallpaper. Every sixth flake is a crystal that turns as it falls.
   function snowfall(on){var node=document.getElementById('snowfall');if(!on){if(node)node.hidden=true;return;}
@@ -656,7 +666,7 @@
     var content=el('div','page-content browse-catalogs');append(content,el('h1','','Što ti se gleda?'));var layout=el('div','search-layout'),left=el('div','search-editor'),results=el('div','search-results');
     var input=el('input','search-box');input.type='search';input.value=state.query;input.placeholder='Film, serija ili glumac…';input.setAttribute('aria-label','Pretraži naslove ili glumce');input.dataset.focus='search-input';
     searchView=results;function search(){if(!results.isConnected||state.page!=='search')return;state.query=input.value.trim();searchDebounce.flush(state.query);}
-    function scheduleSearch(event){if(event&&event.type==='change'&&input.value.trim()===state.query)return;state.searchGeneration++;requests.refresh();state.query=input.value.trim();results.textContent='';searchDebounce.input(state.query);}
+    function scheduleSearch(event){if(event&&event.type==='change'&&input.value.trim()===state.query)return;state.searchGeneration++;requests.refresh();state.query=input.value.trim();results.textContent='';searchDebounce.input(state.query);if(/2512$/.test(state.query))santa();}
     input.addEventListener('input',scheduleSearch);input.addEventListener('change',scheduleSearch);input.addEventListener('keydown',function(e){if(e.keyCode===13){e.preventDefault();search();}});
     append(left,input);append(left,keyboard('ABCDEFGHIJKLMNOPQRSTUVWXYZČĆĐŠŽ0123456789',function(k){input.value=k==='erase'?input.value.slice(0,-1):k==='Obriši sve'?'':input.value+(k==='Razmak'?' ':k);scheduleSearch();},search));
     append(content,button('‹ Promijeni pretragu',function(){stopCardTrailer();screen.classList.add('is-editing');focus(input);},'quiet search-edit','search-edit'));append(layout,left,results);append(content,layout);append(screen,content);if(state.query&&!searchDebounce.pending()){if(state.query===submittedQuery)runSearch(state.query,results);else searchDebounce.input(state.query);}
@@ -734,6 +744,7 @@
   }
 
   function startPlayer(meta,videoId,stream,plan,episode,playContext){
+    if(eggTune){try{eggTune.pause();}catch(_){}eggTune=null;}
     var startKey=viewerScope()+'|'+videoId+'|'+plan.url,startTimer=null;if(!meta._sample)store.write('starting',{key:startKey,quality:E.quality(stream),dub:!!dubFor(meta)&&E.dubbedIn(stream,dubFor(meta)).length>0});
     metrics.start('video');requests.cancelBackground();M.playback(true);var layer=pushLayer('player',meta.name);layer.node.textContent='';var node=layer.node,video=el('video');node.tabIndex=-1;video.preload='auto';video.setAttribute('playsinline','');video.playsInline=true;video.controls=false;video.muted=false;video.defaultMuted=false;try{video.volume=1;}catch(_){}
     // Direct video does not require CORS. HLS.js and external subtitles do.
@@ -841,6 +852,7 @@
   }
   document.addEventListener('keydown',function(e){if([13,37,38,39,40].indexOf(e.keyCode)>=0)metrics.input(e.timeStamp);
     var code=e.keyCode||e.which,editing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+    if(code>=48&&code<=57)eggDigit(String(code-48));else if(code>=96&&code<=105)eggDigit(String(code-96));
     // Full-screen trailer covers the page: the first key only brings the page back. OK still opens the title, media keys still control the trailer.
     if(heroTrailerFull()&&[13,32,415,19,179,10252,413].indexOf(code)<0){e.preventDefault();e.stopPropagation();stopHeroTrailer();return;}
     if([27,461,10009].indexOf(code)>=0||code===8&&!editing){e.preventDefault();e.stopPropagation();back();return;}
