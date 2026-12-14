@@ -436,10 +436,10 @@
     setTimeout(function(){clearInterval(trail);},9300);setTimeout(function(){host.remove();eggBusy=false;},11300);}
   function eggDigit(digit){eggKeys=(eggKeys+digit).slice(-4);if(eggKeys==='2512'){eggKeys='';santa();}}
   // Winter snow, on every page. The flakes live outside the page so redrawing it does not restart them; each one has its own size, speed, start
-  // and sway, which is what keeps it from looking like a moving wallpaper. Every sixth flake is a crystal that turns as it falls.
+  // and sway, which is what keeps it from looking like a moving wallpaper. Every third flake is a crystal that turns as it falls.
   function snowfall(on){var node=document.getElementById('snowfall');if(!on){if(node)node.hidden=true;return;}
     if(!node){node=el('div','snowfall');node.id='snowfall';node.setAttribute('aria-hidden','true');
-      for(var i=0,count=M.lite?18:54;i<count;i++){var crystal=i%6===0,flake=el('span','flake'+(crystal?' crystal':'')),body=el('i'),near=Math.random(),size=crystal?.9+near*1.1:.22+near*.5;
+      for(var i=0,count=M.lite?18:54;i<count;i++){var crystal=i%3===0,flake=el('span','flake'+(crystal?' crystal':'')),body=el('i'),near=Math.random(),size=crystal?.9+near*1.1:.22+near*.5;
         flake.style.left=(Math.random()*104-2)+'%';flake.style.animationDuration=(22-near*12+Math.random()*4)+'s';flake.style.animationDelay=(-Math.random()*24)+'s';
         body.style.width=body.style.height=size.toFixed(2)+'rem';body.style.opacity=(.4+near*.55).toFixed(2);body.style.animationDuration=(3.5+Math.random()*4.5).toFixed(1)+'s';body.style.animationDelay=(-Math.random()*6).toFixed(1)+'s';
         append(flake,body);append(node,flake);}
