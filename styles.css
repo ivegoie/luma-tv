@@ -525,3 +525,54 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 @keyframes santa-star{0%{opacity:0;transform:translate3d(0,0,0) scale(.3) rotate(0)}12%{opacity:1;transform:translate3d(-.3rem,.2rem,0) scale(1) rotate(20deg)}100%{opacity:0;transform:translate3d(-2.2rem,4.2rem,0) scale(.2) rotate(160deg)}}
 @keyframes santa-dust{0%{opacity:.9;transform:translate3d(0,0,0) scale(1)}100%{opacity:0;transform:translate3d(-1.4rem,2.6rem,0) scale(.4)}}
 @keyframes santa-twinkle{0%{opacity:0;transform:scale(.2) rotate(0)}18%{opacity:1;transform:scale(1.15) rotate(30deg)}45%{opacity:.5;transform:translate3d(-.8rem,1.2rem,0) scale(.7) rotate(70deg)}60%{opacity:1;transform:translate3d(-1.1rem,1.9rem,0) scale(.9) rotate(95deg)}100%{opacity:0;transform:translate3d(-2rem,4.6rem,0) scale(.2) rotate(170deg)}}
+/* ---- Player. The picture comes first; the controls are glass that appears when asked for and steps back when not. ---- */
+.player-top{padding:2.2rem var(--edge) 6rem;gap:1.2rem;align-items:flex-start;background:linear-gradient(180deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.45) 42%,rgba(0,0,0,0) 100%)}
+.player-top .player-back{display:inline-flex;align-items:center;gap:.25rem;height:3rem;min-height:0;padding:0 1.15rem 0 .65rem;border-radius:1.5rem;background:rgba(255,255,255,.14);font-weight:600;flex:none}
+.player-back .icon{width:1.35rem;height:1.35rem;margin:0}
+.player-title{min-width:0;padding-top:.15rem}
+.player-top .player-title h2{font-size:1.65rem;font-weight:700;letter-spacing:-.015em;line-height:1.15;text-shadow:0 .1rem 1rem rgba(0,0,0,.65)}
+.player-top .player-title p{margin:.35rem 0 0;font-size:.95rem;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.player-bottom{padding:8rem var(--edge) 2.4rem;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.74) 32%,rgba(0,0,0,.32) 68%,rgba(0,0,0,0) 100%)}
+/* Timeline: a rounded track with a thumb; focus makes it fuller and the thumb larger, seeking shows the time above it. */
+.play-track{height:2rem;padding:0;background:transparent}
+.play-track:before{top:.8rem;height:.4rem;border-radius:.2rem;background:rgba(255,255,255,.26);transition:height 160ms var(--motion-ease),top 160ms var(--motion-ease)}
+.play-track i{top:.8rem;height:.4rem;border-radius:.2rem;background:var(--red);transition:height 160ms var(--motion-ease),top 160ms var(--motion-ease)}
+.play-track b{position:absolute;top:1rem;left:0;width:1.3rem;height:1.3rem;margin:-.65rem 0 0 -.65rem;border-radius:50%;background:#fff;box-shadow:0 .15rem .7rem rgba(0,0,0,.55);transform:scale(.5);transition:transform 160ms var(--motion-ease)}
+.play-track:focus{outline:none;background:transparent;border-radius:0}
+.play-track:focus:before,.play-track:focus i,.play-track.is-seeking:before,.play-track.is-seeking i{top:.7rem;height:.6rem;border-radius:.3rem}
+.play-track:focus:before{background:rgba(255,255,255,.4)}
+.play-track:focus b,.play-track.is-seeking b{transform:scale(1)}
+.play-track.is-seeking:after{display:none}
+.play-track.is-seeking b:after{content:attr(data-time);position:absolute;left:50%;bottom:2rem;transform:translateX(-50%);padding:.3rem .7rem;border-radius:.5rem;background:#fff;color:#111;font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.play-times{margin:.35rem 0 1.1rem;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+.play-times span:last-child{color:var(--text-2)}
+.player.is-paused .play-times:before{display:none}
+/* Controls: transport on the left, options on the right. */
+.player-controls{gap:.6rem;margin-top:0;flex-wrap:nowrap}
+.player-controls button{display:inline-flex;align-items:center;gap:.55rem;height:3.2rem;min-height:0;padding:0 1.25rem;border-radius:1.6rem;background:rgba(255,255,255,.13);font-size:.95rem;font-weight:600;white-space:nowrap}
+.player-controls button .icon{width:1.35rem;height:1.35rem;margin:0}
+.player-controls .player-play{width:4.4rem;height:4.4rem;padding:0;justify-content:center;border-radius:50%;background:rgba(255,255,255,.24)}
+.player-controls .player-play .icon{width:2rem;height:2rem}
+.player-controls .player-nudge{padding:0 1rem;gap:.35rem;font-variant-numeric:tabular-nums}
+.player-controls button:focus,.player-top .player-back:focus{background:#fff;color:#111}
+/* Paused: one large mark in the middle of the picture. Waiting: a small card with a spinner. A problem: the same card, no spinner. */
+.player-state{position:absolute;left:50%;top:50%;z-index:2;width:7.5rem;height:7.5rem;margin:-3.75rem 0 0 -3.75rem;border-radius:50%;background:rgba(0,0,0,.52);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.82);transition:opacity 200ms var(--motion-ease),transform 200ms var(--motion-ease);pointer-events:none}
+.player-state .icon{width:3.2rem;height:3.2rem;margin:0;fill:#fff}
+.player.is-paused .player-state{opacity:1;transform:scale(1)}
+.player-status:not(:empty)+.player-state{opacity:0}
+.player-status{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(40rem,84vw);padding:1rem 1.6rem;border-radius:.9rem;background:rgba(16,19,29,.9);font-size:1.05rem;font-weight:500;display:flex;align-items:center;gap:.9rem;text-align:left;box-shadow:0 1rem 2.4rem rgba(0,0,0,.45)}
+.player-status:empty{display:none}
+.player-status.is-loading:before{content:'';flex:none;width:1.4rem;height:1.4rem;border-radius:50%;border:.2rem solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite}
+/* Panels over the picture share one surface. */
+.player-subtitles{right:var(--edge);padding:1.2rem;border:0;border-radius:1rem;background:rgba(17,21,30,.96);box-shadow:0 1.2rem 3rem rgba(0,0,0,.55);gap:.5rem}
+.player-subtitles button{border-radius:.6rem;background:rgba(255,255,255,.08)}
+.player-subtitles button[aria-pressed=true]{box-shadow:none;background:rgba(255,255,255,.22)}
+.player-subtitles h3{font-size:1.15rem}
+.skip-intro{display:inline-flex;align-items:center;gap:.5rem;height:3.4rem;padding:0 1.3rem 0 1.5rem;border:0;border-radius:1.7rem;background:rgba(20,23,32,.86);font-weight:600;box-shadow:0 .6rem 1.6rem rgba(0,0,0,.45)}
+.skip-intro .icon{width:1.3rem;height:1.3rem;margin:0}
+.skip-intro:focus{background:#fff;color:#111}
+.next-episode-panel{padding:1.6rem;border:0;border-radius:1rem;background:rgba(17,21,30,.96);box-shadow:0 1.2rem 3rem rgba(0,0,0,.55)}
+.next-episode-panel h3{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.tv-lite .play-track:before,.tv-lite .play-track i,.tv-lite .play-track b,.tv-lite .player-state{transition:none}
+.player .player-subtitles{bottom:13.5rem;max-height:calc(100vh - 22rem)}
+.player.has-menu .player-state{opacity:0}
