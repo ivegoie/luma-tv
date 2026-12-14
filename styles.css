@@ -602,7 +602,10 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 /* Profile name entry. */
 .name-entry{font-size:2rem;font-weight:600;text-align:center;margin:2rem 0 1rem;min-height:2.5rem}
 .name-entry.is-empty{color:var(--text-3)}
-.layer.rename .keyboard{margin:0 auto}
+/* Same size as the search keyboard, centred; Ž, erase, Razmak and Obriši sve share the last row of letters. */
+.layer.rename .keyboard{max-width:30rem;margin:0 auto}
+.layer.rename .keyboard .wide:not(.primary){grid-column:span 2}
+.layer.rename .keyboard button{min-height:2.75rem}
 /* The year in review: one statement and the posters that made it. */
 .year-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:3rem;align-items:center;min-height:70vh}
 .year-copy .brand{margin-bottom:2rem}
