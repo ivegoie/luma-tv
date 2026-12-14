@@ -18,7 +18,7 @@ if is_mac:
     app=BUNDLE(collection,name='LUMA Setup.app',icon=str(root/'build/LUMA Setup.icns'),
         bundle_identifier='io.github.ivegoie.lumasetup',info_plist={
             'CFBundleName':'LUMA Setup','CFBundleDisplayName':'LUMA Setup',
-            'CFBundleShortVersionString':'0.1.0','CFBundleVersion':'1',
+            'CFBundleShortVersionString':'0.1.1','CFBundleVersion':'2',
             'LSMinimumSystemVersion':'15.0','NSHighResolutionCapable':True,
             'NSLocalNetworkUsageDescription':'LUMA Setup traži tvoj VIDAA TV na kućnoj mreži i povezuje ga PIN-om za instalaciju LUME.'})
 else:

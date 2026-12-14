@@ -1,6 +1,6 @@
 # LUMA za VIDAA
 
-**Preporučeno:** [LUMA Setup za Windows i Mac](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.0) s ugrađenim Sideeom i Pythonom. [Kratki koraci](https://ivegoie.github.io/luma-tv/setup/#vidaa). Donji postupak ostaje za razvojnu uporabu.
+**Preporučeno:** [LUMA Setup za Windows i Mac](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1) s ugrađenim Sideeom i Pythonom. [Kratki koraci](https://ivegoie.github.io/luma-tv/setup/#vidaa). Donji postupak ostaje za razvojnu uporabu.
 
 Ovaj pomoćnik dodaje samo LUMA ikonu preko postojeće, PIN-odobrene Sidee veze. Sidee se tijekom instalacije izvršava na Windowsu ili Macu; otvaranje njegova dashboarda mobitelom još uvijek traži to računalo. Nakon registracije ikone računalo nije potrebno za pokretanje LUME s HTTPS hostinga.
 

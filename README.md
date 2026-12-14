@@ -66,7 +66,7 @@ Izvorni TV projekti nalaze se u `platforms/`. Probni Android TV / Google TV APK 
 
 ## LUMA Setup za Windows i Mac
 
-[Preuzmi LUMA Setup 0.1.0](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.0). Za VIDAA instalaciju korisnik pokreće jedan program s ugrađenim Sideeom i Pythonom, odabire TV, unosi PIN i potvrđuje dodavanje LUMA ikone. Zasebno preuzimanje Sideea nije potrebno. Izvorni kod i licence su u `setup-desktop/`.
+[Preuzmi LUMA Setup 0.1.1](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1). Za VIDAA instalaciju korisnik pokreće jedan program s ugrađenim Sideeom i Pythonom, odabire TV, unosi PIN i potvrđuje dodavanje LUMA ikone. Zasebno preuzimanje Sideea nije potrebno. Izvorni kod i licence su u `setup-desktop/`.
 
 Windows x64 i obje Mac inačice prošle su 16 testova postupka te provjere stvarnog samostalnog programa i grafičkog sučelja u svojem Windows/Mac okruženju. Novi omot još nije potvrđen na fizičkom TV-u. Probna izdanja nemaju Windows Authenticode / Apple Developer ID i notarizaciju, pa prvo otvaranje može tražiti dodatnu potvrdu sustava. Mac zahtijeva macOS 15+. Podrška VIDAA modela ovisi o firmwareu.
 

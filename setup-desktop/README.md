@@ -1,4 +1,4 @@
-# LUMA Setup 0.1.0
+# LUMA Setup 0.1.1
 
 Jedan program za dodavanje LUMA ikone na kompatibilan VIDAA TV. Sideeova jezgra, Python, MQTT biblioteka i grafičko sučelje uključeni su u preuzimanje. Ne treba zasebno instalirati Sidee ni Python.
 
