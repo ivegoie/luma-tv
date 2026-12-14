@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#0b0c10">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>LUMA, televizija za vašu kuću</title>
-  <meta name="description" content="Svatko svoj profil, crtići na hrvatskom i film kad vam se gleda. Za gledanje ti treba vlastiti TorBox račun.">
+  <title>LUMA, filmovi i serije za cijelu kuću</title>
+  <meta name="description" content="Besplatna aplikacija za filmove i serije na televizoru: crtići na hrvatskom, film za oboje i svatko svoj profil.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LUMA">
   <meta property="og:locale" content="hr_HR">
-  <meta property="og:title" content="LUMA, televizija za vašu kuću">
-  <meta property="og:description" content="Svatko svoj profil, crtići na hrvatskom i film kad vam se gleda. Za gledanje ti treba vlastiti TorBox račun.">
+  <meta property="og:title" content="LUMA, filmovi i serije za cijelu kuću">
+  <meta property="og:description" content="Besplatna aplikacija za filmove i serije na televizoru: crtići na hrvatskom, film za oboje i svatko svoj profil.">
   <meta property="og:url" content="https://ivegoie.github.io/luma-tv/upoznaj/">
   <meta property="og:image" content="https://ivegoie.github.io/luma-tv/assets/share.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -22,100 +22,116 @@
   <meta property="og:image:alt" content="LUMA, filmovi i serije na tvom televizoru">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/icon.svg">
-  <link rel="stylesheet" href="upoznaj.css?v=1">
-  <script src="upoznaj.js?v=1" defer></script>
+  <link rel="stylesheet" href="upoznaj.css?v=2">
+  <script src="upoznaj.js?v=2" defer></script>
 </head>
 <body>
   <header class="top">
     <a class="wordmark" href="#vrh">LUMA</a>
-    <nav aria-label="Stranica"><a href="#izgled">Kako izgleda</a><a href="#postavljanje">Postavljanje</a><a href="#pitanja">Pitanja</a></nav>
+    <nav class="links" aria-label="Stranica"><a href="#izgled">Kako izgleda</a><a href="#postavljanje">Postavljanje</a><a href="#pitanja">Pitanja</a></nav>
     <a class="button primary small" href="../setup/">Instaliraj</a>
   </header>
 
   <main>
-    <section class="who" id="vrh" aria-labelledby="who-title">
-      <h1 id="who-title">Tko gleda?</h1>
-      <p class="lead">LUMA je televizija samo za vašu kuću. Svatko ima svoj profil, djeca gledaju crtiće na hrvatskom, a vi film kad vam se gleda.</p>
-      <div class="faces" id="faces" aria-label="Tko gleda">
-        <a class="face" href="#mia" data-panel="mia"><span class="avatar c-mia"><img src="../assets/avatars/a11.svg" alt="" width="96" height="96"></span><b>Mia, 7</b><span>Crtići na hrvatskom</span></a>
-        <a class="face" href="#ana-marko" data-panel="ana-marko"><span class="avatar pair"><span class="c-ana"><img src="../assets/avatars/a2.svg" alt="" width="96" height="96"></span><span class="c-marko"><img src="../assets/avatars/a3.svg" alt="" width="96" height="96"></span></span><b>Ana i Marko</b><span>Film za oboje</span></a>
-        <a class="face" href="#ivan" data-panel="ivan"><span class="avatar c-ivan"><img src="../assets/avatars/a10.svg" alt="" width="96" height="96"></span><b>Ivan</b><span>Najave kao u kinu</span></a>
-        <a class="face" href="#stjepan" data-panel="stjepan"><span class="avatar c-stjepan"><img src="../assets/avatars/a6.svg" alt="" width="96" height="96"></span><b>Djed Stjepan</b><span>Mobitel kao daljinski</span></a>
-      </div>
-      <p class="example">Ovo je primjer jedne kuće: odaberi lik i pogledaj njegovu večer. Svoje profile napravite sami.</p>
+    <section class="hero" id="vrh" aria-labelledby="hero-title">
+      <h1 id="hero-title">Crtići na hrvatskom, film za oboje i svatko svoj profil</h1>
+      <p class="lead">LUMA je besplatna aplikacija za filmove i serije na tvom televizoru, a radi i na računalu i mobitelu.</p>
+      <nav class="faces" id="faces" aria-label="Tko gleda">
+        <a class="face" href="#mia"><span class="avatar c-mia"><img src="../assets/avatars/a11.svg" alt="" width="96" height="96"></span><b>Mia, 7</b><span>Crtići na hrvatskom</span></a>
+        <a class="face" href="#ana-marko"><span class="avatar pair"><span class="c-ana"><img src="../assets/avatars/a2.svg" alt="" width="96" height="96"></span><span class="c-marko"><img src="../assets/avatars/a3.svg" alt="" width="96" height="96"></span></span><b>Ana i Marko</b><span>Film za oboje</span></a>
+        <a class="face" href="#ivan"><span class="avatar c-ivan"><img src="../assets/avatars/a10.svg" alt="" width="96" height="96"></span><b>Ivan</b><span>Najave kao u kinu</span></a>
+        <a class="face" href="#stjepan"><span class="avatar c-stjepan"><img src="../assets/avatars/a6.svg" alt="" width="96" height="96"></span><b>Djed Stjepan</b><span>Mobitel kao daljinski</span></a>
+      </nav>
+      <p class="example">Tko gleda? Dodirni lik i pogledaj njegovu večer. Ovo su primjeri, svoje profile napravit ćeš sam.</p>
       <div class="actions">
         <a class="button primary" href="../setup/">Instaliraj LUMA-u</a>
-        <a class="button quiet" href="../">Otvori u pregledniku</a>
+        <a class="button quiet" href="../">Razgledaj bez instalacije</a>
       </div>
-      <p class="need">Za gledanje ti treba vlastiti TorBox račun s plaćenim paketom.</p>
+      <p class="facts"><span>Besplatno</span><span>Postaviš za desetak minuta</span><span>Treba ti vlastiti TorBox, <a href="#torbox">što je to?</a></span></p>
     </section>
 
-    <section class="stories" aria-label="Večer u kući s LUMA-om">
+    <section class="look" id="izgled" aria-label="Kako izgleda">
+      <figure class="screen big"><img src="img/home.webp" alt="Početna stranica LUMA-e na televizoru: istaknuti film i red plakata" width="1600" height="900" fetchpriority="high"></figure>
+    </section>
+
+    <section class="note" aria-label="Zašto je LUMA nastala">
+      <blockquote><p>LUMA je nastala za našu kuću: da djeca imaju crtiće na hrvatskom, a mi film bez pola sata traženja. Sad je dijelim s prijateljima.</p></blockquote>
+      <p class="note-by">Osoba koja ti je poslala ovu poveznicu</p>
+    </section>
+
+    <section class="stories" aria-label="Jedna večer u kući s LUMA-om">
       <article class="story" id="mia">
-        <figure class="screen"><img src="img/kids.webp" alt="Stranica Djeca u LUMA-i: crtići s oznakom HRV na plakatima" width="1600" height="900" loading="lazy"></figure>
+        <figure class="screen"><picture><source media="(max-width:600px)" srcset="img/kids-m.webp"><img src="img/kids.webp" alt="Stranica Djeca u LUMA-i: crtići s oznakom HRV na plakatima" width="1600" height="900" loading="lazy"></picture></figure>
         <div class="story-copy">
-          <h2>Mia gleda crtiće na hrvatskom</h2>
-          <p>Dječji profil vidi samo stranicu Djeca. Na njoj su crtići za koje LUMA na tvom televizoru stvarno nađe sinkronizaciju, pa nijedan ne krene na engleskom.</p>
-          <ul><li>Izlaz iz dječjeg profila traži PIN</li><li>Gdje nema hrvatske sinkronizacije, LUMA traži srpsku ili bosansku</li></ul>
+          <p class="who-line"><span class="avatar c-mia"><img src="../assets/avatars/a11.svg" alt="" width="40" height="40"></span>Mia, 7</p>
+          <h2>Crtić kreće na hrvatskom, svaki put</h2>
+          <p>Na stranici Djeca su samo crtići za koje LUMA na tvom televizoru nađe hrvatsku sinkronizaciju, poput Snježnog kraljevstva, Kralja lavova ili Shreka. Nijedan ne krene na engleskom.</p>
+          <ul><li>Dječji profil vidi samo crtiće, a izlaz iz njega traži PIN</li><li>Gdje nema hrvatske, LUMA traži srpsku ili bosansku sinkronizaciju</li></ul>
         </div>
       </article>
       <article class="story" id="ana-marko">
-        <figure class="screen"><img src="img/quiz.webp" alt="Rezultat kviza Gledajmo zajedno: tri filma koja pogađaju oboje" width="1600" height="900" loading="lazy"></figure>
+        <figure class="screen"><picture><source media="(max-width:600px)" srcset="img/quiz-m.webp"><img src="img/quiz.webp" alt="Rezultat kviza Gledajmo zajedno: tri filma koja pogađaju oboje" width="1600" height="900" loading="lazy"></picture></figure>
         <div class="story-copy">
-          <h2>Ana i Marko biraju film bez svađe</h2>
-          <p>U kvizu „Gledajmo zajedno” svatko kaže što mu se gleda i što nikako, na daljinskom ili na svom mobitelu. LUMA nađe filmove koji pogađaju oboje.</p>
-          <ul><li>Za dvoje do četvero gledatelja</li><li>Ako se ni onda ne dogovorite, „Neka LUMA odluči”</li></ul>
+          <p class="who-line"><span class="avatar pair-mini"><span class="c-ana"><img src="../assets/avatars/a2.svg" alt="" width="40" height="40"></span><span class="c-marko"><img src="../assets/avatars/a3.svg" alt="" width="40" height="40"></span></span>Ana i Marko</p>
+          <h2>Kraj svađi oko toga što gledati</h2>
+          <p>U kvizu „Gledajmo zajedno” svatko kaže što mu se gleda i što nikako, na daljinskom ili, da drugi ne vidi, na svom mobitelu. LUMA nađe filmove koji pogađaju oboje.</p>
+          <ul><li>Za dvoje do četvero gledatelja</li><li>Ako se ni onda ne dogovorite, odluči LUMA</li></ul>
         </div>
       </article>
       <article class="story" id="ivan">
-        <figure class="screen"><img src="img/trailers.webp" alt="Kino najave u LUMA-i: trailer novog filma preko cijelog ekrana" width="1600" height="900" loading="lazy"></figure>
+        <figure class="screen"><picture><source media="(max-width:600px)" srcset="img/trailers-m.webp"><img src="img/trailers.webp" alt="Kino najave u LUMA-i: najava filma Behemoth i gumb Otvori film" width="1600" height="900" loading="lazy"></picture></figure>
         <div class="story-copy">
-          <h2>Ivan gleda najave kao u kinu</h2>
-          <p>Kino najave puštaju trailere ovogodišnjih filmova jedan za drugim. Pritiskom na OK otvara se film, a cijeli serijal može gledati redom.</p>
-          <ul><li>Nove epizode njegovih serija čekaju na Početnoj</li><li>Nastavlja točno gdje je stao</li></ul>
+          <p class="who-line"><span class="avatar c-ivan"><img src="../assets/avatars/a10.svg" alt="" width="40" height="40"></span>Ivan</p>
+          <h2>Večer počinje najavama, kao u kinu</h2>
+          <p>Kino najave puštaju trailere ovogodišnjih filmova jedan za drugim. Pritisne OK i film se otvori, a cijeli serijal pogleda redom.</p>
+          <ul><li>Nove epizode njegovih serija čekaju ga na Početnoj</li><li>Nastavlja točno gdje je stao</li></ul>
         </div>
       </article>
       <article class="story" id="stjepan">
         <figure class="screen phone"><img src="img/phone.webp" alt="LUMA na mobitelu: daljinski upravljač i pretraga s plakatima" width="780" height="1688" loading="lazy"></figure>
         <div class="story-copy">
-          <h2>Djed Stjepan traži na mobitelu</h2>
-          <p>Mobitel postaje daljinski: strelice, pauza, premotavanje i pretraga s plakatima. Dodirom na plakat film se otvori na televizoru.</p>
-          <ul><li>U postavkama ima i veća slova</li><li>Na Google TV-u traži i glasom</li></ul>
+          <p class="who-line"><span class="avatar c-stjepan"><img src="../assets/avatars/a6.svg" alt="" width="40" height="40"></span>Djed Stjepan</p>
+          <h2>Daljinski mu je uvijek pri ruci</h2>
+          <p>Mobitel postaje daljinski: strelice, pauza, premotavanje i pretraga s plakatima. Dodirne plakat i film se otvori na televizoru.</p>
+          <ul><li>U postavkama može uključiti veća slova</li><li>Na Google TV-u traži i glasom</li></ul>
         </div>
       </article>
     </section>
 
-    <section class="look" id="izgled" aria-labelledby="look-title">
-      <h2 id="look-title">Kao prava aplikacija za televizor</h2>
-      <p class="section-lead">Plakati u mreži, sve na dohvat daljinskog i player napravljen za kauč.</p>
-      <figure class="screen"><img src="img/home.webp" alt="Početna stranica LUMA-e na televizoru" width="1600" height="900" loading="lazy"><figcaption>Početna</figcaption></figure>
-      <figure class="screen"><img src="img/detail.webp" alt="Detalji filma u LUMA-i s gumbom Reproduciraj" width="1600" height="900" loading="lazy"><figcaption>Detalji filma</figcaption></figure>
-    </section>
+    <div class="torbox-wrap"><section class="torbox" id="torbox" aria-labelledby="torbox-title">
+      <h2 id="torbox-title">Što je TorBox i zašto ti treba</h2>
+      <div class="torbox-body">
+        <p>LUMA nema vlastite filmove. Pušta ih preko TorBoxa, plaćene usluge koju svaki gledatelj otvara za sebe. Najjeftiniji paket je dovoljan.</p>
+        <p>Sama LUMA je besplatna i ništa ne naplaćuje. Svoj TorBox povežeš jednom, kad prvi put otvoriš LUMA-u.</p>
+        <a class="text-link" href="https://torbox.app/pricing" target="_blank" rel="noopener noreferrer">Pogledaj TorBoxove pakete</a>
+      </div>
+    </section></div>
 
     <section class="setup" id="postavljanje" aria-labelledby="setup-title">
-      <h2 id="setup-title">Tri koraka do prvog filma</h2>
+      <h2 id="setup-title">Tri koraka do prve večeri</h2>
       <ol class="steps">
-        <li><strong>Instaliraj LUMA-u</strong><span>Na Google TV-u preko aplikacije Downloader, na Hisenseu s računala, ili bez instalacije u pregledniku.</span></li>
-        <li><strong>Poveži svoj TorBox</strong><span>Skeniraj kôd s televizora i na mobitelu zalijepi svoj TorBox ključ.</span></li>
-        <li><strong>Napravi profil</strong><span>Odaberi lik i upiši ime. LUMA je spremna.</span></li>
+        <li><figure class="screen small"><img src="img/tv-source.webp" alt="LUMA pita odakle uzima filmove" width="1280" height="374" loading="lazy"></figure><i class="progress"><b></b></i><strong>Instaliraj LUMA-u</strong><span>Na Google TV-u preko aplikacije Downloader, na Hisenseu s računala, ili bez instalacije u pregledniku.</span></li>
+        <li><figure class="screen small"><img src="img/tv-torbox.webp" alt="LUMA na televizoru prikazuje kôd za povezivanje TorBoxa" width="1280" height="720" loading="lazy"></figure><i class="progress"><b></b></i><strong>Poveži svoj TorBox</strong><span>Skeniraj kôd s televizora i na mobitelu zalijepi svoj TorBox ključ.</span></li>
+        <li><figure class="screen small"><img src="img/tv-profile.webp" alt="Izbor lika za novi profil" width="1280" height="720" loading="lazy"></figure><i class="progress"><b></b></i><strong>Napravi profil</strong><span>Odaberi lik i upiši ime. Gledaš.</span></li>
       </ol>
       <div class="actions"><a class="button primary" href="../setup/">Upute korak po korak</a></div>
     </section>
 
     <section class="faq" id="pitanja" aria-labelledby="faq-title">
       <h2 id="faq-title">Pitanja</h2>
-      <details><summary>Što mi treba?</summary><p>Televizor spojen na internet, ili samo računalo ili mobitel. Mobitel za skeniranje kôda. I vlastiti TorBox račun s plaćenim paketom, najjeftiniji je dovoljan.</p></details>
+      <details><summary>Što mi treba?</summary><p>Televizor spojen na internet, ili samo računalo ili mobitel. Mobitel za skeniranje kôda. I vlastiti TorBox račun s plaćenim paketom.</p></details>
       <details><summary>Košta li LUMA nešto?</summary><p>Ne. LUMA je besplatna, plaćaš samo svoj TorBox.</p></details>
       <details><summary>Na kojim televizorima radi?</summary><p>Na Google TV-u i Android TV-u (Sony, TCL, Philips i drugi) i na Hisenseu. Bez televizora radi u pregledniku na računalu i mobitelu.</p></details>
-      <details><summary>Je li moj TorBox ključ siguran?</summary><p>Ključ ostaje na tvom televizoru. LUMA ga ne sprema nigdje drugdje i nikome ga ne šalje.</p></details>
+      <details><summary>Je li moj TorBox ključ siguran?</summary><p>Ključ s tvog mobitela ide samo do tvog televizora i spremljen je samo na njemu. LUMA ga nikome ne daje.</p></details>
       <details><summary>Mogu li TorBox dijeliti s nekim?</summary><p>Ne. TorBoxova pravila ne dopuštaju dijeljenje računa, zato svatko povezuje svoj.</p></details>
     </section>
 
     <section class="close" aria-labelledby="close-title">
-      <h2 id="close-title">Odaberi svoj lik i kreni</h2>
+      <h2 id="close-title">Tvoja prva večer <span class="nb">s LUMA-om</span> je desetak minuta daleko</h2>
+      <p class="lead">Instaliraj je, poveži svoj TorBox, odaberi lik. Ostalo je kauč.</p>
       <div class="actions">
         <a class="button primary" href="../setup/">Instaliraj LUMA-u</a>
-        <a class="button quiet" href="../">Otvori u pregledniku</a>
+        <a class="button quiet" href="../">Razgledaj bez instalacije</a>
       </div>
     </section>
   </main>

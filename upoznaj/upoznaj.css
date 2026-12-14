@@ -1,22 +1,34 @@
-/* LUMA's own world, as on the TV: ink surfaces, Figtree, the app's drawn faces, red only on the wordmark and the thin line,
-   white for the one action. Everything sits on a 4px grid; radii 8 (controls), 12 (screens), 16 (panels). */
+/* LUMA's own world, as on the TV: ink surfaces, Figtree, the app's drawn faces, white for the one action, and red only on the
+   wordmark and the thin progress line. Everything sits on a 4px grid; radii 8 (controls), 12 (screens), 16 (panels). */
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{color-scheme:dark;--bg:#0b0c10;--surface:#171a22;--raised:#22252e;--raised-2:#2a2e3a;--line:#292c36;--line-2:#454b5a;--text:#f5f5f7;--text-2:#c6c8d1;--text-3:#a3a9b8;--red:#e73847;--ease:cubic-bezier(.22,1,.36,1);--edge:max(16px,min(96px,6.6vw))}
+:root{color-scheme:dark;--bg:#0b0c10;--surface:#171a22;--raised:#22252e;--raised-2:#2a2e3a;--line:#292c36;--line-2:#454b5a;--text:#f5f5f7;--text-2:#c6c8d1;--text-3:#a3a9b8;--red:#e73847;--ease:cubic-bezier(.22,1,.36,1);--edge:max(16px,min(96px,6.6vw));--wide:1280px}
 *{box-sizing:border-box}
-html{background-color:var(--bg);scroll-behavior:smooth;scroll-padding-top:88px}
+html{background-color:var(--bg);scroll-behavior:smooth;scroll-padding-top:96px}
 ::selection{background:#e7384766;color:#fff}
 body{margin:0;background-color:var(--bg);color:var(--text);font:400 16px/24px Figtree,Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-underline-offset:4px}
 img{display:block;max-width:100%;height:auto}
 :focus-visible{outline:3px solid #fff;outline-offset:4px}
 h1,h2{margin:0;font-weight:600;text-wrap:balance}
+.nb{white-space:nowrap}
+p,li{text-wrap:pretty}
+.c-mia{--c:#3aa6a0}.c-ana{--c:#e9b23c}.c-marko{--c:#3f6fe0}.c-ivan{--c:#2c4a7a}.c-stjepan{--c:#e07a3a}
 
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;height:80px;padding:0 var(--edge);background:linear-gradient(var(--bg) 70%,#0b0c1000)}
+/* Header. Over the stories the links give way to the four faces, the current one ringed, as LUMA's own picker would. */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;height:80px;padding:0 var(--edge);background:linear-gradient(var(--bg) 72%,#0b0c1000)}
 .wordmark{font-size:30px;line-height:1;font-weight:700;letter-spacing:.02em;color:var(--red);text-decoration:none}
-.top nav{display:flex;gap:28px;margin-left:auto}
-.top nav a{font-size:16px;font-weight:500;color:var(--text-2);text-decoration:none;transition:color 140ms var(--ease)}
-.top nav a:hover{color:var(--text)}
+.links{display:flex;gap:28px;margin-left:auto;transition:opacity 200ms var(--ease)}
+.links a{font-size:16px;font-weight:500;color:var(--text-2);text-decoration:none;transition:color 140ms var(--ease)}
+.links a:hover{color:var(--text)}
+.mini{display:none}
+.has-mini .mini{position:absolute;left:50%;top:50%;display:flex;gap:12px;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity 200ms var(--ease)}
+.in-stories .mini{opacity:1;pointer-events:auto}
+.in-stories .links{opacity:0;pointer-events:none}
+.mini a{display:block;width:44px;height:44px;border-radius:50%}
+.mini .avatar{width:44px;height:44px;opacity:.55;transition:opacity 160ms var(--ease),box-shadow 160ms var(--ease)}
+.mini a:hover .avatar{opacity:.85}
+.mini a[aria-current=true] .avatar{opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
 
 .button{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:8px;font-size:18px;line-height:24px;font-weight:600;text-decoration:none;transition:background-color 140ms var(--ease),transform 140ms var(--ease)}
 .button:active{transform:scale(.98)}
@@ -26,60 +38,78 @@ h1,h2{margin:0;font-weight:600;text-wrap:balance}
 .quiet{background:var(--raised);color:var(--text)}
 .quiet:hover{background:var(--raised-2)}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-
-/* "Tko gleda?" — the first screen LUMA shows on a TV. */
-.who{min-height:calc(100svh - 80px - 96px);padding:56px var(--edge) 48px;text-align:center;animation:rise 600ms var(--ease) both}
-.who h1{font-size:clamp(48px,7vw,88px);line-height:1;letter-spacing:-.03em}
-.lead{max-width:40rem;margin:20px auto 0;font-size:20px;line-height:30px;color:var(--text-2)}
-.faces{display:flex;justify-content:center;gap:clamp(16px,3.5vw,48px);margin:48px auto 0}
-.face{display:block;width:clamp(76px,12vw,176px);border-radius:12px;color:var(--text);text-decoration:none}
-.face b{display:block;margin-top:16px;font-size:20px;line-height:28px;font-weight:600}
-.face>span:last-child{display:block;margin-top:2px;font-size:15px;line-height:20px;color:var(--text-3)}
-.face:focus-visible{outline:none}
-.avatar{display:block;position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--c);transition:transform 200ms var(--ease),opacity 200ms var(--ease)}
+.avatar{display:block;position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--c)}
 .avatar img{width:100%;height:100%}
-.avatar.pair{background:none;overflow:visible}
-.avatar.pair>span{position:absolute;top:0;width:72%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--c);box-shadow:0 0 0 4px var(--bg)}
-.avatar.pair>span:first-child{left:0;top:6%}.avatar.pair>span:last-child{right:0;top:22%}
-.c-mia{--c:#3aa6a0}.c-ana{--c:#e9b23c}.c-marko{--c:#3f6fe0}.c-ivan{--c:#2c4a7a}.c-stjepan{--c:#e07a3a}
-/* The app's selection: a white ring around the chosen face, the others dimmed a step. */
-.faces.is-live .face .avatar{opacity:.6}
-.faces.is-live .face:hover .avatar{opacity:.85}
-.faces.is-live .face[aria-selected=true] .avatar{opacity:1;transform:scale(1.04)}
-.faces.is-live .face[aria-selected=true] .avatar:not(.pair),.faces.is-live .face[aria-selected=true] .avatar.pair>span{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--text)}
-.faces.is-live .face:focus-visible .avatar{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--text)}
-.example{margin:24px 0 0;font-size:14px;line-height:20px;color:var(--text-3)}
-.who .actions{margin-top:32px}
-.need{margin:16px 0 0;font-size:15px;line-height:20px;color:var(--text-3)}
 
-/* Each face's evening: the real screen, framed like a TV, beside a few plain lines. */
-.stories{max-width:1280px;margin:0 auto;padding:0 var(--edge)}
-.story{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:center;margin:0 0 96px}
-.stories.is-live .story{margin-bottom:0}
-.stories.is-live .story[hidden]{display:none}
-.stories.is-live .story.is-entering{animation:swap 260ms var(--ease) both}
+/* The promise first, then the household it is for, then the way in. */
+.hero{padding:48px var(--edge) 56px;text-align:center;animation:rise 600ms var(--ease) both}
+.hero h1{max-width:15em;margin:0 auto;font-size:clamp(36px,5.4vw,68px);line-height:1.04;letter-spacing:-.03em}
+.lead{max-width:36rem;margin:20px auto 0;font-size:20px;line-height:30px;color:var(--text-2)}
+.faces{display:flex;justify-content:center;gap:clamp(12px,3vw,40px);margin:40px auto 0}
+.face{display:block;width:clamp(76px,10vw,148px);border-radius:12px;color:var(--text);text-decoration:none}
+.face .avatar{width:100%;transition:transform 200ms var(--ease),box-shadow 200ms var(--ease)}
+.face:hover .avatar,.face:focus-visible .avatar{transform:scale(1.04);box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--text)}
+.face:focus-visible{outline:none}
+.face b{display:flex;align-items:flex-end;justify-content:center;min-height:40px;margin-top:12px;font-size:18px;line-height:24px;font-weight:600}
+.face>span:last-child{display:block;margin-top:2px;font-size:14px;line-height:20px;color:var(--text-3)}
+.avatar.pair{background:none;overflow:visible}
+.avatar.pair>span{position:absolute;width:72%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--c);box-shadow:0 0 0 4px var(--bg)}
+.avatar.pair>span:first-child{left:0;top:6%}.avatar.pair>span:last-child{right:0;top:22%}
+.face:hover .avatar.pair,.face:focus-visible .avatar.pair{box-shadow:none}
+.face:hover .avatar.pair>span:last-child,.face:focus-visible .avatar.pair>span:last-child{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--text)}
+.example{max-width:34rem;margin:20px auto 0;font-size:15px;line-height:22px;color:var(--text-3)}
+.hero .actions{margin-top:32px}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin:20px 0 0;font-size:15px;line-height:22px;color:var(--text-2)}
+.facts span{display:inline-flex;align-items:center;gap:8px}
+.facts span:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--line-2)}
+.facts a{color:var(--text)}
+
+/* The product, large, straight after the promise. */
+.look{max-width:var(--wide);margin:0 auto;padding:0 var(--edge)}
 .screen{margin:0;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
 .screen img{width:100%;border-radius:8px}
-.screen.phone{justify-self:center;width:min(100%,320px);padding:10px;border-radius:32px}
+.screen.big{padding:16px;border-radius:20px}
+.screen.phone{justify-self:center;width:min(100%,280px);padding:10px;border-radius:32px}
 .screen.phone img{border-radius:22px}
-.story-copy h2{font-size:clamp(28px,3vw,40px);line-height:1.12;letter-spacing:-.02em}
+
+/* The person who sent the link, in their own words. */
+.note{max-width:48rem;margin:0 auto;padding:120px var(--edge) 24px;text-align:center}
+.note blockquote{margin:0}
+.note blockquote p{margin:0;font-size:clamp(24px,2.6vw,34px);line-height:1.35;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
+.note blockquote p:before{content:'„'}.note blockquote p:after{content:'”'}
+.note-by{margin:20px 0 0;font-size:15px;line-height:22px;color:var(--text-3)}
+
+/* An evening, one person after another; the screen swaps sides so the eye keeps moving. */
+.stories{max-width:var(--wide);margin:0 auto;padding:96px var(--edge) 0}
+.story{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;align-items:center;margin-bottom:120px}
+.story:nth-child(even){grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.story:nth-child(even) .screen{order:2}
+.who-line{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:16px;line-height:24px;font-weight:600;color:var(--text-2)}
+.who-line .avatar{width:40px;height:40px;flex:none}
+.pair-mini{position:relative;flex:none;width:56px;height:40px}
+.pair-mini>span{position:absolute;top:0;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+.pair-mini>span:first-child{left:0}.pair-mini>span:last-child{left:16px}
+.story-copy h2{font-size:clamp(28px,3.2vw,44px);line-height:1.1;letter-spacing:-.02em}
 .story-copy p{margin:16px 0 0;max-width:34rem;font-size:18px;line-height:28px;color:var(--text-2)}
 .story-copy ul{margin:24px 0 0;padding:0;list-style:none}
-.story-copy li{position:relative;padding:12px 0 12px 28px;border-top:1px solid var(--line);font-size:16px;line-height:24px;color:var(--text)}
-.story-copy li:before{content:'';position:absolute;left:0;top:23px;width:16px;height:3px;border-radius:2px;background:var(--red)}
+.story-copy li{padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:24px}
 
-.look,.setup,.faq,.close{max-width:1280px;margin:0 auto;padding:128px var(--edge) 0}
-.look h2,.setup h2,.faq h2,.close h2{font-size:clamp(32px,4vw,48px);line-height:1.1;letter-spacing:-.02em}
-.section-lead{margin:16px 0 0;max-width:36rem;font-size:18px;line-height:28px;color:var(--text-2)}
-.look .screen{margin-top:40px}
-.look figcaption{padding:12px 4px 0;font-size:14px;line-height:20px;color:var(--text-3)}
+/* What TorBox is, answered before anyone has to ask. */
+.torbox-wrap{max-width:var(--wide);margin:0 auto;padding:0 var(--edge)}
+.torbox{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;padding:56px;border-radius:20px;background:var(--surface)}
+.torbox h2{font-size:clamp(28px,3vw,40px);line-height:1.12;letter-spacing:-.02em}
+.torbox-body p{margin:0 0 16px;font-size:18px;line-height:28px;color:var(--text-2)}
+.text-link{display:inline-block;margin-top:8px;font-size:16px;font-weight:600;color:var(--text)}
 
-/* The three steps, joined by the same thin red line LUMA draws under a film you are watching. */
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:48px 0 0;padding:0;list-style:none;counter-reset:step}
-.steps li{position:relative;padding-top:56px;counter-increment:step}
-.steps li:before{content:counter(step);position:absolute;top:0;left:0;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--text);color:#111;font-size:18px;font-weight:600}
-.steps li:after{content:'';position:absolute;top:18px;left:56px;right:-16px;height:4px;border-radius:2px;background:var(--red)}
-.steps li:last-child:after{right:0;background:var(--raised-2)}
+/* Three steps, each under its real screen, joined by the same thin red line LUMA draws under a film you are watching. */
+.setup,.faq,.close{max-width:var(--wide);margin:0 auto;padding:128px var(--edge) 0}
+.setup h2,.faq h2,.close h2{font-size:clamp(32px,4vw,48px);line-height:1.1;letter-spacing:-.02em}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:48px 0 0;padding:0;list-style:none}
+.steps .screen.small{display:flex;align-items:center;aspect-ratio:16/10;padding:8px;border-radius:12px}
+.steps .screen.small img{border-radius:6px}
+.progress{display:block;height:4px;margin:20px 0;border-radius:2px;background:var(--raised-2);overflow:hidden}
+.progress b{display:block;height:100%;width:33.4%;border-radius:2px;background:var(--red)}
+.steps li:nth-child(2) .progress b{width:66.7%}.steps li:nth-child(3) .progress b{width:100%}
 .steps strong{display:block;font-size:22px;line-height:28px;font-weight:600}
 .steps span{display:block;margin-top:8px;font-size:16px;line-height:24px;color:var(--text-2)}
 .setup .actions{justify-content:flex-start;margin-top:40px}
@@ -89,39 +119,47 @@ h1,h2{margin:0;font-weight:600;text-wrap:balance}
 .faq details:last-of-type{border-bottom:1px solid var(--line)}
 .faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 4px;font-size:20px;line-height:28px;font-weight:600;cursor:pointer;list-style:none;border-radius:8px}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary:after{content:'';flex:none;width:12px;height:12px;margin-right:6px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:translateY(-3px) rotate(45deg);transition:transform 200ms var(--ease)}
-.faq details[open] summary:after{transform:translateY(3px) rotate(-135deg)}
+.faq summary:after{content:'';flex:none;width:24px;height:24px;background:var(--text-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.3 9.3 12 16l6.7-6.7-1.4-1.4L12 13.2 6.7 7.9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.3 9.3 12 16l6.7-6.7-1.4-1.4L12 13.2 6.7 7.9z'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform 200ms var(--ease)}
+.faq details[open] summary:after{transform:rotate(180deg)}
 .faq details p{margin:0;padding:0 4px 24px;max-width:44rem;font-size:18px;line-height:28px;color:var(--text-2)}
 
 .close{padding-bottom:128px;text-align:center}
+.close h2{max-width:16em;margin:0 auto}
 .close .actions{margin-top:32px}
 footer{display:flex;justify-content:space-between;gap:16px;padding:24px var(--edge) 40px;border-top:1px solid var(--line);font-size:14px;line-height:20px;color:var(--text-3)}
 footer a{color:var(--text-2)}
 
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 @media(max-width:900px){
-  .story{grid-template-columns:minmax(0,1fr);gap:28px;margin-bottom:72px}
-  .steps{grid-template-columns:minmax(0,1fr);gap:24px}
-  .steps li{padding:0 0 0 56px}
-  .steps li:after{top:48px;left:18px;right:auto;bottom:-20px;width:4px;height:auto}
-  .steps li:last-child:after{display:none}
+  .story,.story:nth-child(even){grid-template-columns:minmax(0,1fr);gap:24px;margin-bottom:88px}
+  .story:nth-child(even) .screen{order:0}
+  .torbox{grid-template-columns:minmax(0,1fr);gap:20px;padding:40px 24px}
+  .steps{grid-template-columns:minmax(0,1fr);gap:40px}
+  .steps .screen.small{max-width:420px}
 }
 @media(max-width:600px){
   .top{height:64px;gap:16px}
   .wordmark{font-size:26px}
-  .top nav{display:none}
+  .links{display:none}
   .top .button.small{margin-left:auto}
-  html{scroll-padding-top:72px}
-  .who{min-height:0;padding:32px var(--edge) 40px}
+  .has-mini .mini{gap:8px}.mini a,.mini .avatar{width:36px;height:36px}
+  .in-stories .top .button.small{opacity:0;pointer-events:none}
+  html{scroll-padding-top:76px}
+  .hero{padding:24px var(--edge) 40px}
   .lead{font-size:17px;line-height:26px}
-  .faces{gap:12px;margin-top:32px}
-  .face b{margin-top:10px;font-size:15px;line-height:20px}
-  .face>span:last-child{font-size:12px;line-height:16px}
-  .who .actions{flex-direction:column;align-items:stretch;margin-top:28px}
-  .story-copy p,.section-lead,.faq details p{font-size:16px;line-height:26px}
-  .look,.setup,.faq,.close{padding-top:88px}
+  .faces{gap:12px;margin-top:28px}
+  .face b{margin-top:8px;font-size:14px;line-height:20px}
+  .face>span:last-child{font-size:13px;line-height:18px}
+  .face:hover .avatar,.face:focus-visible .avatar{transform:none;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
+  .example{font-size:14px;line-height:20px}
+  .hero .actions{flex-direction:column;align-items:stretch;margin-top:24px}
+  .facts{font-size:14px;gap:4px 16px}
+  .screen.big{padding:8px;border-radius:14px}
+  .note{padding-top:80px}
+  .stories{padding-top:64px}
+  .story-copy p,.torbox-body p,.faq details p{font-size:16px;line-height:26px}
+  .setup,.faq,.close{padding-top:88px}
   .close{padding-bottom:88px}
   .close .actions,.setup .actions{flex-direction:column;align-items:stretch}
   .faq summary{font-size:18px}
