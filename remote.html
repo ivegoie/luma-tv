@@ -34,6 +34,14 @@
   input{min-width:0;font:inherit;font-size:17px;padding:14px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none;-webkit-user-select:text;user-select:text}
   input:focus{border-color:#f5f5f7}
   form button{padding:0 18px;border-radius:12px;font-size:16px;font-weight:600}
+  /* What the TV is playing, with a bar to drag to another place in it. Hidden while nothing plays. */
+  #now{width:min(100%,320px);display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;background:#171a22}
+  #now[hidden]{display:none}
+  #now img{grid-row:1/3;width:48px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#22252e}
+  #now strong{align-self:end;font-size:16px;line-height:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #now span{align-self:start;font-size:13px;line-height:16px;color:#a3a9b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #now input{grid-column:1/3;width:100%;height:36px;margin:4px 0 0;padding:0;border:0;background:none;accent-color:#e73847}
+  #now div{grid-column:1/3;display:flex;justify-content:space-between;font-size:13px;line-height:16px;color:#a3a9b8;font-variant-numeric:tabular-nums}
   /* Titles found on the phone; a tap opens one on the TV. */
   #found{width:min(100%,320px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
   #found:empty{display:none}
@@ -47,6 +55,13 @@
 </head>
 <body>
 <header><div class="brand">LUMA</div><div id="status" role="status">Spajam…</div></header>
+<section id="now" hidden aria-label="Sad svira">
+  <img id="now-art" alt="">
+  <strong id="now-title"></strong>
+  <span id="now-sub"></span>
+  <input id="now-bar" type="range" min="0" max="100" step="1" value="0" aria-label="Mjesto u videu">
+  <div><span id="now-at">0:00</span><span id="now-end">0:00</span></div>
+</section>
 <div class="pad">
   <button class="up" data-k="up" data-hold aria-label="Gore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
   <button class="left" data-k="left" data-hold aria-label="Lijevo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5l8 8-1.9 1.9-6.1-6.1-6.1 6.1L4 14.5z"/></svg></button>
@@ -77,11 +92,20 @@
   var name='luma-'+id,topic='realtime:'+name;
   function connect(){if(ws&&ws.readyState<2)return;joined=false;try{ws=new WebSocket('wss://'+HOST+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0');}catch(_){return;}var mine=ws;
     mine.onopen=function(){mine.send(JSON.stringify({topic:topic,event:'phx_join',payload:{config:{broadcast:{self:false}}},ref:String(++ref)}));clearInterval(beat);beat=setInterval(function(){if(mine.readyState===1)mine.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));},25000);};
-    mine.onmessage=function(e){try{var m=JSON.parse(e.data);if(m.event==='phx_reply'&&m.topic===topic&&m.payload&&m.payload.status==='ok'){joined=true;status.textContent='Spojeno';}}catch(_){}};
+    mine.onmessage=function(e){try{var m=JSON.parse(e.data);if(m.topic!==topic)return;if(m.event==='phx_reply'&&m.payload&&m.payload.status==='ok'&&!joined){joined=true;status.textContent='Spojeno';mine.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:'hello',payload:{}},ref:String(++ref)}));}else if(m.event==='broadcast'&&m.payload&&m.payload.event==='now')playing(m.payload.payload||{});}catch(_){}};
     mine.onclose=function(){if(ws===mine){joined=false;clearInterval(beat);}};}
   function send(event,payload){if(navigator.vibrate)navigator.vibrate(8);
     if(ws&&ws.readyState===1&&joined){ws.send(JSON.stringify({topic:topic,event:'broadcast',payload:{type:'broadcast',event:event,payload:payload},ref:String(++ref)}));return;}
     connect();fetch('https://'+HOST+'/realtime/v1/api/broadcast',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({messages:[{topic:name,event:event,payload:payload}]})}).then(function(r){status.textContent=r.ok?'Spojeno':'Slanje nije uspjelo';},function(){status.textContent='Nema veze s internetom';});}
+  // "Sad svira": the TV reports what it plays every two seconds. Dragging the bar sends the new place when the finger lifts; while it
+  // is held, and for a moment after, the TV's reports do not move it. Six seconds of silence means nothing is playing any more.
+  var now=document.getElementById('now'),bar=document.getElementById('now-bar'),held=0,quiet=null;
+  function clock(t){t=Math.max(0,Math.round(t));var h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(sec<10?'0':'')+sec;}
+  function playing(d){clearTimeout(quiet);if(d.off||typeof d.title!=='string'){now.hidden=true;return;}quiet=setTimeout(function(){now.hidden=true;},6000);now.hidden=false;
+    document.getElementById('now-title').textContent=d.title;document.getElementById('now-sub').textContent=String(d.sub||'');var art=document.getElementById('now-art'),src=/^tt\d+$/.test(d.id)?'https://images.metahub.space/poster/small/'+d.id+'/img':'';if(art.getAttribute('src')!==src){if(src)art.src=src;else art.removeAttribute('src');}
+    var total=Number(d.duration)||0;bar.disabled=!total;bar.max=total||100;document.getElementById('now-end').textContent=clock(total);if(Date.now()-held>2500){bar.value=Number(d.time)||0;document.getElementById('now-at').textContent=clock(bar.value);}}
+  bar.addEventListener('input',function(){held=Date.now();document.getElementById('now-at').textContent=clock(bar.value);});
+  bar.addEventListener('change',function(){held=Date.now();send('seek',{to:Number(bar.value)});});
   // A held arrow repeats, like on a real remote.
   var repeat=null;function stop(){clearTimeout(repeat);repeat=null;[].forEach.call(document.querySelectorAll('.held'),function(n){n.classList.remove('held');});}
   [].forEach.call(document.querySelectorAll('[data-k]'),function(b){var k=b.getAttribute('data-k');
