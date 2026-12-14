@@ -165,7 +165,14 @@
   function currentScope(){if(state.player&&state.player.nextPanel&&!state.player.nextPanel.hidden)return state.player.nextPanel;if(state.player&&state.player.menu())return state.player.menu();return state.layers.length?state.layers[state.layers.length-1].node:app;}
   function focusable(scope){return Array.prototype.slice.call((scope||currentScope()).querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]')).filter(function(n){return n.getClientRects().length>0&&!n.closest('[hidden],[aria-hidden="true"]');});}
   var smoothFocus=false,lastNavigation=0;
-  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(M.scrollFocus(n,!smoothFocus))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:smoothFocus?'smooth':'auto'});}catch(_){n.scrollIntoView(false);}}
+  // A focused title brings its row to one fixed place: the row's heading just under the top bar (a later line of an opened row: that
+  // line). "Nearest edge" scrolling left headings cut off under the bar and rows half shown, worst on TVs.
+  function rowScroll(n){var main=document.getElementById('main');if(!main||state.layers.length||state.player||!main.contains(n))return false;var rail=n.closest('.rail.grid'),row=n.closest('.shelf');if(!rail||!row)return false;
+    var box=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},me=box(n),first=rail.querySelector('button'),firstTop=first?box(first).top:me.top,bar=app.querySelector('.topbar'),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+    var anchor=Math.abs(me.top-firstTop)<me.height/2?row.getBoundingClientRect().top:me.top-rem*.8,target=Math.max(0,Math.round(anchor-main.getBoundingClientRect().top+main.scrollTop-(bar?bar.offsetHeight:0)-rem*.4));
+    var tween=window.gsap;if(tween)tween.killTweensOf(main,'scrollTop'); // the same engine that scrolls everything else, so two scrolls never fight
+    if(Math.abs(target-main.scrollTop)>2){if(M.lite||!tween)main.scrollTop=target;else tween.to(main,{scrollTop:target,duration:smoothFocus?.3:.15,ease:'power2.out',overwrite:'auto'});}return true;}
+  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(rowScroll(n))return;if(M.scrollFocus(n,!smoothFocus))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:smoothFocus?'smooth':'auto'});}catch(_){n.scrollIntoView(false);}}
   function initialFocus(scope){focus(focusable(scope)[0]);}
   function navigate(direction){
     var active=document.activeElement,scope=currentScope(),rail=active&&active.closest('.rail'),horizontal=direction==='left'||direction==='right',hero=!state.layers.length&&document.getElementById('hero');
@@ -181,6 +188,28 @@
     if(openPanel&&direction==='right'&&active.closest('.settings-tabs')){var firstControl=focusable(openPanel)[0];if(firstControl){focus(firstControl);return;}}
     if(openPanel&&direction==='left'&&openPanel.contains(active)){var box=active.getBoundingClientRect();if(!focusable(openPanel).some(function(n){var r=n.getBoundingClientRect();return n!==active&&r.right<=box.left+3&&r.bottom>box.top+3&&r.top<box.bottom-3;})){focus(app.querySelector('.settings-tab[aria-selected="true"]'));return;}}
     var now=Date.now();smoothFocus=now-lastNavigation>160&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);lastNavigation=now;
+    // The top bar, the hero and the rows are moved through by rule, not by which thing is nearest on screen: once the page has scrolled,
+    // "nearest" sent Right in the bar to the hero and Up in a row to the bar.
+    if(!state.layers.length&&active){var inBar=active.closest('.topbar'),step=direction==='right'||direction==='down'?1:-1;
+      if(inBar&&horizontal){var barItems=Array.prototype.slice.call(inBar.querySelectorAll('button:not([disabled])')),barNext=barItems[barItems.indexOf(active)+step];if(barNext)focus(barNext);smoothFocus=false;return;}
+      if(inBar&&direction==='up'){smoothFocus=false;return;}
+      if(hero&&active!==hero&&hero.contains(active)){
+        if(horizontal){var heroItems=Array.prototype.slice.call(hero.querySelectorAll('button:not([disabled])')),heroNext=heroItems[heroItems.indexOf(active)+step];if(heroNext)focus(heroNext);smoothFocus=false;return;}
+        if(direction==='up'){focus(app.querySelector('[data-focus="nav-'+state.page+'"]'));smoothFocus=false;return;}
+        var topShelf=app.querySelector('.shelf:not([hidden])');if(topShelf){if(topShelf._lumaMount)topShelf._lumaMount();var topCard=topShelf.querySelector('.rail button:not([disabled])');if(topCard){focus(topCard);smoothFocus=false;return;}}}
+      if(rail&&!horizontal&&rail.classList.contains('grid')){
+        var spot=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},mine=spot(active),mid=mine.left+mine.width/2;
+        var closest=function(list){return list.sort(function(a,b){var ra=spot(a),rb=spot(b);return Math.abs(ra.left+ra.width/2-mid)-Math.abs(rb.left+rb.width/2-mid);})[0];};
+        var line=function(list,far){var tops=list.map(function(b){return spot(b).top;}),edge=far?Math.max.apply(null,tops):Math.min.apply(null,tops);return list.filter(function(b){return Math.abs(spot(b).top-edge)<mine.height/2;});};
+        // another line of the same (opened) row first
+        var own=Array.prototype.slice.call(rail.querySelectorAll('button:not([disabled])')).filter(function(b){var r=spot(b);return step>0?r.top>mine.top+mine.height/2:r.top<mine.top-mine.height/2;});
+        if(own.length){focus(closest(line(own,step<0)));smoothFocus=false;return;}
+        // then the next row that has titles, entering it on its nearest line
+        var allShelves=Array.prototype.slice.call(app.querySelectorAll('.shelf')),goal=null;
+        for(var si=allShelves.indexOf(active.closest('.shelf'))+step;si>=0&&si<allShelves.length&&!goal;si+=step){var candidate=allShelves[si];if(candidate._lumaMount)candidate._lumaMount();if(candidate.hidden)continue;var titles=Array.prototype.slice.call(candidate.querySelectorAll('.rail button:not([disabled])'));if(titles.length)goal=closest(line(titles,step<0));}
+        if(goal){focus(goal);smoothFocus=false;return;}
+        if(direction==='up'){focus(hero&&hero.getClientRects().length?hero:app.querySelector('[data-focus="nav-'+state.page+'"]'));smoothFocus=false;return;}
+        if(!app.querySelector('.search-screen')){smoothFocus=false;return;}}} // below the last row there is nothing to go to
     // Horizontal rails have deterministic neighbours: avoid measuring every catalog card on every key.
     // In a grid Left and Right move along the row only; at the row's end the focus stays, except Left from the first column, which returns to the keyboard while it is shown.
     if(rail&&horizontal&&rail.classList.contains('grid')){var me=active.getBoundingClientRect(),inRow=Array.prototype.slice.call(rail.querySelectorAll('button:not([disabled])')).filter(function(n){var r=n.getBoundingClientRect();return n!==active&&Math.abs(r.top-me.top)<me.height/2&&(direction==='right'?r.left>me.left+5:r.left<me.left-5);}).sort(function(a,b){return Math.abs(a.getBoundingClientRect().left-me.left)-Math.abs(b.getBoundingClientRect().left-me.left);})[0];
@@ -241,7 +270,7 @@
     if(meta._dub)append(art,el('span','dub-badge',meta._dub));
     append(b,art,el('span','card-title',meta.name),el('span','card-sub',meta.releaseInfo||(meta.type==='series'?'Serija':'Film')),status);append(slot,b);
     var pointerFocus=false;b.addEventListener('mousedown',function(){pointerFocus=true;});b.addEventListener('touchstart',function(){pointerFocus=true;},{passive:true});b.addEventListener('blur',function(){pointerFocus=false;});
-    b.addEventListener('focus',function(){var fromPointer=pointerFocus;pointerFocus=false;stopHeroTrailer();stopCardTrailer();focusedCard=b;focusedCardMeta=meta;M.layout(document.getElementById('main'),function(){slot.classList.add('is-focused');});paintHero(document.getElementById('hero'));imageLoader.refresh();M.scrollFocus(b,false);clearTimeout(heroTimer);});
+    b.addEventListener('focus',function(){var fromPointer=pointerFocus;pointerFocus=false;stopHeroTrailer();stopCardTrailer();focusedCard=b;focusedCardMeta=meta;M.layout(document.getElementById('main'),function(){slot.classList.add('is-focused');});paintHero(document.getElementById('hero'));imageLoader.refresh();if(!rowScroll(b))M.scrollFocus(b,false);clearTimeout(heroTimer);});
     slot.addEventListener('focusout',function(e){if(e.relatedTarget&&slot.contains(e.relatedTarget))return;if(focusedCard===b){stopCardTrailer();focusedCard=null;focusedCardMeta=null;clearTimeout(heroTimer);}M.layout(document.getElementById('main'),function(){slot.classList.remove('is-focused');status.hidden=true;status.textContent='';});});return slot;
   }
   function catalogVisible(catalog){return !!catalog&&!['id','name'].some(function(field){return String(catalog[field]||'').toLowerCase().replace(/[^a-z0-9]/g,'')==='publicdomainmovies';});}
