@@ -483,7 +483,7 @@
     else if(state.page==='saved')renderSaved(screen);
     else if(genrePages[state.page])renderGenrePage(screen);
     else renderHome(screen);
-    screen.scrollTop=scrollTop;app.querySelectorAll('[data-rail]').forEach(function(r){var saved=rails[r.dataset.rail];if(saved){r.dataset.restoreLeft=String(saved.left);r.dataset.restoreCount=String(saved.shown);}if(old&&old.indexOf(r.dataset.rail+'-')===0){var section=r.closest('.shelf'),index=Number(old.slice(r.dataset.rail.length+1));if(isFinite(index))r.dataset.restoreCount=String(Math.max(Number(r.dataset.restoreCount)||0,index+1));if(section&&section._lumaMount)section._lumaMount();}});
+    syncWatchNext();screen.scrollTop=scrollTop;app.querySelectorAll('[data-rail]').forEach(function(r){var saved=rails[r.dataset.rail];if(saved){r.dataset.restoreLeft=String(saved.left);r.dataset.restoreCount=String(saved.shown);}if(old&&old.indexOf(r.dataset.rail+'-')===0){var section=r.closest('.shelf'),index=Number(old.slice(r.dataset.rail.length+1));if(isFinite(index))r.dataset.restoreCount=String(Math.max(Number(r.dataset.restoreCount)||0,index+1));if(section&&section._lumaMount)section._lumaMount();}});
     if(!state.layers.length){var restore=old&&app.querySelector('[data-focus="'+old+'"]');if(restore)focus(restore);else initialFocus(app);}
     mountShelves(screen,true);imageLoader.refresh();M.page(screen);if(state.ready&&!networkPolicy().slow&&state.rows.some(function(row){return row.loaded;}))M.prepare();
   }
@@ -618,6 +618,13 @@
     show();saver={node:node,timer:setInterval(show,12000)};}
   function stopSaver(){if(!saver)return false;clearInterval(saver.timer);saver.node.remove();saver=null;idleReset();return true;}
   // Shown once on a device, right after its first profile is made: what a newcomer needs to know, in three short screens.
+  var nativeLevel=Number((/LumaAndroidTV\/(\d+)/.exec(navigator.userAgent)||[0,0])[1]),watchNextSent='';
+  function tellNative(command){if(nativeLevel>=2)console.info('luma-native:'+JSON.stringify(command));}
+  // Google TV's own "continue watching" row: the five most recent unfinished titles, sent only when they change.
+  function syncWatchNext(){if(nativeLevel<2||state.page!=='home')return;var row=continueRow(),items=row.items.slice(0,5).map(function(m){var h=row.progress[C.key(m)]||{};return {id:m.id,type:m.type,title:m.name,poster:m.poster||'',position:Math.round((h.time||0)*1000),duration:Math.round((h.duration||0)*1000),at:h.at||Date.now()};}).filter(function(x){return /^tt\d+$/.test(x.id)&&(x.type==='movie'||x.type==='series');}),text=JSON.stringify(items);
+    if(text===watchNextSent)return;watchNextSent=text;tellNative({do:'watchnext',items:items});}
+  window.lumaVoice=function(text){if(typeof text!=='string'||!text.trim()){toast('Nisam razumio. Pokušaj ponovno');return;}while(state.layers.length)popLayer();state.query=text.trim().slice(0,80);rememberSearch(state.query);setPage('search');searchDebounce.flush(state.query);};
+  window.lumaOpen=function(type,id){if(!/^(movie|series)$/.test(type)||!/^tt\d+$/.test(id)||state.player)return;openDetails(C.cleanMeta({id:id,type:type,name:''}));};
   function startIntro(){var intro=document.getElementById('intro'),again=false;if(!intro)return;try{again=sessionStorage.getItem('luma-intro')==='1';sessionStorage.setItem('luma-intro','1');}catch(_){}
     if(again){intro.remove();return;}intro.classList.add('play');setTimeout(function(){intro.remove();},2400);
     // Three soft rising notes. Browsers that want a key press first simply stay silent.
@@ -830,11 +837,11 @@
     function showRecent(){if(input.value.trim())return;results.textContent='';var list=recentSearches();if(!list.length)return;var box=el('div','recent-searches');append(box,el('h2','','Nedavne pretrage'));list.forEach(function(q,i){var b=button('',function(){input.value=q;scheduleSearch();search();},'quiet recent','recent-'+i);append(b,icon('search'),el('span','',q));append(box,b);});append(box,button('Obriši nedavne',function(){store.write(dataKey('searches'),null);results.textContent='';focus(input);},'quiet recent-clear','recent-clear'));append(results,box);}
     function scheduleSearch(event){if(event&&event.type==='change'&&input.value.trim()===state.query)return;state.searchGeneration++;requests.refresh();state.query=input.value.trim();results.textContent='';searchDebounce.input(state.query);showRecent();if(/2512$/.test(state.query))santa();}
     input.addEventListener('input',scheduleSearch);input.addEventListener('change',scheduleSearch);input.addEventListener('keydown',function(e){if(e.keyCode===13){e.preventDefault();search();}});
-    append(left,input);append(left,keyboard('ABCDEFGHIJKLMNOPQRSTUVWXYZČĆĐŠŽ0123456789',function(k){input.value=k==='erase'?input.value.slice(0,-1):k==='Obriši sve'?'':input.value+(k==='Razmak'?' ':k);scheduleSearch();},search,'Traži',button('Mobitelom',function(){openPhone(fromPhone,onSearch);},'wide quiet','search-phone')));
+    append(left,input);append(left,keyboard('ABCDEFGHIJKLMNOPQRSTUVWXYZČĆĐŠŽ0123456789',function(k){input.value=k==='erase'?input.value.slice(0,-1):k==='Obriši sve'?'':input.value+(k==='Razmak'?' ':k);scheduleSearch();},search,'Traži',[button('Mobitelom',function(){openPhone(fromPhone,onSearch);},'wide quiet','search-phone')].concat(nativeLevel>=2?[button('Glasom',function(){tellNative({do:'voice'});},'wide quiet','search-voice')]:[])));
     function fromPhone(text,go){input.value=text;scheduleSearch();if(go)search();}function onSearch(){return input.isConnected&&state.page==='search';}typePoll(fromPhone,onSearch);
     var editSearch=button('',function(){stopCardTrailer();screen.classList.add('is-editing');focus(input);},'quiet search-edit','search-edit');append(editSearch,icon('chevron'),el('span','','Promijeni pretragu'));append(content,editSearch);append(layout,left,results);append(content,layout);append(screen,content);if(state.query&&!searchDebounce.pending()){if(state.query===submittedQuery)runSearch(state.query,results);else searchDebounce.input(state.query);}showRecent();
   }
-  function keyboard(chars,onKey,onSearch,label,extra){var k=el('div','keyboard');chars.split('').forEach(function(c){append(k,button(c,function(){onKey(c);}));});var erase=button('',function(){onKey('erase');},'quiet','key-erase');erase.setAttribute('aria-label','Obriši zadnji znak');append(erase,icon('backspace'));append(k,erase);['Razmak','Obriši sve'].forEach(function(c){append(k,button(c,function(){onKey(c);},'wide quiet'));});if(extra){k.classList.add('has-extra');append(k,extra);}if(onSearch)append(k,button(label||'Traži',onSearch,'wide primary'));return k;}
+  function keyboard(chars,onKey,onSearch,label,extras){var k=el('div','keyboard');chars.split('').forEach(function(c){append(k,button(c,function(){onKey(c);}));});var erase=button('',function(){onKey('erase');},'quiet','key-erase');erase.setAttribute('aria-label','Obriši zadnji znak');append(erase,icon('backspace'));append(k,erase);['Razmak','Obriši sve'].forEach(function(c){append(k,button(c,function(){onKey(c);},'wide quiet'));});if(extras&&extras.length){k.classList.add(extras.length>1?'has-extras':'has-extra');extras.forEach(function(b){b.classList.add('extra');append(k,b);});}if(onSearch)append(k,button(label||'Traži',onSearch,'wide primary'));return k;}
   function runSearch(query,container){
     var generation=++state.searchGeneration;container.textContent='';if(!query)return;
     // A children's profile searches only what Djeca already offers: catalogue search results carry no genre, so they cannot be told apart.
@@ -1065,4 +1072,5 @@
   setInterval(function(){if(account.status().connected&&!document.hidden&&!state.player)syncAccount();},60000);
   applyZoom();window.addEventListener('resize',applyZoom);startIntro();
   loadCatalogs();if(account.status().connected)syncAccount();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(!ensureProfile()&&visibleProfiles().length>1&&!kidsOnly())openProfiles();pullProfile();
+  (function(){var open=/^#open=(movie|series):(tt\d+)$/.exec(location.hash);if(!open)return;try{window.history.replaceState(null,'',location.pathname+location.search);}catch(_){}window.lumaOpen(open[1],open[2]);}());
 }());

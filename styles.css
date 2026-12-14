@@ -710,3 +710,5 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .next-episode-panel [data-focus=rate-down] .icon{transform:scale(-1)}
 .next-episode-panel.rate-panel{width:40rem}
 .next-episode-panel.rate-panel .actions{flex-wrap:nowrap}
+/* Search keyboard on Google TV: Mobitelom, Glasom and Traži share the last row. */
+.keyboard.has-extras .primary,.keyboard.has-extras .wide.extra{grid-column:span 2}
