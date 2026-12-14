@@ -669,18 +669,17 @@
       var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
   // The start, once per launch, after a second of dark: the sound and the picture begin together (the picture waits for the sound at most 0.7 s; a browser that
   // wants a key press first plays it silent). At the end the wordmark flies to the logo in the top bar, or just fades where there is none.
-  // Any key ends it early; that key does nothing else.
-  var introSkip=null;
+  // Nothing interrupts it (the owner's choice): keys are swallowed while it runs, and it lets go after seven seconds whatever happens.
+  var introOn=false;
   function startIntro(){var intro=document.getElementById('intro'),again=false,started=false,tune=null,sound=config.introSound!==false;if(!intro)return;try{again=sessionStorage.getItem('luma-intro')==='1';sessionStorage.setItem('luma-intro','1');}catch(_){}
-    if(again){intro.remove();return;}document.body.classList.add('intro-on');
-    function end(wait){introSkip=null;setTimeout(function(){intro.remove();document.body.classList.remove('intro-on');},wait);}
-    function land(){if(!introSkip)return;var mark=intro.querySelector('b'),brand=document.querySelector('.topbar .brand'),a=mark.getBoundingClientRect(),b=brand&&brand.getBoundingClientRect(),still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;mark.style.animationPlayState='paused';intro.classList.add('out'); // the slow drift stops here, or the mark would land a little too big
-      if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,flight=mark.parentNode;flight.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+scale+')';}else intro.classList.add('fade');
+    if(again){intro.remove();return;}document.body.classList.add('intro-on');introOn=true;setTimeout(function(){introOn=false;},7000);
+    function end(wait){introOn=false;setTimeout(function(){intro.remove();document.body.classList.remove('intro-on');},wait);}
+    function land(){try{var mark=intro.querySelector('b'),brand=document.querySelector('.topbar .brand'),a=mark.getBoundingClientRect(),b=brand&&brand.getBoundingClientRect(),still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;mark.style.animationPlayState='paused';intro.classList.add('out'); // the slow drift stops here, or the mark would land a little too big
+        if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,flight=mark.parentNode;flight.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+scale+')';}else intro.classList.add('fade');}catch(_){}
       end(740);}
     function go(){if(started)return;started=true;intro.classList.add('play');setTimeout(land,3100);}
-    introSkip=function(){started=true;if(tune)try{tune.pause();}catch(_){}intro.classList.add('play');intro.classList.add('out');intro.classList.add('fade');end(580);return true;};
     // One second of plain dark first: a TV is still switching to the app when the page appears, and the opening was being missed.
-    setTimeout(function(){if(started)return;if(sound)try{tune=new Audio('assets/sounds/turning-on.mp3');tune.volume=.7;tune.addEventListener('playing',go);var playing=tune.play();if(playing&&playing.catch)playing.catch(go);}catch(_){}
+    setTimeout(function(){if(sound)try{tune=new Audio('assets/sounds/turning-on.mp3');tune.volume=.7;tune.addEventListener('playing',go);var playing=tune.play();if(playing&&playing.catch)playing.catch(go);}catch(_){}
       setTimeout(go,sound?700:0);},1000);}
   function openWelcome(){var steps=[['Ovo je tvoj profil','Lista, povijest gledanja i preporuke samo su tvoji. Ime i lik mijenjaš u Postavke → Račun'],['Traži naslov ili glumca','U pretrazi piši daljinskim ili pritisni „Mobitelom" i tipkaj na mobitelu'],['Nastavi gdje si stao','Započeto te čeka u redu „Nastavi gledati", a nove epizode tvojih serija u redu „Nove epizode"']],at=0,layer=pushLayer('welcome','Dobrodošlica'),box=el('div','welcome');append(layer.body,box);
     function paint(){box.textContent='';var next=button(at<steps.length-1?'Dalje':'Počni gledati',function(){if(++at>=steps.length)popLayer();else paint();},'primary','welcome-next');append(box,el('p','welcome-count',(at+1)+' / '+steps.length),el('h1','',steps[at][0]),el('p','welcome-text',steps[at][1]),next);focus(next);}paint();}
@@ -1105,7 +1104,7 @@
     toast('Već si na početnoj stranici. Za izlaz pritisni Home na daljinskom.');
   }
   ['mousemove','mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){if(!stopSaver())idleReset();},{passive:true});});idleReset();
-  document.addEventListener('keydown',function(e){if(introSkip&&introSkip()||stopSaver()){e.preventDefault();e.stopPropagation();return;}idleReset();if([13,37,38,39,40].indexOf(e.keyCode)>=0)metrics.input(e.timeStamp);
+  document.addEventListener('keydown',function(e){if(introOn||stopSaver()){e.preventDefault();e.stopPropagation();return;}idleReset();if([13,37,38,39,40].indexOf(e.keyCode)>=0)metrics.input(e.timeStamp);
     var code=e.keyCode||e.which,editing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
     if(code>=48&&code<=57)eggDigit(String(code-48));else if(code>=96&&code<=105)eggDigit(String(code-96));
     // Full-screen trailer covers the page: the first key only brings the page back. OK still opens the title, media keys still control the trailer.
