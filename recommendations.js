@@ -6,18 +6,22 @@
   function genres(meta){return (meta&&meta.genres||[]).map(genreKey).filter(Boolean);}
   function genreLabel(value){return labels[genreKey(value)]||String(value);}
   function year(meta){var match=String(meta.releaseInfo||'').match(/(?:19|20)\d{2}/);return match?Number(match[0]):0;}
-  function create(options){var metadata=Object.create(null),store=options.store;
+  function create(options){var metadata=Object.create(null),store=options.store,cleaned=new WeakMap();
+    // A row keeps its title objects between builds, so each is cleaned once (cleanMeta checks every image address, the costliest step of a build).
+    function clean(raw){var m=cleaned.get(raw);if(m===undefined){m=C.cleanMeta(raw);cleaned.set(raw,m);}return m;}
     function enrich(meta){var m=C.cleanMeta(meta);if(!m)return;var keys=Object.keys(metadata);if(keys.length>=100&&!metadata[C.key(m)])delete metadata[keys[0]];metadata[C.key(m)]=m;}
     // skip(meta): titles this page has no place for (cartoons outside Djeca). They are left out of every row and do not shape the viewer's taste there.
-    function build(rows,watched,type,opinions,skip){opinions=opinions||{};
+    // more: genre key -> titles the viewer asked for beyond a genre row's first 200 (Učitaj još).
+    function build(rows,watched,type,opinions,skip,more){opinions=opinions||{};more=more||{};
       var pool=[],byKey=Object.create(null),seen=Object.create(null),profile=Object.create(null),types=Object.create(null),frequency=Object.create(null),currentYear=new Date().getFullYear();
-      rows.forEach(function(row){(row.items||[]).forEach(function(raw){var m=metadata[C.key(raw)]||raw;if(!m||m._sample||['movie','series'].indexOf(m.type)<0)return;var key=C.key(m),old=byKey[key];if(old){if(!old.genres.length&&m.genres.length)old.genres=m.genres.slice();if(!old.background&&m.background)old.background=m.background;return;}if(pool.length>=1800)return;m=C.cleanMeta(m);if(skip&&skip(m))return;byKey[key]=m;pool.push(m);});});
+      rows.forEach(function(row){(row.items||[]).forEach(function(raw){var m=metadata[C.key(raw)]||raw;if(!m||m._sample||['movie','series'].indexOf(m.type)<0)return;var key=C.key(m),old=byKey[key];if(old){if(!old.genres.length&&m.genres.length)old.genres=m.genres.slice();if(!old.background&&m.background)old.background=m.background;return;}if(pool.length>=5000)return;m=clean(m);if(skip&&skip(m))return;byKey[key]=m;pool.push(m);});});
       var seeds=[];(watched||[]).slice().sort(function(a,b){return (Number(b.at)||0)-(Number(a.at)||0);}).forEach(function(entry){if(!entry.meta||entry.meta._sample||entry.meta.id==='custom-direct')return;var key=C.key(entry.meta);if(seen[key])return;seen[key]=true;var m=metadata[key]||byKey[key]||entry.meta;if(skip&&skip(m))return;seeds.push({meta:m,at:entry.at});});seeds=seeds.slice(0,30);
       seeds.forEach(function(seed,i){var weight=1/(1+i*.2);genres(seed.meta).forEach(function(k){profile[k]=(profile[k]||0)+weight;});types[seed.meta.type]=(types[seed.meta.type]||0)+weight;});
       Object.keys(opinions).forEach(function(key){var vote=opinions[key];if(!vote||vote.value!==1||!vote.meta)return;var meta=metadata[key]||byKey[key]||vote.meta;if(skip&&skip(meta))return;genres(meta).forEach(function(k){profile[k]=(profile[k]||0)+1.8;});types[meta.type]=(types[meta.type]||0)+.8;});
       pool.forEach(function(m){genres(m).forEach(function(k){frequency[k]=(frequency[k]||0)+1;});});
       function eligible(m){return (!type||m.type===type)&&year(m)<=currentYear&&!(opinions[C.key(m)]&&opinions[C.key(m)].value===-1);}
-      function score(m){var value=0;genres(m).forEach(function(k){value+=(profile[k]||0)*8/Math.sqrt(frequency[k]||1);});return value+(types[m.type]||0)*.15+(parseFloat(m.imdbRating)||0)*.07;}
+      var scores=new Map(); // sorts ask for a title's score at every comparison; it cannot change within one build
+      function score(m){var value=scores.get(m);if(value!==undefined)return value;value=0;genres(m).forEach(function(k){value+=(profile[k]||0)*8/Math.sqrt(frequency[k]||1);});value+=(types[m.type]||0)*.15+(parseFloat(m.imdbRating)||0)*.07;scores.set(m,value);return value;}
       var available=pool.filter(eligible),unwatched=available.filter(function(m){return !seen[C.key(m)];}),recommended=unwatched.slice().sort(function(a,b){return score(b)-score(a);});
       var popular=[];rows.filter(function(row){return !row._discoveryGenre&&/^(top|popular|trending)$/i.test(row.catalog&&row.catalog.id||'');}).forEach(function(row){popular=popular.concat(row.items||[]);});popular=C.uniqueMetas(popular).filter(eligible);if(!popular.length)popular=available.slice();
       if(!Object.keys(profile).length){var order=Object.create(null);popular.forEach(function(m,i){order[C.key(m)]=i;});recommended.sort(function(a,b){return (order[C.key(a)]==null?9999:order[C.key(a)])-(order[C.key(b)]==null?9999:order[C.key(b)]);});}
@@ -25,11 +29,11 @@
       var grouped=Object.create(null),names=Object.create(null);available.forEach(function(m){(m.genres||[]).forEach(function(label){var key=genreKey(label);if(!key)return;if(!grouped[key]){grouped[key]=[];names[key]=label;}grouped[key].push(m);});});
       // A title is offered in one row only. Rows are filled top to bottom in the order the pages show them (recommended, "because you
       // watched", new, popular, then genres by the viewer's taste), each taking what the rows above left; a row too thin to show gives its titles back.
-      // Three screens' worth (18) per row, so the rows above do not empty the genres below them.
+      // Three screens' worth (18) in the rows above the genres, so they do not empty them (an empty genre row never shows, so never loads its catalogue); a genre row has its own catalogue pages behind it (app.js prepareDiscovery) and takes up to 200.
       var taken=Object.create(null);function claim(list,limit,least){var out=[];for(var i=0;i<list.length&&out.length<limit;i++){if(!taken[C.key(list[i])])out.push(list[i]);}if(out.length<(least||1))return [];out.forEach(function(m){taken[C.key(m)]=true;});return out;}
       var recommendedRow=claim(recommended,18);because=because.map(function(row){row.items=claim(row.items,12,3);return row;}).filter(function(row){return row.items.length;});
       var freshRow=claim(available.filter(function(m){return year(m)>0;}).sort(function(a,b){return year(b)-year(a)||(parseFloat(b.imdbRating)||0)-(parseFloat(a.imdbRating)||0);}),18),popularRow=claim(popular,18);
-      var genreRows=[];Object.keys(grouped).filter(function(k){return grouped[k].length>=3;}).sort(function(a,b){return (profile[b]||0)-(profile[a]||0)||grouped[b].length-grouped[a].length;}).forEach(function(k){if(genreRows.length>=10)return;var items=claim(grouped[k].slice().sort(function(a,b){return score(b)-score(a);}),18,4);if(items.length)genreRows.push({id:'genre-'+k,genre:k,title:genreLabel(names[k]),items:items});});
+      var genreRows=[];Object.keys(grouped).filter(function(k){return grouped[k].length>=3;}).sort(function(a,b){return (profile[b]||0)-(profile[a]||0)||grouped[b].length-grouped[a].length;}).forEach(function(k){if(genreRows.length>=20)return;var items=claim(grouped[k].slice().sort(function(a,b){return score(b)-score(a);}),200+(more[k]||0),4);if(items.length)genreRows.push({id:'genre-'+k,genre:k,title:genreLabel(names[k]),items:items});});
       return {pool:available,recommended:recommendedRow,because:because,fresh:freshRow,popular:popularRow,genres:genreRows,seeds:seeds,preferredGenres:Object.keys(profile).sort(function(a,b){return profile[b]-profile[a];})};
     }
     function pickHero(items,scope){var candidates=C.uniqueMetas(items).filter(function(m){return !m._sample&&(m.background||m.poster);}).slice(0,80);if(!candidates.length)return null;var key='hero-seen:'+scope,previous=store.read(key,[]);if(!Array.isArray(previous))previous=[];previous=previous.filter(function(v){return typeof v==='string';}).slice(-40);var last=previous[previous.length-1],fresh=candidates.filter(function(m){return previous.indexOf(C.key(m))<0;});

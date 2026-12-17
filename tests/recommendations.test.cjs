@@ -37,3 +37,8 @@ test('a film for two: what both want comes first, what either refuses never show
   assert.deepEqual(R.together(pool,[{want:['horror'],veto:[]},{want:['comedy'],veto:['horror']}]).map(e=>e.meta.id),['tt1','tt2']); // one refuses what the other wants: only the other half is left
   assert.deepEqual(R.together([],[{want:['comedy']},{want:['action']}]),[]);
 });
+test('a genre row grows past its first 200 titles by what the viewer asked to load',()=>{
+  const rec=R.create({store:{read:(k,d)=>d,write:()=>{}}}),metas=[];for(let i=0;i<400;i++)metas.push({id:'tt4'+String(i).padStart(4,'0'),type:'movie',name:'Scare '+i,genres:['Horror'],releaseInfo:'2001',imdbRating:'6.0'});
+  const rows=[{catalog:{id:'horror',type:'movie'},items:metas}],size=more=>rec.build(rows,[],null,{},null,more).genres.find(r=>r.genre==='horror').items.length;
+  assert.equal(size(),200);assert.equal(size({horror:100}),300);assert.equal(size({horror:1000}),400-18*3,'never past what the catalogue gave, minus the rows above');
+});

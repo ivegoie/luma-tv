@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode-svg@1.1.0";
+import { subtitle } from "./subtitles.ts";
 
 // LUMA viewer profiles. This function is the only way to the `profiles` table (row level security lets nobody else in).
 // Every request carries the caller's Stremio sign-in key. It is checked with Stremio to learn which account is asking,
@@ -95,6 +96,11 @@ Deno.serve(async (req: Request) => {
   let account = "";
   try { account = await accountOf(body.authKey); } catch { return reply(503, { error: "stremio-unavailable" }); }
   if (!account) return reply(401, { error: "sign-in" });
+
+  if (body.action === "subtitle") {
+    try { const [status, out] = await subtitle(db, account, body); return reply(status, out); }
+    catch (error) { console.error("subtitle", String(error)); return reply(500, { error: "subtitle" }); }
+  }
 
   const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0; // which drawn face; the app decides how many exist
   const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};

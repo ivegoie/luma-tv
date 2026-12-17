@@ -1,4 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),S=require('../subtitles.js');
+// subtitles.js treats a file with fewer than 5 cues as an error message, so fixtures carry four late filler cues.
+const PAD=[1,2,3,4].map(n=>`\n${n+100}\n00:10:0${n},000 --> 00:10:0${n},500\n.\n`).join('');
 test('Croatian aliases and region variants do not match neighbouring languages',()=>{for(const lang of ['hr','hrv','hr-HR','hr_HR','Croatian','Hrvatski','cro'])assert.equal(S.isCroatian(lang),true);for(const lang of ['sr','srp','bs','bos','eng'])assert.equal(S.isCroatian(lang,'Hrvatski'),false);assert.equal(S.isCroatian('und','Hrvatski [CC]'),true);for(const lang of ['hrv #1 original','hrv #1 25→23.976','hrv translated'])assert.equal(S.isCroatian(lang),true);for(const lang of ['hrx','srp #1 original','hungarian'])assert.equal(S.isCroatian(lang),false);});
 test('SRT conversion preserves Croatian, multiline cues and millisecond timing',()=>{assert.equal(S.toVTT('\uFEFF1\r\n00:00:01,125 --> 00:00:03,875\r\nČekaj, Đuro!\r\n<i>Želim još.</i>\r\n\r\n2\r\n00:00:04,000 --> 00:00:06,000\r\n<font color="red">Što?</font>'),'WEBVTT\n\n00:00:01.125 --> 00:00:03.875\nČekaj, Đuro!\n<i>Želim još.</i>\n\n00:00:04.000 --> 00:00:06.000\nŠto?\n');});
 test('VTT is accepted without extension and invalid/oversized subtitle bodies rejected',()=>{const v='WEBVTT\n\n00:00.000 --> 00:03.000\nHello\n';assert.equal(S.toVTT(v),v);assert.throws(()=>S.toVTT('<html>error</html>'));assert.throws(()=>S.toVTT('a'.repeat(2000001)));assert.throws(()=>S.toVTT('[Script Info]\nTitle: ASS'));});
@@ -14,7 +16,7 @@ test('native subtitles can be raised above the measured timeline controls',()=>{
 test('external Croatian subtitles display without blob URLs or a native track loader',async()=>{
   const list=[],events={};list.addEventListener=()=>{};list.removeEventListener=()=>{};
   const video={currentTime:1,textTracks:list,addEventListener:(n,f)=>events[n]=f,removeEventListener(){}},shown=[];let view;
-  const controller=S.create({video,preferred:'hr',protocol:'https:',onChange:v=>view=v,onCue:t=>shown.push(t),loadText:url=>url.endsWith('/bad')?Promise.reject(Error('Missing')):Promise.resolve('1\n00:00:00,000 --> 00:00:03,000\nČekaj, Đuro!\n')});
+  const controller=S.create({video,preferred:'hr',protocol:'https:',onChange:v=>view=v,onCue:t=>shown.push(t),loadText:url=>url.endsWith('/bad')?Promise.reject(Error('Missing')):Promise.resolve('1\n00:00:00,000 --> 00:00:03,000\nČekaj, Đuro!\n'+PAD)});
   controller.add([{lang:'hrv',url:'https://example.test/bad'},{lang:'hrv',url:'https://example.test/hr'}],'Test');
   await new Promise(r=>setImmediate(r));assert.equal(shown.at(-1),'Čekaj, Đuro!');assert.equal(view.selected,'external-1');assert.equal(view.error,'');
   video.currentTime=5;events.timeupdate();assert.equal(shown.at(-1),'');video.currentTime=1;events.seeked();assert.equal(shown.at(-1),'Čekaj, Đuro!');
@@ -38,7 +40,7 @@ test('The 100 subtitles for another episode cannot be auto selected',()=>{
   assert.equal(S.matchScore({movieReleaseName:'The.100.S03E15.WEB-DL'},context),-1000);
   assert.ok(S.matchScore({movieReleaseName:'The.100.S03E16.WEB-DL'},context)>0);
 });
-function externalFixture(){const list=[],events={};list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:2,addEventListener:(n,f)=>events[n]=f,removeEventListener(){}};let view,text='';const controller=S.create({video,stream:{behaviorHints:{filename:'Warfare.2025.1080p.WEB-DL-FLUX.mkv'}},meta:{name:'Warfare'},videoId:'tt31434639',preferred:'hr',protocol:'https:',loadText:()=>Promise.resolve('1\n00:00:01,000 --> 00:00:04,000\nČekaj.\n'),onChange:v=>view=v,onCue:t=>text=t});return {controller,video,events,view:()=>view,text:()=>text};}
+function externalFixture(){const list=[],events={};list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:2,addEventListener:(n,f)=>events[n]=f,removeEventListener(){}};let view,text='';const controller=S.create({video,stream:{behaviorHints:{filename:'Warfare.2025.1080p.WEB-DL-FLUX.mkv'}},meta:{name:'Warfare'},videoId:'tt31434639',preferred:'hr',protocol:'https:',loadText:()=>Promise.resolve('1\n00:00:01,000 --> 00:00:04,000\nČekaj.\n'+PAD),onChange:v=>view=v,onCue:t=>text=t});return {controller,video,events,view:()=>view,text:()=>text};}
 test('a late matching release replaces a generic first response, while manual selection is retained',async()=>{
   const f=externalFixture();f.controller.add([{lang:'hr',url:'https://test.example/generic'}],'Fast');await new Promise(r=>setImmediate(r));assert.equal(f.view().selected,'external-0');
   f.controller.add([{lang:'hr',url:'https://test.example/exact',movieReleaseName:'Warfare.2025.1080p.WEB-DL-FLUX'}],'Later');await new Promise(r=>setImmediate(r));assert.equal(f.view().selected,'external-1');
@@ -69,3 +71,35 @@ test('automatic mode retimes a drifting Croatian subtitle when two others agree,
   f.controller.select(f.view().selected);await f.wait();assert.equal(f.view().synced,false);f.events.timeupdate();assert.notEqual(f.text(),'hr 101');f.controller.destroy();});
 test('automatic mode leaves the timing alone when the other subtitles disagree or there is only one',async()=>{for(const files of [{'hr.srt':timedSrt(1,3,'hr'),'en.srt':timedSrt(1,0,'en'),'sr.srt':timedSrt(1,9,'sr')},{'hr.srt':timedSrt(1,3,'hr'),'en.srt':timedSrt(1,0,'en')}]){const f=syncFixture(files);f.controller.add(Object.keys(files).map(n=>({lang:{hr:'hrv',en:'eng',sr:'srp'}[n.slice(0,2)],url:'https://s.example/'+n})),'Addon');await f.wait();assert.equal(f.view().synced,false);f.controller.destroy();}});
 test('automatic retiming can be switched off in settings',async()=>{const list=[],events={};list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener:(n,f)=>events[n]=f,removeEventListener(){}},files={'hr.srt':timedSrt(23.976/25,2.3,'hr'),'en.srt':timedSrt(1,0,'en'),'sr.srt':timedSrt(1,.1,'sr')};let view;const c=S.create({video,autosync:false,meta:{name:'Film'},videoId:'tt1',preferred:'hr',protocol:'https:',loadText:url=>Promise.resolve(files[url.split('/').pop()]),onChange:v=>view=v,onCue:()=>{}});c.add([{lang:'hrv',url:'https://s.example/hr.srt'},{lang:'eng',url:'https://s.example/en.srt'},{lang:'srp',url:'https://s.example/sr.srt'}],'Addon');await new Promise(r=>setTimeout(r,20));assert.equal(view.synced,false);c.destroy();});
+test('with no Croatian anywhere, the best-fitting neighbouring-language subtitle is sent for translation once and the result is chosen',async()=>{
+  const list=[];list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener(){},removeEventListener(){}},asked=[];let view;
+  const c=S.create({video,stream:{behaviorHints:{filename:'Film.2026.1080p.WEB-DL-FLUX.mkv'}},meta:{name:'Film'},videoId:'tt1',preferred:'hr',protocol:'https:',onChange:v=>view=v,onCue(){},
+    loadText:()=>Promise.resolve('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nBok\n'+PAD),translate:(source,alive)=>{asked.push(source);assert.ok(alive());return Promise.resolve('https://cache.test/hr.vtt');}});
+  c.providers([Promise.resolve({provider:'A',items:[{url:'https://s.test/en',lang:'eng',movieReleaseName:'Film.2026.1080p.WEB-DL-FLUX'},{url:'https://s.test/sr-other',lang:'srp',movieReleaseName:'Film.2026.720p.BluRay-OTHER'}]}),
+    Promise.resolve({provider:'B',items:[{url:'https://s.test/sr',lang:'srp',movieReleaseName:'Film.2026.1080p.WEB-DL-FLUX'}]})]);
+  for(let i=0;i<10;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(asked.length,1,'asked once');assert.deepEqual(asked[0].map(s=>s.url),['https://s.test/sr','https://s.test/sr-other','https://s.test/en'],'Serbian before English, the matching release before another one');
+  assert.ok(view.choices.some(t=>t.label==='Hrvatski · Prijevod · LUMA'));c.destroy();
+});
+test('a Croatian subtitle from an addon means nothing is sent for translation',async()=>{
+  const list=[];list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener(){},removeEventListener(){}};let asked=0;
+  const c=S.create({video,meta:{name:'Film'},videoId:'tt1',preferred:'hr',protocol:'https:',onChange(){},onCue(){},loadText:()=>Promise.resolve('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nBok\n'+PAD),translate:()=>{asked++;return Promise.resolve('x');}});
+  c.providers([Promise.resolve({provider:'A',items:[{url:'https://s.test/hr',lang:'hrv'},{url:'https://s.test/en',lang:'eng'}]})]);for(let i=0;i<5;i++)await new Promise(r=>setTimeout(r,5));assert.equal(asked,0);c.destroy();
+});
+test('Croatian subtitles that all fail to load (SubSync translating on demand) lead to a LUMA translation',async()=>{
+  const list=[];list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener(){},removeEventListener(){}},asked=[];let view;
+  const c=S.create({video,meta:{name:'Film'},videoId:'tt1',preferred:'hr',protocol:'https:',onChange:v=>view=v,onCue(){},
+    loadText:url=>url.includes('subsync')?Promise.reject(Error('Titlovi nisu dostupni.')):Promise.resolve('WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nBok\n'+PAD),translate:s=>{asked.push(s);return Promise.resolve('https://cache.test/hr.vtt');}});
+  c.providers([Promise.resolve({provider:'SubSync',items:[{url:'https://subsync.test/1',lang:'hrv #1 original'},{url:'https://subsync.test/2',lang:'hrv #2'}]}),Promise.resolve({provider:'OpenSubtitles',items:[{url:'https://s.test/en',lang:'eng'}]})]);
+  for(let i=0;i<30;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(asked.length,1);assert.deepEqual(asked[0].map(s=>s.url),['https://s.test/en'],'the failed Croatian ones are not sent as sources');
+  assert.equal(view.label,'Prijevod');c.destroy();
+});
+test('a Croatian "subtitle" that is only an error message counts as missing and leads to a LUMA translation',async()=>{
+  const list=[];list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener(){},removeEventListener(){}},asked=[];let view;
+  const c=S.create({video,meta:{name:'Film'},videoId:'tt1',preferred:'hr',protocol:'https:',onChange:v=>view=v,onCue(){},
+    loadText:url=>Promise.resolve(url.includes('subsync')?'1\n00:00:00,000 --> 00:59:00,000\nAPI trenutno onemogućen\n':'WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nBok\n'+PAD),translate:s=>{asked.push(s);return Promise.resolve('https://cache.test/hr.vtt');}});
+  c.providers([Promise.resolve({provider:'SubSync',items:[{url:'https://subsync.test/1',lang:'hrv'}]}),Promise.resolve({provider:'OpenSubtitles',items:[{url:'https://s.test/en',lang:'eng'}]})]);
+  for(let i=0;i<30;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(asked.length,1);assert.equal(view.label,'Prijevod');c.destroy();
+});
