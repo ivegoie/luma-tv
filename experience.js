@@ -60,6 +60,8 @@
       if(/\bav1\b/i.test(text)&&!canPlay('video/mp4; codecs="av01.0.08M.08"'))cost+=40;
       if(/\b(?:dv|dolby[ ._-]?vision|truehd|dts[ ._-]?hd)\b/i.test(text))cost+=2;
       if(options.tv&&options.compatibility!==false){if(!codecs.length)cost+=3;if(codecs.length&&!codecs.some(function(c){return /^mp4a/.test(c);}))cost+=6;if(/\b(?:remux|bdremux)\b/i.test(text))cost+=12;var size=sizeBytes(entry.stream);if(size>25*1024*1024*1024)cost+=10;else if(size>12*1024*1024*1024)cost+=3;}
+      // This device's browser has died on a source before: prefer plain H.264, whatever codecs it claims. Still only an order, so a film with nothing else plays.
+      if(options.safe){if(!/\b(?:[xh][ ._-]?264|avc)\b/i.test(text))cost+=30;if(/\b(?:hevc|[xh][ ._-]?265|av1|10[ ._-]?bit|hdr(?:10)?\+?|dv|dolby[ ._-]?vision|(?:bd)?remux)\b/i.test(text))cost+=30;}
       cost+=networkCost(entry.stream,options);costs.set(entry,cost);return cost;}
     return entries.filter(function(e){return e&&e.plan&&!e.plan.error&&quality(e.stream)<=max;}).slice().sort(function(a,b){return cost(a)-cost(b)||quality(b.stream)-quality(a.stream)||Number(b.addon===options.preferredAddon)-Number(a.addon===options.preferredAddon)||a.order-b.order;});
   }
