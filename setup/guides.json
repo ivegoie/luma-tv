@@ -9,7 +9,7 @@
       "references": [],
       "routes": {
         "both": {
-          "status": "Aplikacija 0.3.0",
+          "status": "Aplikacija 0.4.1",
           "description": "ChillDuck preuzima i instalira sam televizor, pomoću besplatne aplikacije Downloader. Mobitel ti služi samo za čitanje ovih uputa. ChillDuck nije u trgovini Google Play, pa ga televizor instalira tek kad to sam potvrdiš.",
           "steps": [
             {
@@ -49,19 +49,19 @@
             },
             {
               "title": "Otvori ChillDuck",
-              "body": "ChillDuck je sada među aplikacijama na televizoru. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "body": "ChillDuck je sada među aplikacijama na televizoru. Kad ga prvi put otvoriš, nakon patke te dočeka QR kôd za povezivanje TorBoxa.",
               "images": [
                 {
-                  "src": "img/tv-source.webp",
+                  "src": "img/tv-start.webp",
                   "width": 1280,
-                  "height": 374,
-                  "alt": "ChillDuck pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                  "height": 720,
+                  "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
                 }
               ]
             },
             {
               "title": "Pošalji svoj TorBox ključ s mobitela",
-              "body": "Televizor pokaže QR kôd: skeniraj ga kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
+              "body": "Skeniraj QR kôd s televizora kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
               "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Na slici je kôd zamućen: skeniraj onaj sa svog televizora.",
               "images": [
                 {
@@ -86,13 +86,13 @@
             },
             {
               "title": "Napravi svoj profil",
-              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga ChillDuck je spreman za gledanje.",
+              "body": "Kad televizor prihvati ključ, odaberi patkicu ili složi svoju i upiši ime. Nakon toga ChillDuck je spreman za gledanje.",
               "images": [
                 {
                   "src": "img/tv-profile.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "Izbor lika za novi profil u ChillDucku"
+                  "alt": "Izbor patkice za novi profil u ChillDucku"
                 }
               ]
             }
@@ -153,19 +153,19 @@
             },
             {
               "title": "Otvori ChillDuck",
-              "body": "Na televizoru otvori ChillDuck među aplikacijama. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "body": "Na televizoru otvori ChillDuck među aplikacijama. Kad ga prvi put otvoriš, nakon patke te dočeka QR kôd za povezivanje TorBoxa.",
               "images": [
                 {
-                  "src": "img/tv-source.webp",
+                  "src": "img/tv-start.webp",
                   "width": 1280,
-                  "height": 374,
-                  "alt": "ChillDuck pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                  "height": 720,
+                  "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
                 }
               ]
             },
             {
               "title": "Pošalji svoj TorBox ključ s mobitela",
-              "body": "Televizor pokaže QR kôd: skeniraj ga kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
+              "body": "Skeniraj QR kôd s televizora kamerom mobitela. Na mobitelu se otvori stranica s tri koraka. Prijavi se na torbox.app, u odjeljku „API key” kopiraj ključ, vrati se na tu stranicu, zalijepi ga i pritisni „Pošalji na televizor”.",
               "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Na slici je kôd zamućen: skeniraj onaj sa svog televizora.",
               "images": [
                 {
@@ -190,13 +190,13 @@
             },
             {
               "title": "Napravi svoj profil",
-              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga ChillDuck je spreman za gledanje. Program na računalu sada možeš zatvoriti.",
+              "body": "Kad televizor prihvati ključ, odaberi patkicu ili složi svoju i upiši ime. Nakon toga ChillDuck je spreman za gledanje. Program na računalu sada možeš zatvoriti.",
               "images": [
                 {
                   "src": "img/tv-profile.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "Izbor lika za novi profil u ChillDucku"
+                  "alt": "Izbor patkice za novi profil u ChillDucku"
                 }
               ],
               "note": "Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika."
@@ -237,7 +237,7 @@
             },
             {
               "title": "Poveži TorBox",
-              "body": "ChillDuck pita odakle uzima filmove: odaberi „Moj TorBox”. Na mobitelu pritisni „Upiši ključ na ovom uređaju”, a na računalu možeš i skenirati kôd mobitelom. Na stranici koja se otvori prijavi se na torbox.app, kopiraj ključ iz odjeljka „API key”, zalijepi ga i pošalji. Zatim odaberi lik i upiši ime za svoj profil.",
+              "body": "Na torbox.app se prijavi i kopiraj ključ iz odjeljka „API key”. Na mobitelu ga zalijepi u ChillDuck i pritisni „Poveži”. Na računalu pritisni „Upiši ključ na ovom uređaju” ili skeniraj kôd mobitelom, pa ga zalijepi na stranici koja se otvori. Zatim odaberi patkicu i upiši ime za svoj profil.",
               "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
               "images": [
                 {

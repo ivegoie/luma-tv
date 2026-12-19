@@ -9,7 +9,7 @@ Samostalno TV sučelje za filmove i serije: katalozi, pretraga, profili, nastava
 ## Pokretanje na televizoru
 
 1. Ako je ChillDuck već dodan na TV, pokreni njegovu ikonu među aplikacijama. Za pregled sučelja dostupna je https://ivegoie.github.io/luma-tv/. Registracija nove ikone ovisi o TV-u i kompatibilnom instalacijskom alatu.
-2. Na pitanje odakle ChillDuck uzima filmove odaberi **Moj TorBox**, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ.
+2. Na prvom ekranu skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ.
 3. Napravi svoj profil i pusti naslov.
 
 Obični torrent izvori ne reproduciraju se izravno u ovoj web aplikaciji. Podrška slike, zvuka i daljinskog ovisi o TV modelu i firmwareu; pokretanje aplikacije potvrđeno je na Hisense VIDAA televizoru, dok kompatibilnost svakog izvora i titlova treba provjeriti na uređaju.

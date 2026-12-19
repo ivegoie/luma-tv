@@ -9,7 +9,7 @@ import webbrowser
 from . import VERSION
 from .installer import Installer, Result, SetupError, TV, resource
 
-BG, PANEL, FG, MUTED, RED = "#0d0d0d", "#1c1c1c", "#f4f4f6", "#a8a8a8", "#FFD43B"  # RED keeps its name; the brand accent is now ChillDuck yellow
+BG, PANEL, FG, MUTED, RED = "#0d0d0d", "#1c1c1c", "#f4f4f6", "#a8a8a8", "#FFB914"  # RED keeps its name; the brand accent is now ChillDuck yellow
 
 class DemoInstaller:
     """Explicit UI preview, isolated from all network and credential operations."""
@@ -37,13 +37,11 @@ class Window:
         style.configure("TProgressbar", troughcolor=PANEL, background=RED, bordercolor=PANEL, lightcolor=RED, darkcolor=RED)
         for name,bg in (("Primary.Luma.TButton",RED),("Quiet.Luma.TButton",PANEL)):
             style.configure(name,background=bg,foreground=BG if bg==RED else FG,borderwidth=0,padding=(18,11),font=("Helvetica",12,"bold" if bg==RED else "normal"),focuscolor=FG)
-            style.map(name,background=[("disabled","#2a2a2a"),("active","#e8bf2f" if bg==RED else "#2e2e2e")],foreground=[("disabled","#747986")])
+            style.map(name,background=[("disabled","#2a2a2a"),("active","#e6a610" if bg==RED else "#2e2e2e")],foreground=[("disabled","#747986")])
         style.configure("Luma.TCombobox", fieldbackground=PANEL, background=PANEL, foreground=FG, arrowcolor=FG, padding=8)
         style.map("Luma.TCombobox", fieldbackground=[("readonly",PANEL)], foreground=[("readonly",FG)], selectbackground=[("readonly",PANEL)])
         header=tk.Frame(root,bg=BG,padx=32,pady=24);header.pack(fill="x")
-        self.logo=tk.PhotoImage(file=str(resource("assets/icon.png")));self.logo=self.logo.subsample(max(1,self.logo.width()//42))
-        tk.Label(header,image=self.logo,bg=BG).pack(side="left",padx=(0,10))
-        tk.Label(header,text="Chill",font=("Helvetica",23,"bold"),fg=FG,bg=BG).pack(side="left");tk.Label(header,text="Duck",font=("Helvetica",23,"bold"),fg=RED,bg=BG).pack(side="left")
+        self.logo=tk.PhotoImage(file=str(resource("assets/logo.png")));tk.Label(header,image=self.logo,bg=BG).pack(side="left")
         tk.Label(header,text="SETUP",font=("Helvetica",11),fg=MUTED,bg=BG).pack(side="left",padx=14)
         tk.Frame(root,bg="#2a2a2a",height=1).pack(fill="x",padx=32)
         layout=tk.Frame(root,bg=BG);layout.pack(fill="both",expand=True,padx=32,pady=26)

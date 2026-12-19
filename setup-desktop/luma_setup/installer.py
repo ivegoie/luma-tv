@@ -200,7 +200,7 @@ def self_test():
     import tkinter
     import paho.mqtt.client
     from sidee_core import client, pairing
-    for name in ("assets/icon.png", "sidee_core/tv-client.bundle", "licenses/SIDEE-MIT.txt", "licenses/PAHO-LICENSE.txt"):
+    for name in ("assets/icon.png", "assets/logo.png", "sidee_core/tv-client.bundle", "licenses/SIDEE-MIT.txt", "licenses/PAHO-LICENSE.txt"):
         if not resource(name).is_file():
             raise RuntimeError("Nedostaje ugrađena datoteka: "+name)
     raw = resource("sidee_core/tv-client.bundle").read_bytes()

@@ -4,7 +4,7 @@ root = Path(SPECPATH).parent
 is_mac = __import__('sys').platform == 'darwin'
 identity = os.environ.get('LUMA_CODESIGN_IDENTITY') or None
 a = Analysis([str(root/'main.py')], pathex=[str(root)], binaries=[],
-    datas=[(str(root/'assets/icon.png'),'assets'),(str(root/'sidee_core/tv-client.bundle'),'sidee_core'),
+    datas=[(str(root/'assets/icon.png'),'assets'),(str(root/'assets/logo.png'),'assets'),(str(root/'sidee_core/tv-client.bundle'),'sidee_core'),
            (str(root/'licenses'),'licenses'),(str(root/'LICENSE'),'.'),(str(root/'README.md'),'.')],
     hiddenimports=['tkinter','tkinter.ttk','tkinter.messagebox','sidee_core.client','sidee_core.pairing'],
     hookspath=[],hooksconfig={},runtime_hooks=[],excludes=[],noarchive=False,optimize=0)

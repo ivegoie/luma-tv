@@ -59,7 +59,7 @@ def build():
         resources=app/'Contents/Resources'
         with (app/'Contents/Info.plist').open('rb') as f:meta=plistlib.load(f)
         if not meta.get('NSLocalNetworkUsageDescription'):raise RuntimeError('Missing network permission description.')
-        for name in ['assets/icon.png','sidee_core/tv-client.bundle','licenses/SIDEE-MIT.txt','licenses/PAHO-LICENSE.txt']:
+        for name in ['assets/icon.png','assets/logo.png','sidee_core/tv-client.bundle','licenses/SIDEE-MIT.txt','licenses/PAHO-LICENSE.txt']:
             if not (resources/name).is_file():raise RuntimeError('Missing bundled resource: '+name)
         if not list(app.rglob('init.tcl')) or not list(app.rglob('tk.tcl')):raise RuntimeError('Missing Tcl/Tk runtime.')
         run('codesign','--verify','--deep','--strict',app)
