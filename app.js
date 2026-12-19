@@ -796,20 +796,27 @@
   var autoplay=E.autoplayGuard(3),SOUNDS={move:[1000,760,.055,.09],ok:[620,930,.13,.125],back:[760,480,.12,.1]},uiAudio=null; // half as loud as first shipped, at the owner's request
   function uiSound(kind){if(config.uiSounds===false||state.player)return;try{var A=window.AudioContext||window.webkitAudioContext,s=SOUNDS[kind];if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
       var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
-  // The start, once per launch, after a second of dark: the duck appears, its sunglasses drop on with a quack, and the ChillDuck wordmark follows.
+  // The start, once per launch, after a second of dark: the duck swims in, its sunglasses fall on crooked, it flicks them straight and quacks the name out.
   // At the end the whole mark flies to the logo in the top bar, or just fades where there is none.
   // Nothing interrupts it (the owner's choice): keys are swallowed while it runs, and it lets go after seven seconds whatever happens.
   var introOn=false,keysHeld=false; // keysHeld: a short show (the quiz's wheel) is running and the remote waits for it
   function startIntro(){var intro=document.getElementById('intro'),again=false,started=false,sound=config.introSound!==false;if(!intro)return;try{again=sessionStorage.getItem('luma-intro')==='1';sessionStorage.setItem('luma-intro','1');}catch(_){}
     if(again){intro.remove();return;}document.body.classList.add('intro-on');introOn=true;setTimeout(function(){introOn=false;},7000);
     function end(wait){introOn=false;setTimeout(function(){intro.remove();document.body.classList.remove('intro-on');},wait);}
-    function land(){try{var mark=intro.querySelector('b'),brand=document.querySelector('.topbar .brand'),a=mark.getBoundingClientRect(),b=brand&&brand.getBoundingClientRect(),still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;mark.style.animationPlayState='paused';intro.classList.add('out'); // the slow drift stops here, or the mark would land a little too big
-        if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,flight=mark.parentNode;flight.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+scale+')';}else intro.classList.add('fade');}catch(_){}
+    var still=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // The duck lands exactly on the logo's duck, so nothing jumps when the real logo takes over.
+    function land(){try{var brand=document.querySelector('.topbar .brand'),goal=brand&&brand.querySelector('.duck'),word=brand&&brand.querySelector('.brand-word'),flight=intro.querySelector('span'),a=intro.querySelector('.duck').getBoundingClientRect(),b=goal&&goal.getBoundingClientRect(),c=flight.getBoundingClientRect();intro.classList.add('out');
+        if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,x=c.left+c.width/2,y=c.top+c.height/2;if(word&&getComputedStyle(word).opacity==='0')intro.classList.add('duck-only');flight.style.transform='translate('+(b.left-x-scale*(a.left-x))+'px,'+(b.top-y-scale*(a.top-y))+'px) scale('+scale+')';}else intro.classList.add('fade');}catch(_){}
       end(740);}
-    function go(){if(started)return;started=true;intro.classList.add('play');setTimeout(land,3100);}
+    function go(){if(started)return;started=true;intro.classList.add('play');setTimeout(land,still?2000:3700);if(!sound)return;
+      if(still)setTimeout(quack,400);else{setTimeout(tock,1650);setTimeout(quack,2430);}} // the moments in styles.css when the sunglasses land and the beak opens
     // One second of plain dark first: a TV is still switching to the app when the page appears, and the opening was being missed.
-    // The quack lands with the sunglasses (0.86 s into the picture); a browser that wants a key press first stays silent.
-    setTimeout(function(){go();if(sound)setTimeout(quack,860);},1000);}
+    // A browser that wants a key press before sound stays silent.
+    setTimeout(go,1000);}
+  // The sunglasses landing on the beak: one short wooden knock.
+  function tock(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
+    var c=uiAudio,t=c.currentTime+.02,osc=c.createOscillator(),out=c.createGain();osc.type='triangle';osc.frequency.setValueAtTime(900,t);osc.frequency.exponentialRampToValueAtTime(380,t+.05);
+    out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(.2,t+.004);out.gain.exponentialRampToValueAtTime(.0001,t+.09);osc.connect(out);out.connect(c.destination);osc.start(t);osc.stop(t+.1);}catch(_){}}
   // A short synthesized quack: a falling, buzzy sawtooth through two nasal formants. No file to load, and it works offline.
   function quack(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;uiAudio=uiAudio||new A();if(uiAudio.state==='suspended')uiAudio.resume();
     var c=uiAudio,t=c.currentTime+.02,osc=c.createOscillator(),wobble=c.createOscillator(),depth=c.createGain(),out=c.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(470,t);osc.frequency.linearRampToValueAtTime(560,t+.04);osc.frequency.exponentialRampToValueAtTime(300,t+.24);
