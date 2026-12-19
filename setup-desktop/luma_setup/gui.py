@@ -9,7 +9,7 @@ import webbrowser
 from . import VERSION
 from .installer import Installer, Result, SetupError, TV, resource
 
-BG, PANEL, FG, MUTED, RED = "#0b0c10", "#151820", "#f4f4f6", "#a1a6b3", "#f3444e"
+BG, PANEL, FG, MUTED, RED = "#0d0d0d", "#1c1c1c", "#f4f4f6", "#a8a8a8", "#FFD43B"  # RED keeps its name; the brand accent is now ChillDuck yellow
 
 class DemoInstaller:
     """Explicit UI preview, isolated from all network and credential operations."""
@@ -31,21 +31,21 @@ class Window:
         self.step = 0
         self.tv = None
         self.tvs = []
-        root.title("LUMA Setup");root.geometry("850x620");root.minsize(780,590);root.configure(bg=BG)
+        root.title("ChillDuck Setup");root.geometry("850x620");root.minsize(780,590);root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(root);style.theme_use("clam")
         style.configure("TProgressbar", troughcolor=PANEL, background=RED, bordercolor=PANEL, lightcolor=RED, darkcolor=RED)
         for name,bg in (("Primary.Luma.TButton",RED),("Quiet.Luma.TButton",PANEL)):
-            style.configure(name,background=bg,foreground=FG,borderwidth=0,padding=(18,11),font=("Helvetica",12,"bold" if bg==RED else "normal"),focuscolor=FG)
-            style.map(name,background=[("disabled","#292d38"),("active","#d93843" if bg==RED else "#343947")],foreground=[("disabled","#747986")])
+            style.configure(name,background=bg,foreground=BG if bg==RED else FG,borderwidth=0,padding=(18,11),font=("Helvetica",12,"bold" if bg==RED else "normal"),focuscolor=FG)
+            style.map(name,background=[("disabled","#2a2a2a"),("active","#e8bf2f" if bg==RED else "#2e2e2e")],foreground=[("disabled","#747986")])
         style.configure("Luma.TCombobox", fieldbackground=PANEL, background=PANEL, foreground=FG, arrowcolor=FG, padding=8)
         style.map("Luma.TCombobox", fieldbackground=[("readonly",PANEL)], foreground=[("readonly",FG)], selectbackground=[("readonly",PANEL)])
         header=tk.Frame(root,bg=BG,padx=32,pady=24);header.pack(fill="x")
         self.logo=tk.PhotoImage(file=str(resource("assets/icon.png")));self.logo=self.logo.subsample(max(1,self.logo.width()//42))
         tk.Label(header,image=self.logo,bg=BG).pack(side="left",padx=(0,10))
-        tk.Label(header,text="LUMA",font=("Helvetica",23,"bold"),fg=FG,bg=BG).pack(side="left")
+        tk.Label(header,text="Chill",font=("Helvetica",23,"bold"),fg=FG,bg=BG).pack(side="left");tk.Label(header,text="Duck",font=("Helvetica",23,"bold"),fg=RED,bg=BG).pack(side="left")
         tk.Label(header,text="SETUP",font=("Helvetica",11),fg=MUTED,bg=BG).pack(side="left",padx=14)
-        tk.Frame(root,bg="#292d38",height=1).pack(fill="x",padx=32)
+        tk.Frame(root,bg="#2a2a2a",height=1).pack(fill="x",padx=32)
         layout=tk.Frame(root,bg=BG);layout.pack(fill="both",expand=True,padx=32,pady=26)
         sidebar=tk.Frame(layout,bg=BG,width=182);sidebar.pack(side="left",fill="y");sidebar.pack_propagate(False)
         self.labels=[]
@@ -76,7 +76,7 @@ class Window:
 
     def search_screen(self):
         self.clear(0)
-        self.label(self.body,"LUMA na tvom TV-u.",size=30,bold=True)
+        self.label(self.body,"ChillDuck na tvom TV-u.",size=30,bold=True)
         self.label(self.body,"Upali televizor i poveži ga na istu kućnu mrežu kao računalo.",color=MUTED)
         self.tv_choice=tk.StringVar()
         self.combo=ttk.Combobox(self.body,textvariable=self.tv_choice,state="readonly",style="Luma.TCombobox",font=("Helvetica",12));self.combo.pack(fill="x",pady=(12,12))
@@ -135,12 +135,12 @@ class Window:
         if self.busy:return
         pin=self.pin.get();self.pin.delete(0,"end");self.installing=True
         self.retry.configure(state="disabled")
-        self.work(lambda:self.backend.confirm_and_install(pin),self.done,"Potvrđujem PIN i dodajem LUMA ikonu…")
+        self.work(lambda:self.backend.confirm_and_install(pin),self.done,"Potvrđujem PIN i dodajem ChillDuck ikonu…")
 
     def done(self,result):
         self.installing=False;self.clear(2)
-        self.label(self.body,"LUMA je već na TV-u." if result.already else "LUMA je na tvom TV-u.",size=29,bold=True)
-        self.label(self.body,"Pokreni LUMA ikonu i poveži svoj TorBox. Računalo nakon instalacije možeš ugasiti.",color=MUTED)
+        self.label(self.body,"ChillDuck je već na TV-u." if result.already else "ChillDuck je na tvom TV-u.",size=29,bold=True)
+        self.label(self.body,"Pokreni ChillDuck ikonu i poveži svoj TorBox. Računalo nakon instalacije možeš ugasiti.",color=MUTED)
         self.primary=self.button(self.body,"Otvori LUMU na TV-u",self.launch);self.primary.pack(fill="x",pady=(22,12))
         self.button(self.body,"Zatvori",self.close,quiet=True).pack(fill="x")
         self.progress=ttk.Progressbar(self.body,mode="indeterminate");self.progress.pack(fill="x",pady=20)
@@ -174,13 +174,13 @@ class Window:
                     self.status(str(error) if isinstance(error,SetupError) else "Povezivanje nije uspjelo. Provjeri TV i mrežu pa pokušaj ponovno.")
                     if hasattr(self,"retry") and self.retry.winfo_exists():self.retry.configure(state="normal")
                     if isinstance(error,SetupError) and error.uncertain:
-                        self.primary.configure(text="Provjeri instalaciju",command=lambda:self.work(self.backend.verify,self.done,"Provjeravam LUMA ikonu…"))
+                        self.primary.configure(text="Provjeri instalaciju",command=lambda:self.work(self.backend.verify,self.done,"Provjeravam ChillDuck ikonu…"))
                 else:success(result)
         except queue.Empty:pass
         self.root.after(100,self.poll)
 
     def licenses(self):
-        w=tk.Toplevel(self.root);w.title("LUMA Setup · licence");w.geometry("650x460")
+        w=tk.Toplevel(self.root);w.title("ChillDuck Setup · licence");w.geometry("650x460")
         text=tk.Text(w,wrap="word",font=("Helvetica",11),bg=PANEL,fg=FG,padx=18,pady=18);text.pack(fill="both",expand=True)
         for name in ("SIDEE-MIT.txt","PAHO-LICENSE.txt"):
             text.insert("end",name+"\n\n"+resource("licenses/"+name).read_text(encoding="utf-8")+"\n\n")
@@ -194,5 +194,5 @@ def run(demo=False):
     root=tk.Tk()
     try:backend=DemoInstaller() if demo else Installer()
     except Exception as error:
-        root.withdraw();messagebox.showerror("LUMA Setup",str(error) if isinstance(error,SetupError) else "Program se ne može pripremiti. Provjeri pristup svojoj korisničkoj mapi.");root.destroy();return 1
+        root.withdraw();messagebox.showerror("ChillDuck Setup",str(error) if isinstance(error,SetupError) else "Program se ne može pripremiti. Provjeri pristup svojoj korisničkoj mapi.");root.destroy();return 1
     Window(root,backend,demo);root.mainloop();return 0

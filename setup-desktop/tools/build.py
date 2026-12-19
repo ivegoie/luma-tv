@@ -33,29 +33,29 @@ def build():
                 shutil.copy2(distribution.locate_file(file),ROOT/'licenses'/f'{label}-LICENSE.txt');break
     png=(ROOT/'assets/icon-windows.png').read_bytes()
     if sys.platform=='darwin':
-        iconset=ROOT/'build/LUMA Setup.iconset';iconset.mkdir(exist_ok=True)
+        iconset=ROOT/'build/ChillDuck Setup.iconset';iconset.mkdir(exist_ok=True)
         for size in (16,32,128,256,512):
             for scale in (1,2):
                 suffix='@2x' if scale==2 else ''
                 run('sips','-z',size*scale,size*scale,ROOT/'assets/icon.png','--out',iconset/f'icon_{size}x{size}{suffix}.png',stdout=subprocess.DEVNULL)
-        run('iconutil','-c','icns',iconset,'-o',ROOT/'build/LUMA Setup.icns')
+        run('iconutil','-c','icns',iconset,'-o',ROOT/'build/ChillDuck Setup.icns')
     else:
         # Windows supports a PNG image embedded in an ICO container.
         width,height=struct.unpack('>II',png[16:24])
         if max(width,height)>256:
             raise RuntimeError('Windows ICO source must be 256px or smaller.')
         header=struct.pack('<HHH',0,1,1)+struct.pack('<BBBBHHII',width%256,height%256,0,0,1,32,len(png),22)
-        (ROOT/'build/LUMA Setup.ico').write_bytes(header+png)
+        (ROOT/'build/ChillDuck Setup.ico').write_bytes(header+png)
     run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','--distpath',ROOT/'dist',
         '--workpath',ROOT/'build/pyinstaller',ROOT/'packaging/luma.spec',cwd=ROOT)
     dist=ROOT/'dist';out=ROOT/'release';out.mkdir(exist_ok=True)
     if sys.platform=='win32':
-        executable=dist/'LUMA Setup.exe'
+        executable=dist/'ChillDuck Setup.exe'
         run(executable,'--self-test',timeout=30)
         run(executable,'--gui-self-test',timeout=30)
-        shutil.copy2(executable,out/'LUMA-Setup-Windows-x64.exe')
+        shutil.copy2(executable,out/'ChillDuck-Setup-Windows-x64.exe')
     else:
-        app=dist/'LUMA Setup.app';executable=app/'Contents/MacOS/LUMA Setup'
+        app=dist/'ChillDuck Setup.app';executable=app/'Contents/MacOS/ChillDuck Setup'
         resources=app/'Contents/Resources'
         with (app/'Contents/Info.plist').open('rb') as f:meta=plistlib.load(f)
         if not meta.get('NSLocalNetworkUsageDescription'):raise RuntimeError('Missing network permission description.')
@@ -66,18 +66,18 @@ def build():
         run(executable,'--self-test',timeout=30)
         run(executable,'--gui-self-test',timeout=30)
         arch='arm64' if platform.machine()=='arm64' else 'x64'
-        archive=out/f'LUMA-Setup-Mac-{arch}.app.zip'
+        archive=out/f'ChillDuck-Setup-Mac-{arch}.app.zip'
         run('ditto','-c','-k','--sequesterRsrc','--keepParent',app,archive)
         with tempfile.TemporaryDirectory(prefix='luma-setup-dmg-') as tmp:
-            stage=Path(tmp)/'LUMA Setup';stage.mkdir()
+            stage=Path(tmp)/'ChillDuck Setup';stage.mkdir()
             run('ditto',app,stage/app.name)
             (stage/'Applications').symlink_to('/Applications',target_is_directory=True)
             shutil.copy2(ROOT/'README.md',stage/'README.md')
-            run('hdiutil','create','-volname','LUMA Setup','-srcfolder',stage,'-format','UDZO','-ov',out/f'LUMA-Setup-Mac-{arch}.dmg')
-        run('hdiutil','verify',out/f'LUMA-Setup-Mac-{arch}.dmg')
+            run('hdiutil','create','-volname','ChillDuck Setup','-srcfolder',stage,'-format','UDZO','-ov',out/f'ChillDuck-Setup-Mac-{arch}.dmg')
+        run('hdiutil','verify',out/f'ChillDuck-Setup-Mac-{arch}.dmg')
     hashes=[]
     for file in sorted(out.iterdir()):
         if file.suffix in ('.exe','.dmg','.zip'):hashes.append(hashlib.sha256(file.read_bytes()).hexdigest()+'  '+file.name)
     (out/'SHA256SUMS.txt').write_text('\n'.join(hashes)+'\n')
-    print('Built self-contained LUMA Setup; no TV was contacted.')
+    print('Built self-contained ChillDuck Setup; no TV was contacted.')
 if __name__=='__main__':build()

@@ -4,28 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0c10">
-<title>LUMA kviz</title>
+<meta name="theme-color" content="#0d0d0d">
+<title>ChillDuck kviz</title>
 <style>
-  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0d0d0d;color:#f5f5f7}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
   header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
-  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
-  #status{font-size:14px;color:#a3a9b8}
+  .brand{font-weight:700;font-size:26px;letter-spacing:-.01em;color:#f5f5f7}.brand i{font-style:normal;color:#FFD43B}
+  #status{font-size:14px;color:#a8a8a8}
   main{width:100%;max-width:360px;margin:auto 0;padding:32px 0}
   h1{margin:0 0 24px;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-  p{margin:-12px 0 24px;font-size:16px;line-height:24px;color:#a3a9b8}
+  p{margin:-12px 0 24px;font-size:16px;line-height:24px;color:#a8a8a8}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  button{font:inherit;color:inherit;border:0;background:#22252e;min-height:72px;padding:12px;border-radius:16px;font-size:18px;font-weight:600;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
-  button:active{transform:scale(.97);background:#3d4352}
+  button{font:inherit;color:inherit;border:0;background:#222222;min-height:72px;padding:12px;border-radius:16px;font-size:18px;font-weight:600;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
+  button:active{transform:scale(.97);background:#3d3d3d}
   button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-  button.quiet{width:100%;min-height:56px;font-size:16px;font-weight:500;color:#c6c8d1}
+  button.quiet{width:100%;min-height:56px;font-size:16px;font-weight:500;color:#c9c9c9}
   @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="brand">LUMA</div><div id="status" role="status">Spajam…</div></header>
+<header><div class="brand">Chill<i>Duck</i></div><div id="status" role="status">Spajam…</div></header>
 <main id="main"></main>
 <script>
 // One viewer's side of the "Gledajmo zajedno" quiz. The address carries the channel the TV opened (#<id>); this page asks the TV who is

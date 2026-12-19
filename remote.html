@@ -4,57 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0c10">
+<meta name="theme-color" content="#0d0d0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="LUMA daljinski">
-<title>LUMA daljinski</title>
+<meta name="apple-mobile-web-app-title" content="ChillDuck daljinski">
+<title>ChillDuck daljinski</title>
 <style>
-  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0d0d0d;color:#f5f5f7}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:24px;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
   header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
-  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
-  #status{font-size:14px;color:#a3a9b8}
-  button{font:inherit;color:inherit;border:0;background:#22252e;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
-  button:active,button.held{transform:scale(.96);background:#3d4352}
+  .brand{font-weight:700;font-size:26px;letter-spacing:-.01em;color:#f5f5f7}.brand i{font-style:normal;color:#FFD43B}
+  #status{font-size:14px;color:#a8a8a8}
+  button{font:inherit;color:inherit;border:0;background:#222222;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform 120ms cubic-bezier(.23,1,.32,1),background-color 120ms}
+  button:active,button.held{transform:scale(.96);background:#3d3d3d}
   button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   svg{width:28px;height:28px;fill:currentColor;flex:none}
   .pad{width:min(100%,320px);aspect-ratio:1;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px}
   .pad button{border-radius:16px}
   .pad .up{grid-area:1/2}.pad .left{grid-area:2/1}.pad .ok{grid-area:2/2}.pad .right{grid-area:2/3}.pad .down{grid-area:3/2}
   .pad .ok{background:#f5f5f7;color:#111;font-size:22px;font-weight:700;border-radius:50%}
-  .pad .ok:active,.pad .ok.held{background:#c6c8d1}
+  .pad .ok:active,.pad .ok.held{background:#c9c9c9}
   .left svg{transform:rotate(-90deg)}.right svg{transform:rotate(90deg)}.down svg{transform:rotate(180deg)}
   .row{width:min(100%,320px);display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .row button{min-height:56px;border-radius:12px;font-size:17px;font-weight:600}
-  .row.small button{min-height:48px;font-size:15px;font-weight:500;color:#c6c8d1}
+  .row.small button{min-height:48px;font-size:15px;font-weight:500;color:#c9c9c9}
   form{width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:8px}
   /* 16px and up, so the phone does not zoom the page when the box is tapped */
-  input{min-width:0;font:inherit;font-size:17px;padding:14px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none;-webkit-user-select:text;user-select:text}
+  input{min-width:0;font:inherit;font-size:17px;padding:14px;border-radius:12px;border:1px solid #474747;background:#171717;color:#f5f5f7;outline:none;-webkit-user-select:text;user-select:text}
   input:focus{border-color:#f5f5f7}
   form button{padding:0 18px;border-radius:12px;font-size:16px;font-weight:600}
   /* What the TV is playing, with a bar to drag to another place in it. Hidden while nothing plays. */
-  #now{width:min(100%,320px);display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;background:#171a22}
+  #now{width:min(100%,320px);display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center;padding:12px;border-radius:16px;background:#171717}
   #now[hidden]{display:none}
-  #now img{grid-row:1/3;width:48px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#22252e}
+  #now img{grid-row:1/3;width:48px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#222222}
   #now strong{align-self:end;font-size:16px;line-height:20px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #now span{align-self:start;font-size:13px;line-height:16px;color:#a3a9b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #now input{grid-column:1/3;width:100%;height:36px;margin:4px 0 0;padding:0;border:0;background:none;accent-color:#e73847}
-  #now div{grid-column:1/3;display:flex;justify-content:space-between;font-size:13px;line-height:16px;color:#a3a9b8;font-variant-numeric:tabular-nums}
+  #now span{align-self:start;font-size:13px;line-height:16px;color:#a8a8a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #now input{grid-column:1/3;width:100%;height:36px;margin:4px 0 0;padding:0;border:0;background:none;accent-color:#FFD43B}
+  #now div{grid-column:1/3;display:flex;justify-content:space-between;font-size:13px;line-height:16px;color:#a8a8a8;font-variant-numeric:tabular-nums}
   /* Titles found on the phone; a tap opens one on the TV. */
   #found{width:min(100%,320px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
   #found:empty{display:none}
   #found button{display:block;min-width:0;padding:0;background:none;border-radius:8px;text-align:left}
-  #found img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#22252e}
-  #found span{display:block;margin-top:4px;font-size:12px;line-height:16px;color:#c6c8d1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #hint{width:min(100%,320px);margin:-12px 0 0;font-size:13px;line-height:20px;color:#a3a9b8}
+  #found img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#222222}
+  #found span{display:block;margin-top:4px;font-size:12px;line-height:16px;color:#c9c9c9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hint{width:min(100%,320px);margin:-12px 0 0;font-size:13px;line-height:20px;color:#a8a8a8}
   #hint:empty{display:none}
   @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="brand">LUMA</div><div id="status" role="status">Spajam…</div></header>
+<header><div class="brand">Chill<i>Duck</i></div><div id="status" role="status">Spajam…</div></header>
 <section id="now" hidden aria-label="Sad svira">
   <img id="now-art" alt="">
   <strong id="now-title"></strong>

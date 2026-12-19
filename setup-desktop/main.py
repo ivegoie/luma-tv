@@ -1,4 +1,4 @@
-"""LUMA Setup desktop entry point."""
+"""ChillDuck Setup desktop entry point."""
 import sys
 if __name__ == "__main__":
     if "--gui-self-test" in sys.argv:

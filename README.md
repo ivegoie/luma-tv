@@ -1,4 +1,6 @@
-# LUMA
+# ChillDuck
+
+*Sit back. Press play. Chill.* (Projekt se prije zvao LUMA.)
 
 [Otvori aplikaciju](https://ivegoie.github.io/luma-tv/)
 
@@ -6,8 +8,8 @@ Samostalno TV sučelje za filmove i serije: katalozi, pretraga, profili, nastava
 
 ## Pokretanje na televizoru
 
-1. Ako je LUMA već dodana na TV, pokreni njezinu ikonu među aplikacijama. Za pregled sučelja dostupna je https://ivegoie.github.io/luma-tv/. Registracija nove ikone ovisi o TV-u i kompatibilnom instalacijskom alatu.
-2. Na pitanje odakle LUMA uzima filmove odaberi **Moj TorBox**, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ.
+1. Ako je ChillDuck već dodan na TV, pokreni njegovu ikonu među aplikacijama. Za pregled sučelja dostupna je https://ivegoie.github.io/luma-tv/. Registracija nove ikone ovisi o TV-u i kompatibilnom instalacijskom alatu.
+2. Na pitanje odakle ChillDuck uzima filmove odaberi **Moj TorBox**, skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ.
 3. Napravi svoj profil i pusti naslov.
 
 Obični torrent izvori ne reproduciraju se izravno u ovoj web aplikaciji. Podrška slike, zvuka i daljinskog ovisi o TV modelu i firmwareu; pokretanje aplikacije potvrđeno je na Hisense VIDAA televizoru, dok kompatibilnost svakog izvora i titlova treba provjeriti na uređaju.
@@ -22,7 +24,7 @@ Automatski pregled dostupan je na TV rasporedu od 900 px širine, uz vidljiv pla
 
 Hrvatski titlovi automatski se biraju iz dostupnih ugrađenih/HLS traka i Stremio dodataka. SRT i WebVTT učitavaju se izravno bez lokalnog streaming servera ako izvor dopušta HTTPS/CORS pristup. Tipka **Titlovi** omogućuje ručni izbor ili isključivanje, a **Postavke → Titlovi** sprema zadani izbor. Hrvatski mora postojati i odgovarati izdanju videa; Podržan je i osnovni tekst ASS/SSA prijevoda bez složenih stilova; arhive nisu podržane.
 
-Brže kretanje kroz redove daljinskim, prilagodljiviji raspored i kratke animacije koje poštuju smanjeno kretanje. Za nadogradnju zatvori i ponovno otvori LUMU; postojeća ikona i prijava ostaju.
+Brže kretanje kroz redove daljinskim, prilagodljiviji raspored i kratke animacije koje poštuju smanjeno kretanje. Za nadogradnju zatvori i ponovno otvori ChillDuck; postojeća ikona i prijava ostaju.
 
 ## Račun i privatnost
 
@@ -32,7 +34,7 @@ Prijava i sinkronizacija idu izravno prema Stremiju. Repozitorij ne sadrži kori
 
 Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.7**.
 
-LUMA je neovisni projekt; nije službena aplikacija Stremija, VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka hls.js i pako nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
+ChillDuck je neovisni projekt; nije službena aplikacija Stremija, VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka hls.js i pako nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
 
 Postavke su na jednoj stranici, sa sažetim nazivima i svim opcijama odmah dostupnima. Normalni pregled naslova nema oznake izvora, stalne poruke o reprodukciji ni upute za daljinski.
 
@@ -54,7 +56,7 @@ Pretraga 0.6.1 automatski kreće pet sekundi nakon zadnjeg znaka; početna uputa
 
 ## Zvuk i traileri 0.6.2
 
-Automatski odabir daje niži prioritet izvorima čije audiooznake uređaj prijavljuje kao nepodržane. Zadržana je kvaliteta do 4K i ručni izbor. Oznake izvora i prijava podrške nisu jamstvo uspješne reprodukcije; LUMA ne pretvara zvuk na TV-u. Player pokreće video s uključenim zvukom i, kada je dostupan popis audiozapisa, uključi prvi samo ako nijedan već nije odabran.
+Automatski odabir daje niži prioritet izvorima čije audiooznake uređaj prijavljuje kao nepodržane. Zadržana je kvaliteta do 4K i ručni izbor. Oznake izvora i prijava podrške nisu jamstvo uspješne reprodukcije; ChillDuck ne pretvara zvuk na TV-u. Player pokreće video s uključenim zvukom i, kada je dostupan popis audiozapisa, uključi prvi samo ako nijedan već nije odabran.
 
 Izravni video/HLS trailer ima prednost kad ga metapodaci dodatka već sadrže. Za ostale ostaje YouTube. Nema novog servisa ni pretplate.
 
@@ -66,7 +68,7 @@ Izvorni TV projekti nalaze se u `platforms/`. Probni Android TV / Google TV APK 
 
 ## LUMA Setup za Windows i Mac
 
-[Preuzmi LUMA Setup 0.1.1](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1). Za VIDAA instalaciju korisnik pokreće jedan program s ugrađenim Sideeom i Pythonom, odabire TV, unosi PIN i potvrđuje dodavanje LUMA ikone. Zasebno preuzimanje Sideea nije potrebno. Izvorni kod i licence su u `setup-desktop/`.
+[Preuzmi LUMA Setup 0.1.1](https://github.com/ivegoie/luma-tv/releases/tag/luma-setup-v0.1.1). Za VIDAA instalaciju korisnik pokreće jedan program s ugrađenim Sideeom i Pythonom, odabire TV, unosi PIN i potvrđuje dodavanje ChillDuck ikone. Zasebno preuzimanje Sideea nije potrebno. Izvorni kod i licence su u `setup-desktop/`.
 
 Windows x64 i obje Mac inačice prošle su 16 testova postupka te provjere stvarnog samostalnog programa i grafičkog sučelja u svojem Windows/Mac okruženju. Novi omot još nije potvrđen na fizičkom TV-u. Probna izdanja nemaju Windows Authenticode / Apple Developer ID i notarizaciju, pa prvo otvaranje može tražiti dodatnu potvrdu sustava. Mac zahtijeva macOS 15+. Podrška VIDAA modela ovisi o firmwareu.
 
@@ -112,9 +114,9 @@ Provjera: 159 testova i izolirani preglednik s uključenim TV načinom. U scenar
 
 ## Brži prvi prikaz kataloga · 0.7.4
 
-Nakon prvog uspješnog učitavanja LUMA pamti najviše dva početna reda s po 24 naslova. Pri ponovnom otvaranju odmah prikazuje taj mali pregled, a svježi katalog dohvaća u pozadini. Prvo otvaranje bez spremljenog pregleda i dalje ovisi o brzini dodatka. Fokusirana kartica i njezin trailer ne precrtavaju se kad stigne osvježenje. Postojeće lagane animacije nisu mijenjane.
+Nakon prvog uspješnog učitavanja ChillDuck pamti najviše dva početna reda s po 24 naslova. Pri ponovnom otvaranju odmah prikazuje taj mali pregled, a svježi katalog dohvaća u pozadini. Prvo otvaranje bez spremljenog pregleda i dalje ovisi o brzini dodatka. Fokusirana kartica i njezin trailer ne precrtavaju se kad stigne osvježenje. Postojeće lagane animacije nisu mijenjane.
 
-Pregled je lokalni i vezan uz točan račun i konfiguraciju dodataka. Odjava ili promjena računa ga briše, a druga konfiguracija ga ne može koristiti. Svaki red vrijedi najviše 24 sata. Za prijavu bez trajnog spremanja pregled ostaje samo u memoriji. Sadrži samo sažete metapodatke, javne podržane slike i YouTube identifikatore; nema izravnih video/trailer poveznica, adresa dodataka s ključevima, epizoda, povijesti ni napretka. Puna ograničena veličina je 96.000 znakova JSON-a (do približno 192 KB za UTF-16 tekst). Nedostatak prostora ne isključuje postojeće spremanje Stremio prijave; LUMA nastavlja preko mreže. Neuspjela mrežna obnova može zadržati još važeći pregled, a potvrđeno prazni katalozi uklanjaju stari pregled.
+Pregled je lokalni i vezan uz točan račun i konfiguraciju dodataka. Odjava ili promjena računa ga briše, a druga konfiguracija ga ne može koristiti. Svaki red vrijedi najviše 24 sata. Za prijavu bez trajnog spremanja pregled ostaje samo u memoriji. Sadrži samo sažete metapodatke, javne podržane slike i YouTube identifikatore; nema izravnih video/trailer poveznica, adresa dodataka s ključevima, epizoda, povijesti ni napretka. Puna ograničena veličina je 96.000 znakova JSON-a (do približno 192 KB za UTF-16 tekst). Nedostatak prostora ne isključuje postojeće spremanje Stremio prijave; ChillDuck nastavlja preko mreže. Neuspjela mrežna obnova može zadržati još važeći pregled, a potvrđeno prazni katalozi uklanjaju stari pregled.
 
 Uklonjeni su dvostruko početno iscrtavanje, ponovljeno čitanje biblioteke i nepotrebna kopija biblioteke pri početku sinkronizacije. Početni katalozi imaju prednost pred ostalim zahtjevima; postojeći zadani katalog i zadnji spremljeni početni izvori obrađuju se ranije. Svi korisnikovi dodaci i dalje ostaju dostupni. Prvi pristigli katalog više nema obveznu dodatnu stanku od 80 ms.
 

@@ -35,7 +35,7 @@ class InstanceLock:
                 fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except OSError:
             self.file.close()
-            raise SetupError('LUMA Setup je već otvoren. Koristi postojeći prozor.') from None
+            raise SetupError('ChillDuck Setup je već otvoren. Koristi postojeći prozor.') from None
     def close(self):self.file.close()
 
 def resource(name):
@@ -47,6 +47,7 @@ def profile_path():
     if override:
         return Path(override).expanduser().resolve()
     if sys.platform == "win32":
+        # The folder keeps its LUMA name so a TV paired before the ChillDuck rename stays paired.
         return Path(os.environ.get("LOCALAPPDATA", Path.home()/"AppData"/"Local")) / "LUMA Setup"
     if sys.platform == "darwin":
         return Path.home()/"Library"/"Application Support"/"LUMA Setup"
@@ -160,19 +161,19 @@ class Installer:
             if existing:
                 if all(self.client.tile_matches_request(a, APP_ID, APP_URL) for a in existing):
                     return Result(True, len(before))
-                raise SetupError("Postojeća LUMA ima drugu ili nepoznatu adresu. Ništa nije promijenjeno.")
+                raise SetupError("Postojeći ChillDuck ima drugu ili nepoznatu adresu. Ništa nije promijenjeno.")
             # Back up only in the app's private state. The public program never contains these data.
             private_json(self.state/"backups"/("apps-"+str(time.time_ns())+".json"), before)
             try:
-                after = self.client.add_tile(self.session, APP_ID, "LUMA", APP_URL, ICON_URL)
+                after = self.client.add_tile(self.session, APP_ID, "ChillDuck", APP_URL, ICON_URL)
             except Exception:
-                raise SetupError("TV nije potvrdio dovršetak. Provjeri postoji li LUMA ikona prije ponovne instalacije.", uncertain=True) from None
+                raise SetupError("TV nije potvrdio dovršetak. Provjeri postoji li ChillDuck ikona prije ponovne instalacije.", uncertain=True) from None
             if not isinstance(after, list) or not any(self.client.tile_matches_request(a, APP_ID, APP_URL) for a in after):
-                raise SetupError("TV nije potvrdio LUMA ikonu. Provjeri instalaciju; naredba se neće automatski ponoviti.", uncertain=True)
+                raise SetupError("TV nije potvrdio ChillDuck ikonu. Provjeri instalaciju; naredba se neće automatski ponoviti.", uncertain=True)
             previous = {str(a["appId"]) for a in before}
             current = {str(a.get("appId")) for a in after if isinstance(a, dict)}
             if not previous.issubset(current):
-                raise SetupError("LUMA je dodana, ali TV nije vratio potpun popis prethodnih aplikacija. Provjeri TV ručno.", uncertain=True)
+                raise SetupError("ChillDuck je dodan, ali TV nije vratio potpun popis prethodnih aplikacija. Provjeri TV ručno.", uncertain=True)
             return Result(False, len(after))
         finally:
             self.lock.release()
@@ -182,12 +183,12 @@ class Installer:
             raise SetupError("Ponovno poveži TV ako je veza istekla.")
         apps = self._apps()
         if not any(self.client.tile_matches_request(a, APP_ID, APP_URL) for a in apps):
-            raise SetupError("LUMA ikona nije potvrđena na TV-u.")
+            raise SetupError("ChillDuck ikona nije potvrđena na TV-u.")
         return Result(True, len(apps))
 
     def launch(self):
         self.verify()
-        self.client.launch_tile(self.session, APP_ID, "LUMA", APP_URL)
+        self.client.launch_tile(self.session, APP_ID, "ChillDuck", APP_URL)
 
     def close(self):
         self.closed = True
@@ -207,5 +208,5 @@ def self_test():
     if b"-----END CERTIFICATE-----" not in decoded or b"PRIVATE KEY-----" not in decoded:
         raise RuntimeError("Ugrađeni certifikat nije ispravan.")
     del decoded
-    print("LUMA Setup: bundled Python/Tk, MQTT, certificate and licenses OK. No TV contacted.")
+    print("ChillDuck Setup: bundled Python/Tk, MQTT, certificate and licenses OK. No TV contacted.")
     return 0

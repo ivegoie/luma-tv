@@ -2,10 +2,10 @@
    wordmark and the thin progress line. Everything sits on a 4px grid; radii 8 (controls), 12 (screens), 16 (panels). */
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{color-scheme:dark;--bg:#0b0c10;--surface:#171a22;--raised:#22252e;--raised-2:#2a2e3a;--line:#292c36;--line-2:#454b5a;--text:#f5f5f7;--text-2:#c6c8d1;--text-3:#a3a9b8;--red:#e73847;--ease:cubic-bezier(.22,1,.36,1);--edge:max(16px,min(96px,6.6vw));--wide:1280px}
+:root{color-scheme:dark;--bg:#0d0d0d;--surface:#171717;--raised:#222222;--raised-2:#2b2b2b;--line:#2a2a2a;--line-2:#474747;--text:#f5f5f7;--text-2:#c9c9c9;--text-3:#a8a8a8;--red:#FFD43B;--ease:cubic-bezier(.22,1,.36,1);--edge:max(16px,min(96px,6.6vw));--wide:1280px}
 *{box-sizing:border-box}
 html{background-color:var(--bg);scroll-behavior:smooth;scroll-padding-top:96px}
-::selection{background:#e7384766;color:#fff}
+::selection{background:#FFD43B66;color:#fff}
 body{margin:0;background-color:var(--bg);color:var(--text);font:400 16px/24px Figtree,Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-underline-offset:4px}
 img{display:block;max-width:100%;height:auto}
@@ -16,8 +16,8 @@ p,li{text-wrap:pretty}
 .c-mia{--c:#3aa6a0}.c-ana{--c:#e9b23c}.c-marko{--c:#3f6fe0}.c-ivan{--c:#2c4a7a}.c-stjepan{--c:#e07a3a}
 
 /* Header. Over the stories the links give way to the four faces, the current one ringed, as LUMA's own picker would. */
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;height:80px;padding:0 var(--edge);background:linear-gradient(var(--bg) 72%,#0b0c1000)}
-.wordmark{font-size:30px;line-height:1;font-weight:700;letter-spacing:.02em;color:var(--red);text-decoration:none}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;height:80px;padding:0 var(--edge);background:linear-gradient(var(--bg) 72%,#0d0d0d00)}
+.wordmark{font-size:30px;line-height:1;font-weight:700;letter-spacing:-.01em;color:var(--text);text-decoration:none}.wordmark i{font-style:normal;color:var(--red)}
 .links{display:flex;gap:28px;margin-left:auto;transition:opacity 200ms var(--ease)}
 .links a{font-size:16px;font-weight:500;color:var(--text-2);text-decoration:none;transition:color 140ms var(--ease)}
 .links a:hover{color:var(--text)}

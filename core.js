@@ -120,7 +120,7 @@
     settings = settings || {};
     if (!stream || typeof stream !== 'object') return {error:'Nevaljan izvor.'};
     var url, kind = 'direct';
-    if (stream.behaviorHints && stream.behaviorHints.proxyHeaders) return {error:'Ovaj izvor traži posebna HTTP zaglavlja. LUMA ih u ovoj verziji ne prosljeđuje.'};
+    if (stream.behaviorHints && stream.behaviorHints.proxyHeaders) return {error:'Ovaj izvor traži posebna HTTP zaglavlja. ChillDuck ih u ovoj verziji ne prosljeđuje.'};
     if (stream.drm || stream.licenseUrl) return {error:'Ovaj izvor traži DRM integraciju koja nije podržana.'};
     if (stream.url) {
       try { url = httpURL(stream.url).href; } catch (_) { return {error:'Ovaj protokol nije podržan. Odaberi HTTP(S) video ili HLS.'}; }

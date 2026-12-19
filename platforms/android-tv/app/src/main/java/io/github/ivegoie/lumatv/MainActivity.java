@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setMediaPlaybackRequiresUserGesture(false);
         // Chromecast/Google TV user agents lack "TV"; the frontend needs it to pick its light TV mode.
-        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/3"); // the number tells the page which native requests this build understands
+        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/4"); // the number tells the page which native requests this build understands
         settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebChromeClient(new WebChromeClient() {
@@ -182,7 +182,7 @@ public final class MainActivity extends Activity {
     private void showError() {
         if(errorPanel!=null) return;
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(80,80,80,80);
-        TextView text=new TextView(this);text.setText("LUMA se ne može učitati. Provjeri internetsku vezu.");text.setTextColor(Color.WHITE);text.setTextSize(22);
+        TextView text=new TextView(this);text.setText("ChillDuck se ne može učitati. Provjeri internetsku vezu.");text.setTextColor(Color.WHITE);text.setTextSize(22);
         Button retry=new Button(this);retry.setText("Pokušaj ponovno");retry.setOnClickListener(v->{root.removeView(errorPanel);errorPanel=null;web.setVisibility(View.VISIBLE);web.loadUrl(APP_URL);web.requestFocus();});
         panel.addView(text);panel.addView(retry);errorPanel=panel;web.setVisibility(View.GONE);root.addView(panel);retry.requestFocus();
     }

@@ -22,7 +22,7 @@ class InstallerTests(unittest.TestCase):
         self.client.list_tiles.return_value=self.before;self.client.add_tile.return_value=self.after
     def test_adds_only_luma_and_private_backup_preserves_prior_apps(self):
         result=self.app.install();self.assertFalse(result.already)
-        self.client.add_tile.assert_called_once_with(self.session,APP_ID,'LUMA',APP_URL,APP_URL+'assets/icon.png')
+        self.client.add_tile.assert_called_once_with(self.session,APP_ID,'ChillDuck',APP_URL,APP_URL+'assets/icon.png')
         backups=list(Path(self.temp.name).glob('backups/*.json'));self.assertEqual(len(backups),1)
         self.assertEqual(json.loads(backups[0].read_text()),self.before)
         if os.name!='nt':self.assertEqual(backups[0].stat().st_mode&0o777,0o600)

@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  // Over the stories the header's links give way to the four faces, and the face whose evening is on screen gets LUMA's white ring.
+  // Over the stories the header's links give way to the four faces, and the face whose evening is on screen gets ChillDuck's white ring.
   // Without this script the faces at the top are plain links to each story and the header keeps its links.
   var top=document.querySelector('.top'),faces=[].slice.call(document.querySelectorAll('#faces .face')),stories=[].slice.call(document.querySelectorAll('.story'));
   if(!top||!faces.length||!stories.length||!('IntersectionObserver' in window))return;

@@ -10,7 +10,7 @@
       "routes": {
         "both": {
           "status": "Aplikacija 0.3.0",
-          "description": "LUMA-u preuzima i instalira sam televizor, pomoću besplatne aplikacije Downloader. Mobitel ti služi samo za čitanje ovih uputa. LUMA nije u trgovini Google Play, pa je televizor instalira tek kad to sam potvrdiš.",
+          "description": "ChillDuck preuzima i instalira sam televizor, pomoću besplatne aplikacije Downloader. Mobitel ti služi samo za čitanje ovih uputa. ChillDuck nije u trgovini Google Play, pa ga televizor instalira tek kad to sam potvrdiš.",
           "steps": [
             {
               "title": "Provjeri koji televizor imaš",
@@ -31,7 +31,7 @@
               "note": "Uzmi onaj čiji je izdavač AFTVnews. Postoje lažne kopije sa sličnim imenom."
             },
             {
-              "title": "Preuzmi LUMA-u u Downloaderu",
+              "title": "Preuzmi ChillDuck u Downloaderu",
               "body": "Otvori Downloader na televizoru. Ako pita smije li pristupiti datotekama, dopusti. Odaberi polje za adresu, upiši ovu adresu i pritisni Go",
               "type": "ivegoie.github.io/luma-tv/luma.apk",
               "note": "Tipkanje daljinskim je sporo. Lakše je u aplikaciji Google TV na mobitelu: otvori daljinski, pa tipkovnicu, i adresu upiši ili zalijepi s mobitela.",
@@ -43,19 +43,19 @@
               ]
             },
             {
-              "title": "Instaliraj LUMA-u",
+              "title": "Instaliraj ChillDuck",
               "body": "Kad se preuzimanje završi, televizor ponudi instalaciju: odaberi Install.\nAko javi da iz ovog izvora ne smije instalirati aplikacije, odaberi Settings, uključi Downloader, vrati se tipkom Natrag i ponovno odaberi Install.",
               "note": "Ako se pojavi upozorenje da aplikacija nije poznata, odaberi da je svejedno želiš instalirati. Downloaderu poslije možeš ukinuti to dopuštenje ili ga obrisati."
             },
             {
-              "title": "Otvori LUMA-u",
-              "body": "LUMA je sada među aplikacijama na televizoru. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "title": "Otvori ChillDuck",
+              "body": "ChillDuck je sada među aplikacijama na televizoru. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
               "images": [
                 {
                   "src": "img/tv-source.webp",
                   "width": 1280,
                   "height": 374,
-                  "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                  "alt": "ChillDuck pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
                 }
               ]
             },
@@ -68,7 +68,7 @@
                   "src": "img/tv-torbox.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "LUMA na televizoru prikazuje QR kôd za povezivanje TorBoxa"
+                  "alt": "ChillDuck na televizoru prikazuje QR kôd za povezivanje TorBoxa"
                 },
                 {
                   "src": "img/phone-key.webp",
@@ -86,13 +86,13 @@
             },
             {
               "title": "Napravi svoj profil",
-              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga LUMA je spremna za gledanje.",
+              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga ChillDuck je spreman za gledanje.",
               "images": [
                 {
                   "src": "img/tv-profile.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "Izbor lika za novi profil u LUMA-i"
+                  "alt": "Izbor lika za novi profil u ChillDucku"
                 }
               ]
             }
@@ -109,7 +109,7 @@
       "routes": {
         "both": {
           "status": "Program LUMA Setup 0.1.1",
-          "description": "Hisense ne dopušta instalaciju na samom televizoru, pa se LUMA dodaje s računala. Računalo ti treba samo jednom, poslije LUMA radi sama. Program je još u probnoj fazi.",
+          "description": "Hisense ne dopušta instalaciju na samom televizoru, pa se ChillDuck dodaje s računala. Računalo ti treba samo jednom, poslije ChillDuck radi sam. Program je još u probnoj fazi.",
           "steps": [
             {
               "title": "Preuzmi program LUMA Setup",
@@ -148,18 +148,18 @@
             },
             {
               "title": "Pričekaj da završi",
-              "body": "Program doda LUMA ikonu među aplikacije na televizoru. Ostale aplikacije ne dira.",
-              "note": "Ako program ne javi da je gotovo, pritisni „Provjeri instalaciju” ili pogledaj je li LUMA među aplikacijama na televizoru."
+              "body": "Program doda ChillDuck ikonu među aplikacije na televizoru. Ostale aplikacije ne dira.",
+              "note": "Ako program ne javi da je gotovo, pritisni „Provjeri instalaciju” ili pogledaj je li ChillDuck među aplikacijama na televizoru."
             },
             {
-              "title": "Otvori LUMA-u",
-              "body": "Na televizoru otvori LUMA-u među aplikacijama. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
+              "title": "Otvori ChillDuck",
+              "body": "Na televizoru otvori ChillDuck među aplikacijama. Kad se otvori, pita odakle uzima filmove. Odaberi „Moj TorBox”.",
               "images": [
                 {
                   "src": "img/tv-source.webp",
                   "width": 1280,
                   "height": 374,
-                  "alt": "LUMA pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
+                  "alt": "ChillDuck pita odakle uzima filmove, s gumbima Moj TorBox i Kasnije"
                 }
               ]
             },
@@ -172,7 +172,7 @@
                   "src": "img/tv-torbox.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "LUMA na televizoru prikazuje QR kôd za povezivanje TorBoxa"
+                  "alt": "ChillDuck na televizoru prikazuje QR kôd za povezivanje TorBoxa"
                 },
                 {
                   "src": "img/phone-key.webp",
@@ -190,13 +190,13 @@
             },
             {
               "title": "Napravi svoj profil",
-              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga LUMA je spremna za gledanje. Program na računalu sada možeš zatvoriti.",
+              "body": "Kad televizor prihvati ključ, odaberi lik i upiši ime. Nakon toga ChillDuck je spreman za gledanje. Program na računalu sada možeš zatvoriti.",
               "images": [
                 {
                   "src": "img/tv-profile.webp",
                   "width": 1280,
                   "height": 720,
-                  "alt": "Izbor lika za novi profil u LUMA-i"
+                  "alt": "Izbor lika za novi profil u ChillDucku"
                 }
               ],
               "note": "Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika."
@@ -214,14 +214,14 @@
       "routes": {
         "both": {
           "status": "Bez instalacije",
-          "description": "LUMA radi i kao obična stranica. Dio filmova koji rade na televizoru ovdje se neće moći pustiti, jer preglednici ne podržavaju sve formate slike i zvuka.",
+          "description": "ChillDuck radi i kao obična stranica. Dio filmova koji rade na televizoru ovdje se neće moći pustiti, jer preglednici ne podržavaju sve formate slike i zvuka.",
           "steps": [
             {
-              "title": "Otvori LUMA-u",
+              "title": "Otvori ChillDuck",
               "body": "U pregledniku na računalu ili mobitelu otvori ovu adresu",
               "actions": [
                 {
-                  "label": "Otvori LUMA-u",
+                  "label": "Otvori ChillDuck",
                   "href": "https://ivegoie.github.io/luma-tv/"
                 }
               ],
@@ -231,20 +231,20 @@
                   "src": "img/web-home.webp",
                   "width": 1280,
                   "height": 800,
-                  "alt": "Početna stranica LUMA-e u pregledniku na računalu"
+                  "alt": "Početna stranica ChillDucka u pregledniku na računalu"
                 }
               ]
             },
             {
               "title": "Poveži TorBox",
-              "body": "LUMA pita odakle uzima filmove: odaberi „Moj TorBox”. Na mobitelu pritisni „Upiši ključ na ovom uređaju”, a na računalu možeš i skenirati kôd mobitelom. Na stranici koja se otvori prijavi se na torbox.app, kopiraj ključ iz odjeljka „API key”, zalijepi ga i pošalji. Zatim odaberi lik i upiši ime za svoj profil.",
+              "body": "ChillDuck pita odakle uzima filmove: odaberi „Moj TorBox”. Na mobitelu pritisni „Upiši ključ na ovom uređaju”, a na računalu možeš i skenirati kôd mobitelom. Na stranici koja se otvori prijavi se na torbox.app, kopiraj ključ iz odjeljka „API key”, zalijepi ga i pošalji. Zatim odaberi lik i upiši ime za svoj profil.",
               "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
               "images": [
                 {
                   "src": "img/web-torbox.webp",
                   "width": 1280,
                   "height": 800,
-                  "alt": "LUMA u pregledniku: QR kôd i gumb Upiši ključ na ovom uređaju"
+                  "alt": "ChillDuck u pregledniku: QR kôd i gumb Upiši ključ na ovom uređaju"
                 }
               ],
               "actions": [

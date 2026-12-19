@@ -79,7 +79,7 @@ test('with no Croatian anywhere, the best-fitting neighbouring-language subtitle
     Promise.resolve({provider:'B',items:[{url:'https://s.test/sr',lang:'srp',movieReleaseName:'Film.2026.1080p.WEB-DL-FLUX'}]})]);
   for(let i=0;i<10;i++)await new Promise(r=>setTimeout(r,5));
   assert.equal(asked.length,1,'asked once');assert.deepEqual(asked[0].map(s=>s.url),['https://s.test/sr','https://s.test/sr-other','https://s.test/en'],'Serbian before English, the matching release before another one');
-  assert.ok(view.choices.some(t=>t.label==='Hrvatski · Prijevod · LUMA'));c.destroy();
+  assert.ok(view.choices.some(t=>t.label==='Hrvatski · Prijevod · ChillDuck'));c.destroy();
 });
 test('a Croatian subtitle from an addon means nothing is sent for translation',async()=>{
   const list=[];list.addEventListener=()=>{};list.removeEventListener=()=>{};const video={textTracks:list,currentTime:0,addEventListener(){},removeEventListener(){}};let asked=0;

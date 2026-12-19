@@ -5,37 +5,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0b0c10">
-<title>LUMA i TorBox</title>
+<meta name="theme-color" content="#0d0d0d">
+<title>ChillDuck i TorBox</title>
 <style>
-  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0b0c10;color:#f5f5f7}
+  :root{color-scheme:dark;font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#0d0d0d;color:#f5f5f7}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
   header{width:100%;max-width:360px;display:flex;align-items:baseline;justify-content:space-between}
-  .brand{font-weight:700;font-size:26px;letter-spacing:.02em;color:#e73847}
-  #link{font-size:14px;color:#a3a9b8}
+  .brand{font-weight:700;font-size:26px;letter-spacing:-.01em;color:#f5f5f7}.brand i{font-style:normal;color:#FFD43B}
+  #link{font-size:14px;color:#a8a8a8}
   main{width:100%;max-width:360px;padding:32px 0 0}
   h1{margin:0 0 24px;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
   ol{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}
   li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;margin-bottom:12px;font-size:16px;line-height:24px}
-  li:before{content:counter(step);width:28px;height:28px;border-radius:50%;background:#22252e;font-size:14px;font-weight:600;line-height:28px;text-align:center}
+  li:before{content:counter(step);width:28px;height:28px;border-radius:50%;background:#222222;font-size:14px;font-weight:600;line-height:28px;text-align:center}
   a{color:#f5f5f7}
   /* 16px and up, so the phone does not zoom the page when the box is tapped */
-  input{width:100%;font:inherit;font-size:16px;padding:16px;border-radius:12px;border:1px solid #454b5a;background:#171a22;color:#f5f5f7;outline:none}
+  input{width:100%;font:inherit;font-size:16px;padding:16px;border-radius:12px;border:1px solid #474747;background:#171717;color:#f5f5f7;outline:none}
   input:focus{border-color:#f5f5f7}
   button{margin-top:12px;width:100%;font:inherit;font-size:18px;font-weight:600;padding:16px;border:0;border-radius:12px;background:#f5f5f7;color:#111;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1)}
   button:active{transform:scale(.98)}
   button:disabled{opacity:.5}
-  button.quiet{background:#22252e;color:#f5f5f7;font-size:16px;font-weight:500}
+  button.quiet{background:#222222;color:#f5f5f7;font-size:16px;font-weight:500}
   button[hidden]{display:none}
   button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-  p{margin:16px 0 0;font-size:14px;line-height:20px;color:#a3a9b8}
+  p{margin:16px 0 0;font-size:14px;line-height:20px;color:#a8a8a8}
   #status{min-height:20px;font-size:16px;line-height:24px;color:#f5f5f7}
   @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="brand">LUMA</div><div id="link" role="status">Spajam…</div></header>
+<header><div class="brand">Chill<i>Duck</i></div><div id="link" role="status">Spajam…</div></header>
 <main>
   <h1>Poveži svoj TorBox</h1>
   <ol>
@@ -49,7 +49,7 @@
     <button type="submit" id="send">Pošalji na televizor</button>
   </form>
   <p id="status" role="status"></p>
-  <p><span id="where">Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje.</span> Nemaš TorBox? Račun otvaraš na <a href="https://torbox.app" target="_blank" rel="noopener noreferrer">torbox.app</a></p>
+  <p><span id="where">Ključ ide samo na tvoj televizor i ChillDuck ga ne sprema nigdje drugdje.</span> Nemaš TorBox? Račun otvaraš na <a href="https://torbox.app" target="_blank" rel="noopener noreferrer">torbox.app</a></p>
 </main>
 <script>
 // Hands this viewer's own TorBox key to the one TV whose code was scanned (the address carries that TV's channel, #<id>). The TV tries
@@ -57,8 +57,8 @@
 (function(){
   var KEY='sb_publishable_AKLiHnKIVX1NCnPjgW3xYg_hlvq04Fe',HOST='nhhwewykhznnlsorgtax.supabase.co',parts=location.hash.slice(1).split('.'),id=parts[0],here=parts[1]==='here',link=document.getElementById('link'),status=document.getElementById('status'),box=document.getElementById('key'),button=document.getElementById('send'),ws=null,ref=0,beat=null,joined=false,waiting=null;
   // Opened from LUMA in this same browser (#<id>.here) the page speaks of LUMA; scanned from a TV it speaks of the television.
-  var T=here?{send:'Pošalji',busy:'LUMA provjerava ključ…',wait:'Još se spajam s LUMA-om. Pokušaj za koju sekundu',gone:'LUMA nije odgovorila. Je li u njoj još otvoren ekran za TorBox?',bad:'Poveznica ne vrijedi. Otvori je ponovno iz LUMA-e',where:'Ključ ostaje samo u ovom pregledniku i LUMA ga ne sprema nigdje drugdje.'}
-    :{send:'Pošalji na televizor',busy:'Televizor provjerava ključ…',wait:'Još se spajam s televizorom. Pokušaj za koju sekundu',gone:'Televizor nije odgovorio. Je li na njemu još otvoren kôd?',bad:'Kôd ne vrijedi. Skeniraj ga ponovno s televizora',where:'Ključ ide samo na tvoj televizor i LUMA ga ne sprema nigdje drugdje.'};
+  var T=here?{send:'Pošalji',busy:'ChillDuck provjerava ključ…',wait:'Još se spajam s ChillDuckom. Pokušaj za koju sekundu',gone:'ChillDuck nije odgovorio. Je li u njemu još otvoren ekran za TorBox?',bad:'Poveznica ne vrijedi. Otvori je ponovno iz ChillDucka',where:'Ključ ostaje samo u ovom pregledniku i ChillDuck ga ne sprema nigdje drugdje.'}
+    :{send:'Pošalji na televizor',busy:'Televizor provjerava ključ…',wait:'Još se spajam s televizorom. Pokušaj za koju sekundu',gone:'Televizor nije odgovorio. Je li na njemu još otvoren kôd?',bad:'Kôd ne vrijedi. Skeniraj ga ponovno s televizora',where:'Ključ ide samo na tvoj televizor i ChillDuck ga ne sprema nigdje drugdje.'};
   button.textContent=T.send;document.getElementById('where').textContent=T.where;
   if(!/^[0-9a-f]{24}$/.test(id)){link.textContent='';status.textContent=T.bad;box.disabled=button.disabled=true;return;}
   var name='luma-key-'+id,topic='realtime:'+name;

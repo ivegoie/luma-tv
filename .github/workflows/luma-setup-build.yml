@@ -1,4 +1,4 @@
-name: Build LUMA Setup
+name: Build ChillDuck Setup
 on:
   workflow_dispatch:
 permissions:
@@ -42,7 +42,7 @@ jobs:
         run: python tools/build.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: LUMA-Setup-${{ matrix.name }}
+          name: ChillDuck-Setup-${{ matrix.name }}
           path: setup-desktop/release/*
           if-no-files-found: error
           retention-days: 30
