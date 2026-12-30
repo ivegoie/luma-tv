@@ -2,7 +2,7 @@
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(assets/fonts/figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(assets/fonts/figtree-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{--r-small:.25rem;--r-control:.5rem;--r-card:.75rem;--r-panel:1rem;--r-sticker:2rem;color-scheme:dark;font-family:Figtree,Arial,Helvetica,sans-serif;font-size:clamp(13px,1.16vw,24px);color:#f5f5f7;background:#0d0d0d;--muted:#a8a8a8;--red:#FFB914;--edge:5vw;--text:#f5f5f7;--text-2:#c9c9c9;--text-3:#a8a8a8;--surface:#171717;--raised:#222222;--raised-2:#2b2b2b;--raised-3:#3d3d3d;--line:#2a2a2a;--line-2:#474747;--motion-ease:cubic-bezier(.2,.7,.2,1)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}button,input,textarea{font:inherit}button{border:0;color:inherit;background:var(--raised);cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus,input:focus,textarea:focus{outline:3px solid white;outline-offset:4px}button:focus{position:relative;z-index:2}button, input,textarea{border-radius:var(--r-control)}button{min-height:2.7rem;padding:.7rem 1.25rem;font-weight:500;transition:background 120ms,transform 120ms}button:hover{background:var(--raised-3)}h1,h2,h3,p{margin-top:0}h1{font-size:3.2rem;line-height:1.04;letter-spacing:-.03em;margin-bottom:1rem}h2{font-size:1.4rem;letter-spacing:-.025em}h3{font-size:1rem}p{line-height:1.5}small{font-size:.8rem}a{color:#fff}button.primary{background:#f5f5f7;color:#101010}button.primary:hover,button.primary:focus{background:#fff}button.quiet{background:#ffffff18}button.red{background:#a62531}button.inline{background:transparent;color:var(--text-2);padding:.3rem .7rem}.muted{color:var(--muted)}.note{font-size:.9rem;color:var(--text-3);line-height:1.5}.tag{display:inline-block;padding:.2rem .5rem;border:1px solid var(--line-2);border-radius:var(--r-small);font-size:.8rem}.brand{display:inline-flex;align-items:center;font-size:1.9rem;line-height:1;letter-spacing:-.01em;font-weight:700;color:#fff;margin-right:2rem;white-space:nowrap}.boot{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}button,input,textarea{font:inherit}button{border:0;color:inherit;background:var(--raised);cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus,input:focus,textarea:focus{outline:3px solid white;outline-offset:4px}button:focus{position:relative;z-index:2}button, input,textarea{border-radius:var(--r-control)}button{min-height:2.7rem;padding:.7rem 1.25rem;font-weight:500}button:hover{background:var(--raised-3)}h1,h2,h3,p{margin-top:0}h1{font-size:3.2rem;line-height:1.04;letter-spacing:-.03em;margin-bottom:1rem}h2{font-size:1.4rem;letter-spacing:-.025em}h3{font-size:1rem}p{line-height:1.5}small{font-size:.8rem}a{color:#fff}button.primary{background:#f5f5f7;color:#101010}button.primary:hover,button.primary:focus{background:#fff}button.quiet{background:#ffffff18}button.red{background:#a62531}button.inline{background:transparent;color:var(--text-2);padding:.3rem .7rem}.muted{color:var(--muted)}.note{font-size:.9rem;color:var(--text-3);line-height:1.5}.tag{display:inline-block;padding:.2rem .5rem;border:1px solid var(--line-2);border-radius:var(--r-small);font-size:.8rem}.brand{display:inline-flex;align-items:center;font-size:1.9rem;line-height:1;letter-spacing:-.01em;font-weight:700;color:#fff;margin-right:2rem;white-space:nowrap}.boot{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}
 .topbar{position:fixed;top:0;left:0;width:100%;height:5.1rem;padding:0 var(--edge);display:flex;align-items:center;background:linear-gradient(#0d0d0d 0%,#0d0d0dee 70%,#0d0d0d00);z-index:5}.nav{display:flex;align-items:center;flex:1;gap:.25rem}.nav button{background:transparent;font-size:.9rem;color:var(--text-2);padding:.65rem .8rem;white-space:nowrap}.nav button[aria-current=page]{color:white}.nav button[aria-current=page]:after{content:'';position:absolute;bottom:4px;left:.8rem;right:.8rem;height:2px;background:var(--red)}.nav button{position:relative}.nav .spacer{flex:1}.profile{height:1.7rem;width:1.7rem;border-radius:var(--r-small);background:var(--raised-3);display:inline-flex;align-items:center;justify-content:center;margin-left:.4rem;font-weight:400;color:white;font-size:.9rem}.screen{height:100vh;overflow-y:auto;overflow-x:hidden;padding-bottom:4rem;scrollbar-width:none}.screen::-webkit-scrollbar,.rail::-webkit-scrollbar{display:none}.hero{min-height:28rem;position:relative;display:flex;align-items:center;padding:6.5rem var(--edge) 3rem;overflow:hidden;background:var(--surface)}.hero-art{position:absolute;inset:0;background-size:cover;background-position:center 27%;opacity:.95}.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,#0d0d0d 0%,#0d0d0de6 21%,#0d0d0d55 58%,#0d0d0d22),linear-gradient(0deg,#0d0d0d 0%,#0d0d0d00 45%)}.hero-copy{position:relative;z-index:1;width:46%;max-width:37rem}.hero-copy h1{font-size:3.2rem;text-shadow:0 2px 18px #0006}.hero-description{color:var(--text);font-size:1rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.meta-line{display:flex;gap:.75rem;align-items:center;color:var(--text-2);margin-bottom:1rem;font-size:.9rem;flex-wrap:wrap}.rating{color:#f4df98}.hero-eyebrow{font-size:.9rem;color:var(--text-3);margin-bottom:1rem}.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.4rem}.actions button{display:inline-flex;align-items:center;gap:.5rem}.symbol{font-size:1.2rem;font-weight:400;line-height:1}.rows{position:relative;margin-top:-1.2rem;z-index:2}.shelf{margin-bottom:2rem}.shelf-head{padding:0 var(--edge);display:flex;align-items:baseline;justify-content:space-between;gap:1rem}.shelf-head h2{margin-bottom:.6rem}.shelf-head span{color:var(--text-3);font-size:.8rem}.rail{display:flex;overflow-x:auto;padding:.5rem var(--edge) .8rem;gap:.75rem;scrollbar-width:none;scroll-behavior:auto}.card{position:relative;flex:0 0 17.5rem;min-width:0;padding:0;text-align:left;background:transparent;overflow:visible;min-height:0}.card:hover{background:transparent}.card:focus{transform:scale(1.025);outline-offset:3px}.card-art{height:9.85rem;width:100%;background:linear-gradient(135deg,#303746,#161616);overflow:hidden;border-radius:var(--r-control);position:relative}.card img{width:100%;height:100%;object-fit:cover}.card-art:after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#000a)}.card .poster-fit{object-position:center 30%}.card-title{display:block;font-weight:500;font-size:.9rem;padding:.65rem .15rem .1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card-sub{display:block;color:var(--text-3);font-size:.8rem;padding:.1rem .15rem .4rem;font-weight:400}.card-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:1rem;font-size:1.2rem;color:var(--text-2);text-align:center}.card img{position:relative;z-index:1}.sample-badge{position:absolute;bottom:.5rem;left:.5rem;z-index:2;font-size:.8rem;background:#0d0d0db0;padding:.2rem .4rem;font-weight:400}.progress{height:3px;background:#ffffff33;position:absolute;bottom:0;left:0;right:0;z-index:3}.progress i{display:block;height:100%;background:var(--red)}.more-card{flex:0 0 9rem;align-self:flex-start;height:9.85rem;margin-right:1rem}.page-content{padding:7.3rem var(--edge) 3rem}.page-content h1{font-size:2.5rem}.page-content .shelf{margin-left:calc(var(--edge) * -1);margin-right:calc(var(--edge) * -1)}.message{padding:1.25rem 1.5rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);max-width:52rem;margin:1rem 0;font-size:.9rem;line-height:1.5}.message.error{border-color:#e7384780}.empty{padding:2rem 0;max-width:42rem}.empty p{color:var(--muted)}.loading{color:var(--muted);padding:1.4rem 0}.loading:before{content:'';display:inline-block;vertical-align:-.3em;width:1.3em;height:1.3em;margin-right:.9rem;background:url(assets/logo-head.svg) center/contain no-repeat;animation:duck-paddle 1.3s ease-in-out infinite alternate}.status-strip{padding:0 var(--edge);margin-bottom:1.2rem;color:var(--text-2);font-size:.8rem;display:flex;align-items:center;gap:1rem}.status-dot{width:.4rem;height:.4rem;border-radius:50%;background:var(--red);display:inline-block;margin-right:.45rem}.bottom-hint{padding:1rem var(--edge);color:var(--text-3);font-size:.8rem;display:flex;gap:1.5rem}.keycap{border:1px solid var(--line-2);border-radius:var(--r-small);padding:.05rem .3rem;margin-right:.4rem;color:var(--text-2)}
 #overlay:empty{display:none}.layer{position:fixed;inset:0;background:#0d0d0d;z-index:10;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.layer[hidden]{display:none}.layer-top{position:relative;z-index:2;padding:1.7rem var(--edge) 0;display:flex;align-items:center;gap:1rem}.layer-top h2{margin:0}.layer-body{padding:2rem var(--edge) 4rem}.detail-backdrop{position:absolute;top:0;right:0;width:80%;height:34rem;object-fit:cover;opacity:.65}.detail-shade{position:absolute;inset:0 0 auto;height:36rem;background:linear-gradient(90deg,#0d0d0d 2%,#0d0d0d66),linear-gradient(0deg,#0d0d0d 3%,#0d0d0d00 80%);pointer-events:none}.detail-content{position:relative;z-index:1;padding-top:4rem;max-width:49rem}.detail-content h1{font-size:3.2rem}.detail-content p{max-width:40rem}.description-full{max-height:12rem;overflow-y:auto;padding:.25rem;line-height:1.55;color:var(--text-2)}.episode-area{position:relative;margin-top:3rem}.season-tabs{display:flex;gap:.5rem;overflow-x:auto;padding:.4rem .3rem 1rem}.season-tabs button[aria-pressed=true]{background:white;color:#111}.episode-list,.stream-list{display:flex;flex-direction:column;gap:.75rem;max-width:64rem}.episode,.stream{display:flex;align-items:center;text-align:left;padding:1rem 1.2rem;gap:1rem;background:var(--surface);width:100%;font-weight:400}.episode-number{font-size:1.4rem;color:var(--text-3);min-width:2.3rem}.episode strong,.stream strong{display:block;margin-bottom:.3rem;font-size:1rem}.episode span,.stream span{color:var(--text-3);font-size:.9rem;line-height:1.4}.stream .source-label{margin-left:auto;font-size:.8rem;white-space:nowrap;border:1px solid var(--line-2);padding:.3rem .5rem}.stream.unavailable{background:var(--surface);color:var(--text-3);opacity:.8}.stream.unavailable:focus{opacity:1}.stream-warning{margin-top:.6rem;color:#dcba8d!important}.settings-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:3rem;max-width:82rem}.settings-section{margin-bottom:2.5rem}.field{display:block;margin-bottom:1.3rem}.field>span{display:block;margin-bottom:.6rem;font-weight:500}.field input,.field textarea,.search-box{background:var(--surface);color:white;border:1px solid var(--line-2);padding:.9rem 1rem;width:100%;font-weight:400}.field textarea{height:7rem;resize:vertical}.field small{display:block;color:var(--text-3);line-height:1.5;margin-top:.5rem}.addon-item{padding:1rem 0;display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--line)}.addon-item>div{flex:1;min-width:0}.addon-item strong{display:block}.addon-item small{display:block;color:var(--text-3);margin-top:.3rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.addon-item button{font-size:.8rem}.toggle[aria-pressed=true]{background:var(--raised-2);color:#fff}.diagnostics{font-size:.9rem;line-height:1.6;word-break:break-word}.diagnostics dt{color:var(--text-3);margin-top:1rem}.diagnostics dd{margin:0}.search-layout{display:grid;grid-template-columns:24rem 1fr;gap:3rem}.keyboard{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin-top:1rem}.keyboard button{min-width:0;padding:.6rem .1rem}.keyboard .wide{grid-column:span 3}.keyboard .primary{grid-column:1/-1}.keyboard .icon{width:1.5em;height:1.5em;vertical-align:middle}.search-results .shelf{margin:0}.search-results .shelf-head{padding:0}.search-results .rail{padding:.5rem .3rem 1rem}.search-results .card{flex-basis:14rem}.search-results .card-art{height:8rem}.search-results{min-width:0}.search-box{font-size:1.2rem}
 .player{background:#000;overflow:hidden}.player video{position:absolute;inset:0;width:100%;height:100%;background:black;object-fit:contain}.player-top{position:absolute;top:0;left:0;right:0;padding:2rem var(--edge);display:flex;align-items:center;gap:1.5rem;background:linear-gradient(#000d,#0000);z-index:2}.player-top h2{margin:0}.player-top p{margin:.4rem 0 0;font-size:.8rem;color:var(--text-2)}.player-bottom{position:absolute;bottom:0;left:0;right:0;padding:4rem var(--edge) 2.3rem;background:linear-gradient(#0000,#000e 60%);z-index:2}.player-controls{display:flex;align-items:center;gap:.75rem;margin-top:1rem}.player-controls .spacer{flex:1}.play-track{height:.25rem;background:#ffffff55}.play-track i{height:100%;display:block;background:var(--red);width:0}.play-times{display:flex;justify-content:space-between;margin:.6rem 0;font-size:.8rem;color:var(--text-2)}.player-status{position:absolute;left:20%;right:20%;top:38%;padding:1.2rem;background:#10131de6;line-height:1.5;text-align:center;z-index:3;border-radius:var(--r-control)}.player-status:empty{display:none}.player.idle .player-top,.player.idle .player-bottom{opacity:0;pointer-events:none}.player.idle{cursor:none}.player-subtitles{position:absolute;bottom:8rem;right:var(--edge);z-index:4;display:flex;gap:.5rem;flex-wrap:wrap;max-width:70vw}.player-subtitles[hidden]{display:none}.player-subtitles button{background:var(--raised-2)}.player-subtitles button:focus{background:white;color:black}video::cue{font:1.3rem Arial;background:#000b;color:white}#toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);max-width:75vw;background:#f5f5f7;color:#111;padding:1rem 1.4rem;border-radius:var(--r-control);z-index:30;box-shadow:0 6px 30px #0008;font-size:.9rem;display:none}#toast.visible{display:block}.subtle-separator{height:1px;background:var(--raised-2);margin:2rem 0}
@@ -26,12 +26,12 @@
 /* TV focus and short, input-driven motion. Keep catalog cards cheap to render. */
 .screen{scroll-padding-top:6rem;scroll-padding-bottom:2rem;overscroll-behavior-y:contain}
 .rail{scroll-padding-inline:var(--edge);overscroll-behavior-x:contain}
-button{transition:transform 120ms var(--motion-ease),background-color 120ms var(--motion-ease),color 120ms var(--motion-ease)}
-.layer{animation:luma-open 180ms var(--motion-ease)}.player{animation:none}
-@keyframes luma-open{from{opacity:0}to{opacity:1}}
-.hero-copy{animation:luma-open 180ms var(--motion-ease)}
+
+
+
+
 .player-top,.player-bottom{transition:opacity 180ms var(--motion-ease)}
-.player-subtitles:not([hidden]){animation:luma-open 120ms var(--motion-ease)}
+
 .player-subtitles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:42rem;max-width:90vw;max-height:55vh;overflow-y:auto;overscroll-behavior:contain;scroll-padding:.8rem;padding:1rem;background:#11151ef5;border:1px solid var(--line-2);border-radius:var(--r-control);bottom:9rem}
 .player-subtitles h3,.player-subtitles .subtitle-note{grid-column:1/-1;margin:.2rem 0 .6rem}
 .player-subtitles button{min-width:0;text-align:left;font-size:.9rem;overflow-wrap:anywhere}
@@ -135,22 +135,22 @@ button{transition:transform 120ms var(--motion-ease),background-color 120ms var(
 /* Motion follows input; media is stopped before its card moves away. */
 :root{--motion-ease:cubic-bezier(.2,.7,.2,1)}
 .rail{position:relative}
-button,input,textarea{transition:transform 180ms var(--motion-ease),background-color 180ms var(--motion-ease),color 180ms var(--motion-ease),outline-color 180ms var(--motion-ease),border-color 180ms var(--motion-ease)}
+
 button:not(.card):focus{transform:translateY(-2px)}
 button:not(.card):active{transform:translateY(0) scale(.97)}
-.nav button:after{content:'';position:absolute;bottom:4px;left:.8rem;right:.8rem;height:2px;background:var(--red);opacity:0;transform:scaleX(.45);transition:opacity 180ms var(--motion-ease),transform 260ms var(--motion-ease)}
-.nav button[aria-current=page]:after{opacity:1;transform:scaleX(1);animation:luma-nav-in 260ms var(--motion-ease)}
-@keyframes luma-nav-in{from{opacity:0;transform:scaleX(.45)}to{opacity:1;transform:scaleX(1)}}
-.layer,.hero-copy{animation:none}
+.nav button:after{content:'';position:absolute;bottom:4px;left:.8rem;right:.8rem;height:2px;background:var(--red);opacity:0}
+.nav button[aria-current=page]:after{opacity:1}
+
+
 .stream:focus,.episode:focus{transform:translateX(.3rem)}
-.motion-image{opacity:0;transition:opacity 260ms var(--motion-ease)}
+.motion-image{opacity:0}
 .motion-image.is-loaded{opacity:1}
 .detail-backdrop.motion-image.is-loaded{opacity:.65}
-.player-top,.player-bottom{transition:opacity 260ms var(--motion-ease),transform 260ms var(--motion-ease)}
+.player-top,.player-bottom{transition:opacity 180ms var(--motion-ease)}
 .player.idle .player-top{transform:translateY(-.5rem)}
 .player.idle .player-bottom{transform:translateY(.5rem)}
-.player-subtitles:not([hidden]){animation:luma-menu-in 260ms var(--motion-ease)}
-@keyframes luma-menu-in{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:translateY(0)}}
+
+
 .toggle{transition:transform 180ms var(--motion-ease),background-color 260ms var(--motion-ease),color 260ms var(--motion-ease),box-shadow 260ms var(--motion-ease)}
 .toggle[aria-pressed=true]{box-shadow:inset 0 -3px var(--red)}
 input:focus,textarea:focus{border-color:#d7dbe6;background-color:var(--raised)}
@@ -169,12 +169,12 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:var(--raised)}
 .hero:focus .hero-actions>.primary{outline:3px solid #fff;outline-offset:4px}
 
 /* Trailer (Netflix-style): it loads unseen at full-screen size and fades in over the whole page once it really plays. Any key brings the page back. */
-.hero>.hero-preview{position:fixed;inset:0;z-index:9;background:#000;opacity:0;pointer-events:none;transition:opacity 600ms var(--motion-ease)}
+.hero>.hero-preview{position:fixed;inset:0;z-index:9;background:#000;opacity:0;pointer-events:none;transition:opacity 250ms var(--motion-ease)}
 .hero-trailer-full>.hero-preview{opacity:1}
 .tv-lite .hero>.hero-preview{transition-duration:180ms}
 @media(prefers-reduced-motion:reduce){.hero>.hero-preview{transition:none}}
 
-.card-title,.card-sub{transition:opacity 180ms var(--motion-ease),transform 260ms var(--motion-ease)}
+
 .card-slot.is-trailer-playing .card-title,.card-slot.is-trailer-playing .card-sub{opacity:0;transform:translateY(-.25rem);pointer-events:none}
 
 .shelf.is-lazy .rail{min-height:14.5rem}
@@ -201,29 +201,29 @@ input:focus,textarea:focus{border-color:#d7dbe6;background-color:var(--raised)}
 .player.idle .player-captions{bottom:var(--caption-bottom,6%)}
 .is-playing #app{visibility:hidden}
 .is-playing #app *{animation-play-state:paused!important;transition:none!important}
-.tv-lite button,.tv-lite input,.tv-lite textarea{transition:opacity 120ms var(--motion-ease),background-color 120ms var(--motion-ease)}
+
 .tv-lite button:not(.card):focus,.tv-lite button:not(.card):active{transform:none}
 .tv-lite .hero-loading,.tv-lite .nav button:after,.tv-lite .player-subtitles{animation:none!important}
 .tv-lite .player-top,.tv-lite .player-bottom{transition:opacity 120ms var(--motion-ease);transform:none!important}
-.tv-lite .card-title,.tv-lite .card-sub,.tv-lite .motion-image{transition:opacity 120ms var(--motion-ease)}
+
 .tv-lite .hero-copy h1{text-shadow:none}
 .subtitle-timing{grid-column:1/-1;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding-top:.8rem;margin-top:.4rem;border-top:1px solid var(--line-2)}
 .subtitle-timing span{flex-basis:100%;margin-bottom:.2rem;font-size:.9rem;color:var(--text-2)}
 .subtitle-timing button{flex:1;white-space:nowrap;text-align:center;font-size:.8rem}
 /* Short TV motion touches one focused surface, never the whole carousel. */
-@keyframes luma-tv-enter{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes luma-tv-card{from{opacity:.88;transform:scale(.985)}to{opacity:1;transform:none}}
-@keyframes luma-tv-fade{from{opacity:0}to{opacity:1}}
-.tv-lite .page-content>h1,.tv-lite .layer-top,.tv-lite .detail-content,.tv-lite .hero-copy{animation:luma-tv-enter 180ms var(--motion-ease)}
-.tv-lite button,.tv-lite input,.tv-lite textarea{transition:transform 120ms var(--motion-ease),opacity 120ms var(--motion-ease),background-color 120ms var(--motion-ease)}
+
+
+
+
+
 .tv-lite button:not(.card):focus{transform:translateY(-1px)}
 .tv-lite button:not(.card):active{transform:scale(.985)}
 .tv-lite .stream:focus,.tv-lite .episode:focus{transform:translateX(2px)}
-.tv-lite .card-slot.is-focused .card-art{animation:luma-tv-card 180ms var(--motion-ease)}
-.tv-lite .card-preview{animation:luma-tv-fade 180ms var(--motion-ease)}
-.tv-lite .nav button:after{transition:opacity 120ms var(--motion-ease),transform 180ms var(--motion-ease)}
-.tv-lite .player-subtitles:not([hidden]){animation:luma-tv-enter 120ms var(--motion-ease)!important}
-.tv-lite .card-title,.tv-lite .card-sub,.tv-lite .motion-image{transition:opacity 180ms var(--motion-ease)}
+
+
+
+
+
 @media(prefers-reduced-motion:reduce){.tv-lite *{animation:none!important;transition:none!important}.tv-lite button:not(.card):focus,.tv-lite button:not(.card):active,.tv-lite .stream:focus,.tv-lite .episode:focus{transform:none}}
 
 /* Drawn icons: independent of the TV's font. */
@@ -318,13 +318,13 @@ h1,h2,h3,strong,b{font-weight:600}
 .kids-screen .shelf-head h2{display:inline-block;margin-bottom:.9rem;padding:.4rem 1.1rem .45rem;border-radius:var(--r-sticker);background:var(--kid);color:#14173a;font-size:1.4rem;font-weight:600;letter-spacing:0}
 .kids-screen .rail.grid{gap:1.5rem 1rem}
 .kids-screen .rail.grid .card,.kids-screen .rail.grid .card-art{border-radius:var(--r-panel)}
-.kids-screen .rail.grid .card{transition:transform 180ms var(--motion-ease),background-color 180ms var(--motion-ease)}
+
 .kids-screen .rail.grid .card-title{font-size:1rem;font-weight:600}
 .kids-screen .rail.grid .card-slot.is-focused>.card:focus{background:var(--kid);color:#14173a;transform:scale(1.06);position:relative;z-index:3}
 .kids-screen .rail.grid .card-slot.is-focused>.card:focus .card-sub{color:#14173a}
 .kids-screen .rail.grid .more-card{border-radius:var(--r-panel);background:transparent;border:.2rem solid var(--kid);color:var(--kid);font-size:1.2rem;font-weight:600}
 .kids-screen .rail.grid .more-card:focus{background:var(--kid);color:#14173a}
-.tv-lite .kids-screen .rail.grid .card{transition:none}
+
 @media(prefers-reduced-motion:reduce){.kids-screen .rail.grid .card{transition:none}.kids-screen .rail.grid .card-slot.is-focused>.card:focus{transform:none}}
 /* More life in Djeca: a night sky behind the rows, stickers set at a tilt with a star, posters that hop, and the word itself in five colours. */
 .kids-screen{background:#161b4a}
@@ -332,13 +332,13 @@ h1,h2,h3,strong,b{font-weight:600}
 .kids-screen .shelf-head h2{font-size:1.5rem;transform:rotate(-1.5deg);transform-origin:left center}
 .kids-screen .shelf:nth-of-type(even) .shelf-head h2{transform:rotate(1.2deg)}
 .kids-screen .shelf-head h2:before{content:'';display:inline-block;width:.85em;height:.85em;margin-right:.45em;vertical-align:-.08em;background:#14173a;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-@keyframes kid-hop{0%{transform:scale(1)}55%{transform:scale(1.1) rotate(-2deg)}100%{transform:scale(1.06) rotate(-1deg)}}
-.kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:kid-hop 260ms var(--motion-ease) both}
+
+
 .kids-screen .rail.grid .more-card{border-style:dashed}
 .kids-screen .rail.grid .more-card:before{content:'';display:block;width:3rem;height:3rem;margin:0 auto .25rem;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z%22/%3E%3C/svg%3E") center/contain no-repeat}
 .kids-nav span:nth-child(5n+1){color:#ffd23f}.kids-nav span:nth-child(5n+2){color:#ff7b7b}.kids-nav span:nth-child(5n+3){color:#4fd1a5}.kids-nav span:nth-child(5n+4){color:#5cc8ff}.kids-nav span:nth-child(5n+5){color:#c3a6ff}
 .kids-nav{font-weight:600}
-.tv-lite .kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:none}
+
 @media(prefers-reduced-motion:reduce){.kids-screen .rail.grid .card-slot.is-focused>.card:focus{animation:none}}
 /* Which dub a title has, on the poster where a long name cannot cut it off. */
 .dub-badge{position:absolute;top:.5rem;left:.5rem;z-index:2;padding:.15rem .55rem;border-radius:var(--r-control);background:#14173a;color:#fff;font-size:.8rem;font-weight:600}
@@ -357,10 +357,10 @@ h1,h2,h3,strong,b{font-weight:600}
 .kids-screen .hero .actions button:first-child{background:#ffd23f;color:#14173a}
 .kids-screen .hero .actions button:focus{background:#fff;color:#14173a}
 .kids-screen .page-content{position:relative;z-index:0}
-.kids-screen .page-content:before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22900%22 height=%22700%22 viewBox=%220 0 900 700%22%3E%3Cg fill=%22%23ffe9a3%22%3E%3Cpath d=%22M130 90l5 13 13 5-13 5-5 13-5-13-13-5 13-5z%22/%3E%3Cpath d=%22M700 210l6 15 15 6-15 6-6 15-6-15-15-6 15-6z%22/%3E%3Cpath d=%22M420 520l4 11 11 4-11 4-4 11-4-11-11-4 11-4z%22/%3E%3Cpath d=%22M830 600l5 12 12 5-12 5-5 12-5-12-12-5 12-5z%22/%3E%3Ccircle cx=%22310%22 cy=%22250%22 r=%223%22/%3E%3Ccircle cx=%22560%22 cy=%2270%22 r=%223%22/%3E%3Ccircle cx=%2260%22 cy=%22430%22 r=%223%22/%3E%3Ccircle cx=%22620%22 cy=%22430%22 r=%222.5%22/%3E%3Ccircle cx=%22220%22 cy=%22640%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") 0 0/56rem auto;pointer-events:none;animation:kid-twinkle 2.6s ease-in-out infinite alternate}
-@keyframes kid-twinkle{from{opacity:.25}to{opacity:1}}
-.tv-lite .kids-screen .page-content:before{animation:none}
-@media(prefers-reduced-motion:reduce){.kids-screen .page-content:before{animation:none}}
+.kids-screen .page-content:before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22900%22 height=%22700%22 viewBox=%220 0 900 700%22%3E%3Cg fill=%22%23ffe9a3%22%3E%3Cpath d=%22M130 90l5 13 13 5-13 5-5 13-5-13-13-5 13-5z%22/%3E%3Cpath d=%22M700 210l6 15 15 6-15 6-6 15-6-15-15-6 15-6z%22/%3E%3Cpath d=%22M420 520l4 11 11 4-11 4-4 11-4-11-11-4 11-4z%22/%3E%3Cpath d=%22M830 600l5 12 12 5-12 5-5 12-5-12-12-5 12-5z%22/%3E%3Ccircle cx=%22310%22 cy=%22250%22 r=%223%22/%3E%3Ccircle cx=%22560%22 cy=%2270%22 r=%223%22/%3E%3Ccircle cx=%2260%22 cy=%22430%22 r=%223%22/%3E%3Ccircle cx=%22620%22 cy=%22430%22 r=%222.5%22/%3E%3Ccircle cx=%22220%22 cy=%22640%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E") 0 0/56rem auto;pointer-events:none}
+
+
+
 button:focus .dub-badge{color:#fff}
 /* Djeca: each row's sticker carries its own picture, cards feel like toy blocks. */
 .kids-screen .shelf[data-kid="spark"] .shelf-head h2:before{clip-path:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill-rule=%22evenodd%22 d=%22M12%201.5l2.6%207.9%207.9%202.6-7.9%202.6L12%2022.5l-2.6-7.9L1.5%2012l7.9-2.6z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill-rule=%22evenodd%22 d=%22M12%201.5l2.6%207.9%207.9%202.6-7.9%202.6L12%2022.5l-2.6-7.9L1.5%2012l7.9-2.6z%22/%3E%3C/svg%3E") center/contain no-repeat}
@@ -460,11 +460,11 @@ button{border-radius:var(--r-control)}
 .shelf{margin-bottom:2.5rem}
 .shelf-head h2{font-size:1.2rem;font-weight:600;letter-spacing:-.012em;margin-bottom:.5rem}
 .rail.grid .card,.rail.grid .card-art,.rail.grid .more-card{border-radius:var(--r-card)}
-.rail.grid .card{transition:transform 180ms var(--motion-ease),box-shadow 180ms var(--motion-ease),background-color 120ms var(--motion-ease)}
+
 
 .rail.grid .more-card{background:rgba(255,255,255,.05);color:var(--text-2);font-weight:600}
 .rail.grid .more-card:focus{background:#fff;color:#111}
-.tv-lite .rail.grid .card{transition:none}
+
 @media(prefers-reduced-motion:reduce){.rail.grid .card{transition:none}.rail.grid .card-slot.is-focused>.card:focus{transform:none}}
 /* Details: the backdrop fills the screen and the words sit low on it, like a title card. */
 .detail-backdrop,.detail-backdrop.motion-image.is-loaded{width:100%;height:100vh;opacity:1;object-position:center 22%}
@@ -484,8 +484,8 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 /* The focused title has no white plate: the poster and its name grow together and lift off the page, the other names step back.
    (Djeca keeps its own coloured focus.) Weak TVs get the same growth without the transition or the shadow. */
 .screen:not(.kids-screen) .rail.grid .card{overflow:visible}
-.screen:not(.kids-screen) .rail.grid .card-title{color:var(--text-2);transition:color 180ms var(--motion-ease)}
-.screen:not(.kids-screen) .rail.grid .card-art{transition:box-shadow 180ms var(--motion-ease)}
+.screen:not(.kids-screen) .rail.grid .card-title{color:var(--text-2)}
+
 .screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus,.screen:not(.kids-screen) .rail.grid .card:focus{background:transparent;color:var(--text);transform:scale(1.1);transform-origin:center 40%;box-shadow:none;z-index:3}
 .screen:not(.kids-screen) .rail.grid .card:focus .card-art{box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.7),0 .25rem .7rem rgba(0,0,0,.4)}
 .screen:not(.kids-screen) .rail.grid .card:focus .card-title{color:#fff;font-weight:600}
@@ -493,10 +493,10 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .tv-lite .screen:not(.kids-screen) .rail.grid .card:focus .card-art{box-shadow:none}
 @media(prefers-reduced-motion:reduce){.screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus,.screen:not(.kids-screen) .rail.grid .card:focus{transform:none}.screen:not(.kids-screen) .rail.grid .card:focus .card-art{box-shadow:0 0 0 .18rem #fff}}
 /* On a dark poster growth alone is easy to miss, so the rest of its row dims while one title is in focus. */
-.screen:not(.kids-screen) .rail.grid .card-art{transition:box-shadow 180ms var(--motion-ease),opacity 180ms var(--motion-ease)}
+
 .screen:not(.kids-screen) .rail.grid:focus-within .card:not(:focus) .card-art{opacity:.55}
 .screen:not(.kids-screen) .rail.grid:focus-within .card:not(:focus) .card-title{color:var(--text-3)}
-.tv-lite .screen:not(.kids-screen) .rail.grid .card-art{transition:none}
+
 /* Easter egg (2512): Santa's sleigh sweeps across the screen on one smooth curve, coming nearer and drawing away, with stardust behind it. */
 .santa-flight{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;pointer-events:none;overflow:hidden}
 .santa-sleigh{position:absolute;left:0;top:0;width:50rem;animation:santa-fly 9.4s linear both;will-change:transform}
@@ -524,9 +524,9 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .player-bottom{padding:8rem var(--edge) 2.4rem;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.74) 32%,rgba(0,0,0,.32) 68%,rgba(0,0,0,0) 100%)}
 /* Timeline: a rounded track with a thumb; focus makes it fuller and the thumb larger, seeking shows the time above it. */
 .play-track{height:2rem;padding:0;background:transparent}
-.play-track:before{top:.8rem;height:.4rem;border-radius:var(--r-small);background:rgba(255,255,255,.26);transition:height 160ms var(--motion-ease),top 160ms var(--motion-ease)}
-.play-track i{top:.8rem;height:.4rem;border-radius:var(--r-small);background:var(--red);transition:height 160ms var(--motion-ease),top 160ms var(--motion-ease)}
-.play-track b{position:absolute;top:1rem;left:0;width:1.3rem;height:1.3rem;margin:-.65rem 0 0 -.65rem;border-radius:50%;background:#fff;box-shadow:0 .15rem .7rem rgba(0,0,0,.55);transform:scale(.5);transition:transform 160ms var(--motion-ease)}
+.play-track:before{top:.8rem;height:.4rem;border-radius:var(--r-small);background:rgba(255,255,255,.26)}
+.play-track i{top:.8rem;height:.4rem;border-radius:var(--r-small);background:var(--red)}
+.play-track b{position:absolute;top:1rem;left:0;width:1.3rem;height:1.3rem;margin:-.65rem 0 0 -.65rem;border-radius:50%;background:#fff;box-shadow:0 .15rem .7rem rgba(0,0,0,.55);transform:scale(.5)}
 .play-track:focus{outline:none;background:transparent;border-radius:0}
 .play-track:focus:before,.play-track:focus i,.play-track.is-seeking:before,.play-track.is-seeking i{top:.7rem;height:.6rem;border-radius:var(--r-small)}
 .play-track:focus:before{background:rgba(255,255,255,.4)}
@@ -562,7 +562,7 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .skip-intro:focus{background:#fff;color:#111}
 .next-episode-panel{padding:1.6rem;border:0;border-radius:var(--r-panel);background:rgba(17,21,30,.96);box-shadow:0 1.2rem 3rem rgba(0,0,0,.55)}
 .next-episode-panel h3{font-size:1.2rem;font-variant-numeric:tabular-nums}
-.tv-lite .play-track:before,.tv-lite .play-track i,.tv-lite .play-track b,.tv-lite .player-state{transition:none}
+.tv-lite .player-state{transition:none}
 .player .player-subtitles{bottom:13.5rem;max-height:calc(100vh - 22rem)}
 .player.has-menu .player-state{opacity:0}
 .layer-top button .icon,.search-edit .icon{width:1.2rem;height:1.2rem;margin:0 .25rem 0 -.25rem}
@@ -605,7 +605,7 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .layer .shelf.similar .rail.grid,.layer .shelf.similar .shelf-head{padding-left:0;padding-right:0}
 /* Episodes: a grid of stills. The focused one grows and the rest dim, the way posters do. */
 .episode-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem 1rem;max-width:none}
-.episode-list .episode{display:block;align-self:start;width:auto;padding:0;background:transparent;text-align:left;border-radius:var(--r-card);font-weight:400;transform-origin:center top;transition:transform 180ms var(--motion-ease),opacity 180ms var(--motion-ease)}
+.episode-list .episode{display:block;align-self:start;width:auto;padding:0;background:transparent;text-align:left;border-radius:var(--r-card);font-weight:400;transform-origin:center top}
 .episode-list .episode:focus{background:transparent;color:var(--text);transform:scale(1.05);position:relative;z-index:2}
 .episode-list:focus-within .episode:not(:focus){opacity:.45}
 .episode-art{position:relative;aspect-ratio:16/9;border-radius:var(--r-card);overflow:hidden;background:var(--raised);margin-bottom:.75rem}
@@ -617,7 +617,7 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 .episode-list .episode strong{display:block;margin:0 0 .25rem;font-size:1rem;font-weight:600;line-height:1.3;color:var(--text)}
 .episode-list .episode .episode-when{display:block;color:var(--text-3);font-size:.8rem;line-height:1.4}
 .episode-list .episode .episode-text{margin:.5rem 0 0;max-width:none;color:var(--text-2);font-size:.8rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.tv-lite .episode-list .episode{transition:none}
+
 /* Details: a watched mark on a poster in the rows under a title; plain cast names in a children's profile. */
 .card-art .episode-seen{z-index:3}
 .credit-name{margin-right:.75rem;color:var(--text-2);font-size:.9rem}
@@ -648,14 +648,14 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 /* Posters in the rows under a title and on an actor's page take focus the way posters do everywhere: they grow, the rest dim. */
 .layer .shelf.similar .rail.grid .card{overflow:visible}
 .layer .shelf.similar .rail.grid .card-title{color:var(--text-2)}
-.layer .shelf.similar .rail.grid .card-art{transition:box-shadow 180ms var(--motion-ease),opacity 180ms var(--motion-ease)}
+
 .layer .shelf.similar .rail.grid .card-slot.is-focused>.card:focus,.layer .shelf.similar .rail.grid .card:focus{background:transparent;color:var(--text);transform:scale(1.1);transform-origin:center 40%;box-shadow:none;z-index:3}
 .layer .shelf.similar .rail.grid .card:focus .card-art{box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.7),0 .25rem .7rem rgba(0,0,0,.4)}
 .layer .shelf.similar .rail.grid .card:focus .card-title{color:#fff;font-weight:600}
 .layer .shelf.similar .rail.grid .card:focus .card-sub{color:var(--text-2)}
 .layer .shelf.similar .rail.grid:focus-within .card:not(:focus) .card-art{opacity:.55}
 .layer .shelf.similar .rail.grid:focus-within .card:not(:focus) .card-title{color:var(--text-3)}
-.tv-lite .layer .shelf.similar .rail.grid .card-art{transition:none}
+
 .tv-lite .layer .shelf.similar .rail.grid .card:focus .card-art{box-shadow:none}
 /* Search: the last searches wait where results will appear. */
 .recent-searches h2{margin:0 0 1rem;font-size:1.2rem}
@@ -678,6 +678,8 @@ h1.has-logo{margin-bottom:1.1rem;line-height:0}
 #intro:not(.play) b{opacity:0}
 #intro em{font-style:normal}
 #intro.out .intro-back{opacity:0}
+#intro.waiting{pointer-events:auto;cursor:pointer}
+.intro-tap{position:absolute;left:0;right:0;bottom:14vh;margin:0;text-align:center;color:#ffffffb3;font-size:1.15rem;font-weight:500}
 #intro.fade span{opacity:0;transform:scale(1.12)}
 .intro-on .topbar .brand,.intro-on .layer.setup .brand{visibility:hidden}
 /* Halloween, Valentine's Day and summer put a small mark beside the logo. */
@@ -736,7 +738,7 @@ button{touch-action:manipulation}
 .nav{-webkit-mask-image:none;mask-image:none;padding-right:0}.nav .avatar{position:sticky;right:0;flex:none;box-shadow:-1rem 0 .8rem #0d0d0d}
 .has-tabs .nav [data-focus=nav-home],.has-tabs .nav [data-focus=nav-movie],.has-tabs .nav [data-focus=nav-series],.has-tabs .nav [data-focus=nav-search],.has-tabs .nav [data-focus=nav-saved]{display:none}
 .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom,0px));background:#0d0d0df2;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid #ffffff17}
-.tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:50px;padding:.25rem 0;margin:0;background:none;border:0;border-radius:.7rem;box-shadow:none;color:#ffffff80;font-size:.7rem;font-weight:500;transition:transform 120ms ease-out,color 120ms}
+.tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;min-height:50px;padding:.25rem 0;margin:0;background:none;border:0;border-radius:.7rem;box-shadow:none;color:#ffffff80;font-size:.7rem;font-weight:500}
 .tabbar .tab .icon{width:1.55rem;height:1.55rem;fill:currentColor}
 .tabbar .tab[aria-current=page]{color:#fff}
 .tabbar .tab:active{transform:scale(.92)}
@@ -881,17 +883,17 @@ button{touch-action:manipulation}
 @media(min-width:601px){
 :root{--rail-w:5.4rem}
 #app .screen{padding-left:var(--rail-w);scroll-padding-top:1.5rem}
-#app .topbar{top:0;bottom:0;left:0;right:auto;width:var(--rail-w);max-width:none;height:auto;padding:1.6rem .9rem 1.4rem;flex-direction:column;align-items:stretch;background:#111;box-shadow:none;overflow:hidden;z-index:6;transition:width 220ms var(--motion-ease),box-shadow 220ms var(--motion-ease)}
+#app .topbar{top:0;bottom:0;left:0;right:auto;width:var(--rail-w);max-width:none;height:auto;padding:1.6rem .9rem 1.4rem;flex-direction:column;align-items:stretch;background:#111;box-shadow:none;overflow:hidden;z-index:6}
 #app.kids-mode .topbar{background:#1b2156}
 #app.by-keys .topbar:focus-within{width:17.6rem;box-shadow:1.5rem 0 3rem #000c}
 #app .topbar:before,#app.xmas .topbar:after{position:fixed;left:var(--rail-w);right:0;top:0}
 #app .topbar .brand{margin:0 0 1.8rem .17rem;font-size:2.16rem;white-space:nowrap}
-#app .topbar .brand-word{opacity:0;transition:opacity 160ms var(--motion-ease)}
+#app .topbar .brand-word{opacity:0}
 #app .topbar .nav{flex:1;flex-direction:column;align-items:stretch;gap:.3rem;min-height:0;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
 #app .topbar .nav .spacer{flex:1;min-height:.5rem}
 #app .topbar .nav button:not(.avatar){display:flex;align-items:center;gap:1rem;width:100%;min-height:2.9rem;margin:0;padding:0 1.05rem;border:0;border-radius:.9rem;background-color:transparent;color:var(--text-3);font-size:1rem;font-weight:500;text-align:left;box-shadow:none}
 #app .topbar .nav .nav-icon,#app .topbar .nav .nav-gear{display:block;flex:none;width:1.5rem;height:1.5rem;margin:0;fill:currentColor}
-#app .topbar .nav .nav-label{display:block;opacity:0;white-space:nowrap;transition:opacity 160ms var(--motion-ease)}
+#app .topbar .nav .nav-label{display:block;opacity:0;white-space:nowrap}
 #app.by-keys .topbar:focus-within .nav-label,#app.by-keys .topbar:focus-within .brand-word{opacity:1}
 #app .topbar .nav button[aria-current=page]{background-color:var(--raised);color:#fff}
 #app .topbar .nav button:after{content:'';position:absolute;left:-.9rem;right:auto;top:50%;bottom:auto;width:4px;height:1.2rem;margin-top:-.6rem;border-radius:0 2px 2px 0;background:var(--red);opacity:0;transform:none;animation:none;transition:none}
@@ -904,8 +906,8 @@ button{touch-action:manipulation}
 #app .search-screen.is-editing .page-content{padding-top:2rem}
 #app .kids-screen.browse-screen .hero{height:50vh;padding-top:2rem}
 /* The wall: the focused poster lifts with a yellow waterline under it, the others step back. The one moving moment on the page. */
-#app .browse-screen:not(.kids-screen) .rail.grid .card-slot{transition:opacity 200ms var(--motion-ease)}
-#app .browse-screen:not(.kids-screen) .rail.grid .card-slot>.card{transition:transform 240ms var(--motion-ease),box-shadow 240ms var(--motion-ease)}
+
+
 #app .browse-screen:not(.kids-screen) .rail.grid:focus-within .card-slot:not(.is-focused){opacity:.62}
 #app .browse-screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus{transform:translateY(-.4rem);box-shadow:0 1.1rem 2.4rem #000b}
 #app .browse-screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus .card-art{box-shadow:0 0 0 .18rem #fff}
@@ -962,7 +964,7 @@ button{touch-action:manipulation}
 .layer.mood .mood-extra{padding:0 var(--edge);justify-content:flex-start}
 .layer.mood .picks .rail.grid{justify-content:start;gap:2rem;padding:.5rem var(--edge) 1.4rem}
 .layer.mood .actions{justify-content:flex-start;padding:0 var(--edge)}
-.layer .rail.grid .card-slot>.card{transition:transform 240ms var(--motion-ease),box-shadow 240ms var(--motion-ease)}
+
 .layer .rail.grid .card-slot.is-focused>.card:focus{transform:translateY(-.4rem);box-shadow:0 1.1rem 2.4rem #000b}
 .layer .rail.grid .card-slot.is-focused>.card:focus .card-art{box-shadow:0 0 0 .18rem #fff}
 #app .search-screen .search-editor{padding:1.3rem;border-radius:1.6rem;background:var(--surface);top:1.5rem}

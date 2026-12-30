@@ -180,15 +180,14 @@
   function hostName(url){try{return C.httpURL(url).host;}catch(_){return 'Nevaljana adresa';}}
   function currentScope(){if(state.player&&state.player.nextPanel&&!state.player.nextPanel.hidden)return state.player.nextPanel;if(state.player&&state.player.menu())return state.player.menu();return state.layers.length?state.layers[state.layers.length-1].node:app;}
   function focusable(scope){return Array.prototype.slice.call((scope||currentScope()).querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]')).filter(function(n){return n.getClientRects().length>0&&!n.closest('[hidden],[aria-hidden="true"]');});}
-  var smoothFocus=false,lastNavigation=0;
+  
   // A focused title brings its row to one fixed place: the row's heading just under the top bar (a later line of an opened row: that
   // line). "Nearest edge" scrolling left headings cut off under the bar and rows half shown, worst on TVs.
   function rowScroll(n){var main=document.getElementById('main');if(!main||state.layers.length||state.player||!main.contains(n))return false;var rail=n.closest('.rail.grid'),row=n.closest('.shelf');if(!rail||!row)return false;
     var box=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},me=box(n),first=rail.querySelector('button'),firstTop=first?box(first).top:me.top,rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
     var lead=row.previousElementSibling&&row.previousElementSibling.classList.contains('cats')?row.previousElementSibling:row,leadTop=lead.getBoundingClientRect().top,anchor=Math.abs(me.top-firstTop)<me.height/2||lead!==row&&me.bottom-leadTop<main.clientHeight-rem*2?leadTop:me.top-rem*.8,target=Math.max(0,Math.round(anchor-main.getBoundingClientRect().top+main.scrollTop-barBottom()-rem*.4));
-    var tween=window.gsap;if(tween)tween.killTweensOf(main,'scrollTop'); // the same engine that scrolls everything else, so two scrolls never fight
-    if(Math.abs(target-main.scrollTop)>2){if(M.lite||!tween)main.scrollTop=target;else tween.to(main,{scrollTop:target,duration:smoothFocus?.3:.15,ease:'power2.out',overwrite:'auto'});}return true;}
-  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(rowScroll(n))return;if(M.scrollFocus(n,!smoothFocus))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:smoothFocus?'smooth':'auto'});}catch(_){n.scrollIntoView(false);}}
+    if(Math.abs(target-main.scrollTop)>2)main.scrollTop=target;return true;}
+  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(rowScroll(n))return;if(M.scrollFocus(n))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}catch(_){n.scrollIntoView(false);}}
   function initialFocus(scope){if(touchScreen()&&(!scope||scope===app))return;focus(focusable(scope)[0]);}
   // TV and desktop: the bar is a rail down the left edge, so Up and Down move along it, Right goes back to where the page was left, and
   // Left from the page's first column comes back to it. The phone keeps its top bar, and the rules for it.
@@ -211,42 +210,41 @@
     if(openPanel&&!horizontal&&openPanel.contains(active)){var here=active.getBoundingClientRect(),mid=here.top+here.height/2,sign=direction==='down'?1:-1,row=focusable(openPanel).map(function(n){var r=n.getBoundingClientRect();return {n:n,dy:(r.top+r.height/2-mid)*sign,dx:Math.abs(r.left-here.left)};}).filter(function(x){return x.dy>5;}).sort(function(a,b){return a.dy-b.dy||a.dx-b.dx;})[0];if(row)focus(row.n);else if(direction==='up'&&!railNav)focus(app.querySelector('[data-focus="nav-settings"]'));return;}
     if(openPanel&&direction==='right'&&active.closest('.settings-tabs')){var firstControl=focusable(openPanel)[0];if(firstControl){focus(firstControl);return;}}
     if(openPanel&&direction==='left'&&openPanel.contains(active)){var box=active.getBoundingClientRect();if(!focusable(openPanel).some(function(n){var r=n.getBoundingClientRect();return n!==active&&r.right<=box.left+3&&r.bottom>box.top+3&&r.top<box.bottom-3;})){focus(app.querySelector('.settings-tab[aria-selected="true"]'));return;}}
-    var now=Date.now();smoothFocus=now-lastNavigation>160&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);lastNavigation=now;
     // The top bar, the hero and the rows are moved through by rule, not by which thing is nearest on screen: once the page has scrolled,
     // "nearest" sent Right in the bar to the hero and Up in a row to the bar.
     if(!state.layers.length&&active){var inBar=active.closest('.topbar'),step=direction==='right'||direction==='down'?1:-1;
-      if(inBar&&railNav&&direction==='right'){var back=lastMain&&lastMain.isConnected&&lastMain.getClientRects().length?lastMain:hero&&hero.getClientRects().length?hero:focusable(document.getElementById('main'))[0];if(back)focus(back);smoothFocus=false;return;}
-      if(inBar&&(railNav?!horizontal:horizontal)){var barItems=Array.prototype.slice.call(inBar.querySelectorAll('button:not([disabled])')).filter(function(b){return b.getClientRects().length;}),barNext=barItems[barItems.indexOf(active)+step];if(barNext)focus(barNext);smoothFocus=false;return;}
-      if(inBar&&direction===(railNav?'left':'up')){smoothFocus=false;return;}
+      if(inBar&&railNav&&direction==='right'){var back=lastMain&&lastMain.isConnected&&lastMain.getClientRects().length?lastMain:hero&&hero.getClientRects().length?hero:focusable(document.getElementById('main'))[0];if(back)focus(back);return;}
+      if(inBar&&(railNav?!horizontal:horizontal)){var barItems=Array.prototype.slice.call(inBar.querySelectorAll('button:not([disabled])')).filter(function(b){return b.getClientRects().length;}),barNext=barItems[barItems.indexOf(active)+step];if(barNext)focus(barNext);return;}
+      if(inBar&&direction===(railNav?'left':'up')){return;}
       if(hero&&active!==hero&&hero.contains(active)){
-        if(horizontal){var heroItems=Array.prototype.slice.call(hero.querySelectorAll('button:not([disabled])')),heroNext=heroItems[heroItems.indexOf(active)+step];if(heroNext)focus(heroNext);else if(railNav&&direction==='left')focus(navHere());smoothFocus=false;return;}
-        if(direction==='up'){if(!railNav)focus(navHere());smoothFocus=false;return;}
-        if(chipHere()){focus(chipHere());smoothFocus=false;return;}
-        var topShelf=app.querySelector('.shelf:not([hidden])');if(topShelf){if(topShelf._lumaMount)topShelf._lumaMount();var topCard=topShelf.querySelector('.rail button:not([disabled])');if(topCard){focus(topCard);smoothFocus=false;return;}}}
+        if(horizontal){var heroItems=Array.prototype.slice.call(hero.querySelectorAll('button:not([disabled])')),heroNext=heroItems[heroItems.indexOf(active)+step];if(heroNext)focus(heroNext);else if(railNav&&direction==='left')focus(navHere());return;}
+        if(direction==='up'){if(!railNav)focus(navHere());return;}
+        if(chipHere()){focus(chipHere());return;}
+        var topShelf=app.querySelector('.shelf:not([hidden])');if(topShelf){if(topShelf._lumaMount)topShelf._lumaMount();var topCard=topShelf.querySelector('.rail button:not([disabled])');if(topCard){focus(topCard);return;}}}
       if(rail&&!horizontal&&rail.classList.contains('grid')){
         var spot=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},mine=spot(active),mid=mine.left+mine.width/2;
         var closest=function(list){return list.sort(function(a,b){var ra=spot(a),rb=spot(b);return Math.abs(ra.left+ra.width/2-mid)-Math.abs(rb.left+rb.width/2-mid);})[0];};
         var line=function(list,far){var tops=list.map(function(b){return spot(b).top;}),edge=far?Math.max.apply(null,tops):Math.min.apply(null,tops);return list.filter(function(b){return Math.abs(spot(b).top-edge)<mine.height/2;});};
         // another line of the same (opened) row first
         var own=Array.prototype.slice.call(rail.querySelectorAll('button:not([disabled])')).filter(function(b){var r=spot(b);return step>0?r.top>mine.top+mine.height/2:r.top<mine.top-mine.height/2;});
-        if(own.length){focus(closest(line(own,step<0)));smoothFocus=false;return;}
+        if(own.length){focus(closest(line(own,step<0)));return;}
         // then the next row that has titles, entering it on its nearest line
         var allShelves=Array.prototype.slice.call(app.querySelectorAll('.shelf')),goal=null;
         for(var si=allShelves.indexOf(active.closest('.shelf'))+step;si>=0&&si<allShelves.length&&!goal;si+=step){var candidate=allShelves[si];if(candidate._lumaMount)candidate._lumaMount();if(candidate.hidden)continue;var titles=Array.prototype.slice.call(candidate.querySelectorAll('.rail button:not([disabled])'));if(titles.length)goal=closest(line(titles,step<0));}
-        if(goal){focus(goal);smoothFocus=false;return;}
-        if(direction==='up'){focus(chipHere()||(hero&&hero.getClientRects().length?hero:navHere()));smoothFocus=false;return;}
-        if(!app.querySelector('.search-screen')){smoothFocus=false;return;}}} // below the last row there is nothing to go to
+        if(goal){focus(goal);return;}
+        if(direction==='up'){focus(chipHere()||(hero&&hero.getClientRects().length?hero:navHere()));return;}
+        if(!app.querySelector('.search-screen')){return;}}} // below the last row there is nothing to go to
     // Horizontal rails have deterministic neighbours: avoid measuring every catalog card on every key.
     // In a grid Left and Right move along the row only; at the row's end the focus stays, except Left from the first column, which returns to the keyboard while it is shown.
     if(rail&&horizontal&&rail.classList.contains('grid')){var me=active.getBoundingClientRect(),inRow=Array.prototype.slice.call(rail.querySelectorAll('button:not([disabled])')).filter(function(n){var r=n.getBoundingClientRect();return n!==active&&Math.abs(r.top-me.top)<me.height/2&&(direction==='right'?r.left>me.left+5:r.left<me.left-5);}).sort(function(a,b){return Math.abs(a.getBoundingClientRect().left-me.left)-Math.abs(b.getBoundingClientRect().left-me.left);})[0];
-      if(inRow)focus(inRow);else if(direction==='left'){var keys=app.querySelector('.search-screen.is-editing .search-editor');if(keys)focus(keys.querySelector('.keyboard button')||keys.querySelector('input'));else if(railNav)focus(navHere());}smoothFocus=false;return;}
+      if(inRow)focus(inRow);else if(direction==='left'){var keys=app.querySelector('.search-screen.is-editing .search-editor');if(keys)focus(keys.querySelector('.keyboard button')||keys.querySelector('input'));else if(railNav)focus(navHere());}return;}
     if(rail&&horizontal&&!rail.classList.contains('grid')){var railItem=active.closest('.card-slot')||active,sibling=direction==='left'?railItem.previousElementSibling:railItem.nextElementSibling;
       while(sibling&&sibling.disabled)sibling=direction==='left'?sibling.previousElementSibling:sibling.nextElementSibling;
-      focus(sibling&&(sibling.querySelector('.card')||sibling));smoothFocus=false;return;
+      focus(sibling&&(sibling.querySelector('.card')||sibling));return;
     }
     if(!horizontal){if(!state.layers.length){var shelves=Array.prototype.slice.call(app.querySelectorAll('.shelf')),current=active&&active.closest('.shelf'),at=shelves.indexOf(current),near=shelves[at+(direction==='down'?1:-1)];if(near&&near._lumaMount)near._lumaMount();}M.settleLayout();}
     var nodes=Array.prototype.slice.call(scope.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),[tabindex="0"]'));
-    if(nodes.indexOf(active)<0){focus(focusable()[0]);smoothFocus=false;return;}
+    if(nodes.indexOf(active)<0){focus(focusable()[0]);return;}
     var a=active.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2,best=null,score=Infinity;
     // Up from a row goes to the row above it. The top bar is fixed on screen, so once the page has scrolled it can be nearer than that row and used to win.
     var rowAbove=direction==='up'&&!state.layers.length&&near&&!near.hidden&&!!near.querySelector('.rail button:not([disabled])');
@@ -259,7 +257,7 @@
       var scoreHere=primary+secondary*2+(beam?0:1200);if(scoreHere<score){score=scoreHere;best=n;}
     });
     if(best&&(direction==='up'||railNav&&direction==='left')&&!state.layers.length&&best.closest('.topbar')&&!active.closest('.topbar'))best=navHere()||best;
-    focus(best);smoothFocus=false;
+    focus(best);
   }
   function pushLayer(kind,title){
     stopPreviews();
@@ -277,7 +275,7 @@
     var layer=state.layers.pop();if(!layer)return;
     if(layer.cleanup)layer.cleanup();layer.node.setAttribute('aria-hidden','true');layer.node.style.pointerEvents='none';M.leave(layer.node,function(){layer.node.remove();});
     var previous=state.layers[state.layers.length-1];if(previous){previous.node.hidden=false;if(previous.refresh)previous.refresh();}else app.removeAttribute('aria-hidden');
-    imageLoader.refresh();drain();if(!state.layers.length&&(layer.kind==='detail'||state.ready&&app.querySelector('.status-strip .loading')))render(); // catalogues that arrived under a layer (first-run setup) were never drawn
+    imageLoader.refresh();drain();if(!state.layers.length&&(layer.kind==='detail'||state.ready&&app.querySelector('.status-strip .loading')))render(layer.returnFocus&&layer.returnFocus.dataset.focus); // catalogues that arrived under a layer (first-run setup) were never drawn
     if(layer.returnFocus&&layer.returnFocus.isConnected)focus(layer.returnFocus);else {var key=layer.returnFocus&&layer.returnFocus.dataset.focus,restored=key&&focusable().find(function(n){return n.dataset.focus===key;});if(restored)focus(restored);else initialFocus();}
   }
   function closeToDetail(){while(state.layers.length&&state.layers[state.layers.length-1].kind!=='detail')popLayer();}
@@ -416,12 +414,14 @@
       if(!list.length){count.textContent='Nema novih filmova za najave';return;}open.disabled=false;focus(open);show(0,1);});}
   // Moving along the navigation opens each page without a press. A short rest keeps pages the focus only passes over from being built.
   var navTimer;
+  // OK on a menu item goes into its page, so the remote is already where the titles are.
+  function enterPage(page){if(state.page!==page)setPage(page);if(!touchScreen())initialFocus(document.getElementById('main'));}
   function openOnFocus(page){clearTimeout(navTimer);if(state.page===page||touchScreen())return;navTimer=setTimeout(function(){var at=document.activeElement;if(at&&at.dataset.focus==='nav-'+page&&state.page!==page&&!state.layers.length)setPage(page);},280);}
   var NAV_ICONS={'nav-home':'home','nav-movie':'film','nav-series':'tv','nav-documentary':'explore','nav-kids':'face','nav-saved':'bookmark','nav-surprise':'sparkle','nav-search':'search','account-open':'plus'};
   function renderNav(){
     var header=el('header','topbar'),nav=el('nav','nav');nav.setAttribute('aria-label','Glavni izbornik');append(header,brandMark());
-    var kid=kidsOnly();[['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].filter(function(pair){return !kid||pair[0]==='kids'||pair[0]==='saved';}).forEach(function(pair){var b=button(pair[1],function(){setPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');if(pair[0]==='kids'){b.textContent='';b.setAttribute('aria-label',pair[1]);b.classList.add('kids-nav');pair[1].split('').forEach(function(letter){append(b,el('span','',letter));});}append(nav,b);});
-    append(nav,el('span','spacer'),button(kid?'Iznenadi me':'Predloži mi',kid?surprise:openMood,'','nav-surprise'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var locked=kid&&pair[0]==='settings',b=button(pair[1],function(){if(locked)askPin(function(){state.unlocked=true;setPage('settings');});else setPage(pair[0]);},'', 'nav-'+pair[0]);if(!locked)b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(pair[0]==='settings'){b.textContent='';b.setAttribute('aria-label',pair[1]);append(b,icon('gear','nav-gear'),el('span','nav-label',pair[1]));}if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});if(!hasSources()&&!kid)append(nav,button('Poveži TorBox',openAccount,'account-nav','account-open'));
+    var kid=kidsOnly();[['home','Početna'],['movie','Filmovi'],['series','Serije'],['documentary','Dokumentarci'],['kids','Djeca'],['saved','Moja lista']].filter(function(pair){return !kid||pair[0]==='kids'||pair[0]==='saved';}).forEach(function(pair){var b=button(pair[1],function(){enterPage(pair[0]);},'', 'nav-'+pair[0]);b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(state.page===pair[0])b.setAttribute('aria-current','page');if(pair[0]==='kids'){b.textContent='';b.setAttribute('aria-label',pair[1]);b.classList.add('kids-nav');pair[1].split('').forEach(function(letter){append(b,el('span','',letter));});}append(nav,b);});
+    append(nav,el('span','spacer'),button(kid?'Iznenadi me':'Predloži mi',kid?surprise:openMood,'','nav-surprise'));[['search','Traži'],['settings','Postavke']].forEach(function(pair){var locked=kid&&pair[0]==='settings',b=button(pair[1],function(){if(locked)askPin(function(){state.unlocked=true;setPage('settings');});else enterPage(pair[0]);},'', 'nav-'+pair[0]);if(!locked)b.addEventListener('focus',function(){openOnFocus(pair[0]);});if(pair[0]==='search')b.insertBefore(icon('search'),b.firstChild);if(pair[0]==='settings'){b.textContent='';b.setAttribute('aria-label',pair[1]);append(b,icon('gear','nav-gear'),el('span','nav-label',pair[1]));}if(state.page===pair[0])b.setAttribute('aria-current','page');append(nav,b);});if(!hasSources()&&!kid)append(nav,button('Poveži TorBox',openAccount,'account-nav','account-open'));
     var who=button('',function(){if(kidsOnly())askPin(openProfiles);else openProfiles();},'account-nav avatar','profile-open');wear(who,look(profile()));who.setAttribute('aria-label','Profil: '+profileName(profile()));append(nav,who);
     // On TV and desktop the bar is a rail down the left edge: every item is an icon, with its name shown while the rail has focus.
     nav.querySelectorAll('button[data-focus]').forEach(function(b){var name=NAV_ICONS[b.dataset.focus];if(!name||b.querySelector('.nav-label'))return;var label=el('span','nav-label');Array.prototype.slice.call(b.childNodes).forEach(function(c){if(c.nodeName.toLowerCase()==='svg')b.removeChild(c);else append(label,c);});append(b,icon(name,'nav-icon'),label);});
@@ -546,10 +546,10 @@
         append(flake,body);append(node,flake);}
       app.parentNode.insertBefore(node,app.nextSibling);}
     node.hidden=false;}
-  function render(){
+  function render(focusKey){ // focusKey: the title to come back to, when what has focus now is about to go
     stopPreviews();clearTimeout(heroTimer);doneCache=lineCache=null;
     if(kidsOnly()&&['kids','saved','search'].indexOf(state.page)<0&&!(state.page==='settings'&&state.unlocked))state.page='kids';if(state.page!=='settings')state.unlocked=false;
-    var old=document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
+    var old=focusKey||document.activeElement&&document.activeElement.dataset.focus,oldScreen=document.getElementById('main'),scrollTop=oldScreen?oldScreen.scrollTop:0,rails={};
     app.querySelectorAll('[data-rail]').forEach(function(r){rails[r.dataset.rail]={left:Number(r.dataset.restoreLeft)||r.scrollLeft,shown:Number(r.dataset.shown)||0};});
     app.classList.toggle('kids-mode',state.page==='kids');app.dataset.page=state.page;app.textContent='';append(app,renderNav());var screen=el('main','screen');screen.id='main';app.classList.remove('scrolled');screen.addEventListener('scroll',function(){app.classList.toggle('scrolled',screen.scrollTop>24);},{passive:true});var snowing=festive(),timeOfYear=seasonNow();app.classList.toggle('xmas',snowing);['halloween','valentine','summer'].forEach(function(id){app.classList.toggle('season-'+id,!!timeOfYear&&timeOfYear.id===id);});if(snowing&&state.page==='kids')screen.classList.add('snow');snowfall(snowing);if(snowing)loadXmas(); /* Christmas season: snow on every page, a hat on the logo, lights along the top, a row of Christmas films; Djeca also gets snow caps */ append(app,screen);
     if(state.page==='settings')renderSettings(screen);
@@ -821,21 +821,27 @@
       var t=uiAudio.currentTime+.01,osc=uiAudio.createOscillator(),gain=uiAudio.createGain();osc.type='triangle';osc.frequency.setValueAtTime(s[0],t);osc.frequency.exponentialRampToValueAtTime(s[1],t+s[2]);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(s[3],t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+s[2]);osc.connect(gain);gain.connect(uiAudio.destination);osc.start(t);osc.stop(t+s[2]+.03);}catch(_){}}
   // The start, once per launch, after a second of dark: the duck's scene (intro.js), then the logo.
   // At the end the whole mark flies to the logo in the top bar, or just fades where there is none.
-  // Nothing interrupts it (the owner's choice): keys are swallowed while it runs, and it lets go after seven seconds whatever happens.
+  // Nothing interrupts it (the owner's choice): keys are swallowed while it runs, and it lets go six seconds after it starts whatever happens.
+  // Phones and computers keep a page silent until it is touched, so there it waits on the dark for a tap, click or key and starts with its sound.
   var introOn=false,keysHeld=false; // keysHeld: a short show (the quiz's wheel) is running and the remote waits for it
   function startIntro(){var intro=document.getElementById('intro'),again=false,started=false,landed=false,sound=config.introSound!==false;if(!intro)return;try{again=sessionStorage.getItem('luma-intro')==='1';sessionStorage.setItem('luma-intro','1');}catch(_){}
-    if(again){intro.remove();return;}document.body.classList.add('intro-on');introOn=true;setTimeout(function(){introOn=false;},7000);if(sound)introTune();
+    if(again){intro.remove();return;}document.body.classList.add('intro-on');introOn=true;if(sound)introTune();
     function end(wait){introOn=false;setTimeout(function(){intro.remove();document.body.classList.remove('intro-on');},wait);}
     var still=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     // The duck lands exactly on the duck of the logo in view (the rail's, or the first screen's), so nothing jumps when the real logo takes over.
     function land(){if(landed)return;landed=true;try{var brand=document.querySelector('.layer.setup .brand')||document.querySelector('.topbar .brand'),goal=brand&&brand.querySelector('.duck'),word=brand&&brand.querySelector('.brand-word'),flight=intro.querySelector('span'),a=intro.querySelector('.duck').getBoundingClientRect(),b=goal&&goal.getBoundingClientRect(),c=flight.getBoundingClientRect();intro.classList.add('out');
         if(b&&b.width&&a.width&&!still){var scale=b.width/a.width,x=c.left+c.width/2,y=c.top+c.height/2;if(word&&getComputedStyle(word).opacity==='0')intro.classList.add('duck-only');flight.style.transform='translate('+(b.left-x-scale*(a.left-x))+'px,'+(b.top-y-scale*(a.top-y))+'px) scale('+scale+')';}else intro.classList.add('fade');}catch(_){}
       end(740);}
-    function go(){if(started)return;started=true;intro.classList.add('play');var S=window.LumaIntro,scene=!still&&S?S.play(intro):null;still=!scene;
+    function go(){if(started)return;started=true;setTimeout(function(){introOn=false;},6000);intro.classList.add('play');var S=window.LumaIntro,scene=!still&&S?S.play(intro):null;still=!scene;
       // A slow TV shows the first frame late, so the sounds and the landing follow the scene itself, not the clock. The timer is only a way out.
       if(scene)scene.onfinish=land;setTimeout(land,scene?S.times.end*1000+1500:2000);if(sound&&S)introSound(scene,scene?0:S.times.quack-.4);}
     // One second of plain dark first: a TV is still switching to the app when the page appears, and the opening was being missed.
-    setTimeout(go,1000);}
+    var A=window.AudioContext||window.webkitAudioContext;if(sound&&!M.lite&&A)try{uiAudio=uiAudio||new A();}catch(_){}
+    if(!sound||M.lite||!uiAudio||uiAudio.state==='running'){setTimeout(go,1000);return;}
+    var types=['touchend','click','keydown'],hint=el('p','intro-tap',touchScreen()?'Dodirni za početak':'Klikni ili pritisni bilo koju tipku');intro.appendChild(hint);intro.classList.add('waiting');
+    function start(){types.forEach(function(type){window.removeEventListener(type,start,true);});try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){} // iPhone: sound even with the silent switch on
+      uiAudio.resume();hint.remove();go();} // it keeps taking taps until it is gone, so none lands on a button under it
+    types.forEach(function(type){window.addEventListener(type,start,true);});}
   // The opening's sound is one ready-made file (tools/build-intro-sound.mjs), so a TV only has to play it. It loads during the second of dark.
   var introData=null,introSource=null;
   function introTune(){if(!introData){introData=fetch('assets/sounds/intro.mp3').then(function(r){if(!r.ok)throw Error('sound');return r.arrayBuffer();}).then(function(data){return new Promise(function(done,fail){var A=window.AudioContext||window.webkitAudioContext;uiAudio=uiAudio||new A();uiAudio.decodeAudioData(data,done,fail);});});introData.catch(function(){introData=null;});}return introData;}
@@ -1289,6 +1295,7 @@
     if(state.player&&state.player.menu()){var menu=state.player.menu(),audio=menu.classList.contains('player-audio-menu');menu.hidden=true;focus(state.player.node.querySelector('[data-focus="'+(audio?'player-audio':'player-subtitles')+'"]'));state.player.show();return;}
     if(state.layers.length){popLayer();return;}
     if(state.page!=='home'){setPage('home');return;}
+    var active=document.activeElement;if(!touchScreen()&&navHere()&&!(active&&active.closest('.topbar'))){focus(navHere());return;} // Back from the titles goes to the menu first
     toast('Već si na početnoj stranici. Za izlaz pritisni Home na daljinskom.');
   }
   ['mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){autoplay.reset();},{passive:true});});['mousemove','mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){if(!stopSaver())idleReset();},{passive:true});});idleReset();
