@@ -4,9 +4,8 @@ import QRCode from "npm:qrcode-svg@1.1.0";
 import { subtitle } from "./subtitles.ts";
 
 // LUMA viewer profiles. This function is the only way to the `profiles` table (row level security lets nobody else in).
-// Every request carries the caller's Stremio sign-in key. It is checked with Stremio to learn which account is asking,
-// and is never stored or logged. A profile is only ever read or changed by its own account, and only reached by another
-// device through its six-digit code.
+// There are no accounts: a saved profile is changed or read with its own long secret, which the device that made it keeps and
+// another device gets by entering the profile's six-digit code. Making profiles and guessing codes are limited per address.
 const ORIGINS = ["https://ivegoie.github.io", "http://127.0.0.1:4173", "http://localhost:4173"];
 const FIELDS = "id, code, avatar, data, updated_at";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -15,7 +14,7 @@ const REMOTE_PAGE = "https://ivegoie.github.io/luma-tv/remote.html#";
 const QUIZ_PAGE = "https://ivegoie.github.io/luma-tv/quiz.html#";
 const KEY_PAGE = "https://ivegoie.github.io/luma-tv/key.html#"; // where a viewer pastes their own TorBox key; the key itself never comes here
 const TYPE_LIFE = 20 * 60_000;
-const known = new Map<string, { account: string; until: number }>();
+const OWNER = "luma"; // the account column of every profile made since the Stremio sign-in was removed; codes are unique within it
 
 function headers(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") || "";
@@ -29,22 +28,22 @@ function headers(req: Request): Record<string, string> {
   };
 }
 
-// Returns the Stremio account id for a sign-in key, "" when Stremio rejects the key; throws when Stremio cannot be reached.
-async function accountOf(authKey: unknown): Promise<string> {
-  if (typeof authKey !== "string" || authKey.length < 8 || authKey.length > 400) return "";
-  const hit = known.get(authKey);
-  if (hit && hit.until > Date.now()) return hit.account;
-  const res = await fetch("https://api.strem.io/api/getUser", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ type: "GetUser", authKey }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error("stremio " + res.status);
-  const json = await res.json();
-  const account = json && json.result && typeof json.result._id === "string" ? json.result._id : "";
-  if (account) { if (known.size > 500) known.clear(); known.set(authKey, { account, until: Date.now() + 10 * 60_000 }); }
-  return account;
+// Who is asking, for limits only: a short hash of the caller's address (the address itself is not kept).
+async function caller(req: Request): Promise<string> {
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("luma:" + ip)));
+  return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// At most `limit` events per caller in 15 minutes; true when this one is still allowed (and counted when count is set).
+async function allowed(key: string, limit: number, count = true): Promise<boolean | null> {
+  const now = Date.now();
+  const { data: seen, error } = await db.from("profile_code_attempts").select("fails, window_start").eq("account", key).maybeSingle();
+  if (error) return null;
+  const fresh = !seen || now - Date.parse(seen.window_start) > 15 * 60_000, used = fresh ? 0 : seen.fails;
+  if (used >= limit) return false;
+  if (count) await db.from("profile_code_attempts").upsert({ account: key, fails: used + 1, window_start: fresh ? new Date(now).toISOString() : seen.window_start });
+  return true;
 }
 
 Deno.serve(async (req: Request) => {
@@ -93,40 +92,41 @@ Deno.serve(async (req: Request) => {
     return row ? reply(200, row) : reply(404, { error: "gone" });
   }
 
-  let account = "";
-  try { account = await accountOf(body.authKey); } catch { return reply(503, { error: "stremio-unavailable" }); }
-  if (!account) return reply(401, { error: "sign-in" });
+  const who = await caller(req);
 
   if (body.action === "subtitle") {
-    try { const [status, out] = await subtitle(db, account, body); return reply(status, out); }
+    try { const [status, out] = await subtitle(db, who, body); return reply(status, out); }
     catch (error) { console.error("subtitle", String(error)); return reply(500, { error: "subtitle" }); }
   }
 
   const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0; // which drawn face; the app decides how many exist
   const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
   const hasId = typeof body.id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id);
+  const secret = typeof body.secret === "string" && /^[0-9a-f]{64}$/.test(body.secret) ? body.secret : "";
 
   if (body.action === "create") {
-    const { count, error: countError } = await db.from("profiles").select("id", { count: "exact", head: true }).eq("account", account);
-    if (countError) return reply(500, { error: "db" });
-    if ((count || 0) >= 30) return reply(409, { error: "too-many" });
+    const ok = await allowed("create:" + who, 20);
+    if (ok === null) return reply(500, { error: "db" });
+    if (!ok) return reply(429, { error: "wait" });
+    const made = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
     for (let attempt = 0; attempt < 8; attempt++) {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
-      const { data: row, error } = await db.from("profiles").insert({ account, code, avatar, data }).select(FIELDS).single();
-      if (row) return reply(200, row);
-      if (!error || error.code !== "23505") return reply(500, { error: "db" }); // 23505: this account already uses that code, draw another
+      const { data: row, error } = await db.from("profiles").insert({ account: OWNER, code, avatar, data, secret: made }).select(FIELDS).single();
+      if (row) return reply(200, { ...row, secret: made });
+      if (!error || error.code !== "23505") return reply(500, { error: "db" }); // 23505: that code is taken, draw another
     }
     return reply(500, { error: "db" });
   }
 
   if (body.action === "push" || body.action === "pull" || body.action === "delete") {
     if (!hasId) return reply(400, { error: "id" });
+    if (!secret) return reply(404, { error: "gone" }); // a profile saved before secrets existed is saved again
     const mine = db.from("profiles");
     const { data: row, error } = body.action === "push"
-      ? await mine.update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", body.id).eq("account", account).select(FIELDS).maybeSingle()
+      ? await mine.update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", body.id).eq("secret", secret).select(FIELDS).maybeSingle()
       : body.action === "pull"
-      ? await mine.select(FIELDS).eq("id", body.id).eq("account", account).maybeSingle()
-      : await mine.delete().eq("id", body.id).eq("account", account).select("id").maybeSingle();
+      ? await mine.select(FIELDS).eq("id", body.id).eq("secret", secret).maybeSingle()
+      : await mine.delete().eq("id", body.id).eq("secret", secret).select("id").maybeSingle();
     if (error) return reply(500, { error: "db" });
     return row ? reply(200, row) : reply(404, { error: "gone" });
   }
@@ -134,16 +134,13 @@ Deno.serve(async (req: Request) => {
   if (body.action === "import") {
     const code = typeof body.code === "string" ? body.code : "";
     if (!/^[0-9]{6}$/.test(code)) return reply(400, { error: "code" });
-    const now = Date.now();
-    const { data: seen, error: seenError } = await db.from("profile_code_attempts").select("fails, window_start").eq("account", account).maybeSingle();
-    if (seenError) return reply(500, { error: "db" });
-    const fresh = !seen || now - Date.parse(seen.window_start) > 15 * 60_000;
-    const fails = fresh ? 0 : seen.fails;
-    if (fails >= 10) return reply(429, { error: "wait" });
-    const { data: row, error } = await db.from("profiles").select(FIELDS).eq("account", account).eq("code", code).maybeSingle();
+    const ok = await allowed("import:" + who, 10, false); // only wrong codes are counted
+    if (ok === null) return reply(500, { error: "db" });
+    if (!ok) return reply(429, { error: "wait" });
+    const { data: row, error } = await db.from("profiles").select(FIELDS + ", secret").eq("account", OWNER).eq("code", code).maybeSingle();
     if (error) return reply(500, { error: "db" });
     if (row) return reply(200, row);
-    await db.from("profile_code_attempts").upsert({ account, fails: fails + 1, window_start: fresh ? new Date(now).toISOString() : seen.window_start });
+    await allowed("import:" + who, 10);
     return reply(404, { error: "code" });
   }
 

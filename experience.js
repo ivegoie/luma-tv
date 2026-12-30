@@ -1,4 +1,4 @@
-/* Device preferences are isolated by Stremio account. Stream URLs are never persisted. */
+/* Device preferences are isolated by profile. Stream URLs are never persisted. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'));else root.LumaExperience=factory(root.LumaCore);}(typeof window!=='undefined'?window:this,function(C){
   'use strict';
   function quality(stream){var text=[stream.name,stream.description,stream.title,stream.behaviorHints&&stream.behaviorHints.filename].join(' ').slice(0,4000);if(/4320|\b8k\b/i.test(text))return 4320;if(/2160|\b4k\b|\buhd\b/i.test(text))return 2160;if(/1080/i.test(text))return 1080;if(/720/i.test(text))return 720;if(/480/i.test(text))return 480;return 0;}

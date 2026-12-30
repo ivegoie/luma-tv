@@ -25,8 +25,8 @@ test('small title typos work without accepting completely unrelated recommendati
 test('exact series matches rank ahead of partial movie titles',()=>{
   const series=meta('series','The 100','series'),film=meta('movie','The 100 Days');assert.equal(S.rank([{items:[film,series]}],'The 100')[0],series);
 });
-test('search planning reserves existing Cinemeta and shares the request budget',()=>{
-  const noisy={url:'https://noisy.test/manifest.json',manifest:{id:'noisy',resources:['catalog'],types:['movie'],catalogs:Array.from({length:40},(_,i)=>({id:'list'+i,type:'movie',extra:[{name:'search'}]}))}},cinemeta={url:C.DEFAULT_ADDON,manifest:{id:'com.linvo.cinemeta',resources:['catalog'],types:['movie','series'],catalogs:[{id:'top',type:'movie',extra:[{name:'search'}]},{id:'top',type:'series',extra:[{name:'search'}]}]}};
+test('search planning reserves the built-in catalogue and shares the request budget',()=>{
+  const noisy={url:'https://noisy.test/manifest.json',manifest:{id:'noisy',resources:['catalog'],types:['movie'],catalogs:Array.from({length:40},(_,i)=>({id:'list'+i,type:'movie',extra:[{name:'search'}]}))}},cinemeta={url:C.DEFAULT_ADDON,manifest:{id:'luma.catalog',resources:['catalog'],types:['movie','series'],catalogs:[{id:'top',type:'movie',extra:[{name:'search'}]},{id:'top',type:'series',extra:[{name:'search'}]}]}};
   const jobs=S.jobs([noisy,cinemeta],'Hardcore Henry');assert.equal(jobs.length,24);assert.equal(jobs[0].addon,cinemeta);assert.equal(jobs.filter(j=>j.addon===cinemeta).length,2);assert.ok(jobs.every(j=>j.extra.search==='Hardcore Henry'));
 });
 test('search does not request catalogs that do not declare search support',()=>{
@@ -50,7 +50,7 @@ test('actor matches respect release years and exact movie names still rank first
   assert.ok(S.score(meta('c','Film','movie',{cast:[{name:'Penélope Cruz'}]}),'penelope cruz'));
 });
 const settle=async check=>{const deadline=Date.now()+1500;while(!check()){assert.ok(Date.now()<deadline,'cast search settled');await new Promise(r=>setTimeout(r,2));}};
-const searchRow=()=>({addon:{url:'https://addon.test/manifest.json',manifest:{id:'com.linvo.cinemeta'}},items:[]});
+const searchRow=()=>({addon:{url:'https://addon.test/manifest.json',manifest:{id:'luma.catalog'}},items:[]});
 test('catalog previews are enriched progressively and only verified matching cast is admitted',async()=>{
   const row=searchRow(),calls=[];let changed=0;
   const search=S.createCastSearch({query:'Jim Carrey',get:async url=>{calls.push(url);return {meta:meta(url,url==='mask'?'The Mask':'Other','movie',{cast:[url==='mask'?'Jim Carrey':'Other Actor']})};},providers:m=>[m.id],changed:()=>changed++});

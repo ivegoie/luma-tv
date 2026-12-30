@@ -27,7 +27,7 @@ const items = [], seen = new Set(), dropped = [];
 for (const [id, expected] of WANTED.concat(dubbed)) {
   if (seen.has(id)) continue; seen.add(id);
   let meta = null;
-  try { const r = await fetch(`https://v3-cinemeta.strem.io/meta/movie/${id}.json`, { signal: AbortSignal.timeout(20000) }); meta = r.ok ? (await r.json()).meta : null; } catch { /* dropped below */ }
+  try { const r = await fetch(`https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/meta/movie/${id}.json`, { signal: AbortSignal.timeout(20000) }); meta = r.ok ? (await r.json()).meta : null; } catch { /* dropped below */ }
   if (!meta || !meta.name || !meta.poster || !meta.name.toLowerCase().includes(expected.toLowerCase())) { dropped.push(`${id} wanted "${expected}" got "${meta && meta.name}"`); continue; }
   items.push({ id, type: 'movie', name: meta.name, poster: meta.poster, background: meta.background || '', releaseInfo: String(meta.releaseInfo || meta.year || ''), genres: (meta.genres || meta.genre || []).slice(0, 3) });
 }

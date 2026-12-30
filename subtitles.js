@@ -1,4 +1,4 @@
-/* LUMA subtitles: direct, native/HLS and Stremio addon tracks. No streaming server required. */
+/* LUMA subtitles: direct, native/HLS and addon tracks. No streaming server required. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.LumaSubtitles=factory();}(typeof window!=='undefined'?window:this,function(){
   'use strict';
   function isCroatian(language,label){

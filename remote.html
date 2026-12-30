@@ -102,7 +102,7 @@
   var now=document.getElementById('now'),bar=document.getElementById('now-bar'),held=0,quiet=null;
   function clock(t){t=Math.max(0,Math.round(t));var h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(sec<10?'0':'')+sec;}
   function playing(d){clearTimeout(quiet);if(d.off||typeof d.title!=='string'){now.hidden=true;return;}quiet=setTimeout(function(){now.hidden=true;},6000);now.hidden=false;
-    document.getElementById('now-title').textContent=d.title;document.getElementById('now-sub').textContent=String(d.sub||'');var art=document.getElementById('now-art'),src=/^tt\d+$/.test(d.id)?'https://images.metahub.space/poster/small/'+d.id+'/img':'';if(art.getAttribute('src')!==src){if(src)art.src=src;else art.removeAttribute('src');}
+    document.getElementById('now-title').textContent=d.title;document.getElementById('now-sub').textContent=String(d.sub||'');var art=document.getElementById('now-art'),src=/^https:\/\/image\.tmdb\.org\//.test(d.poster||'')?d.poster:'';if(art.getAttribute('src')!==src){if(src)art.src=src;else art.removeAttribute('src');}
     var total=Number(d.duration)||0;bar.disabled=!total;bar.max=total||100;document.getElementById('now-end').textContent=clock(total);if(Date.now()-held>2500){bar.value=Number(d.time)||0;document.getElementById('now-at').textContent=clock(bar.value);}}
   bar.addEventListener('input',function(){held=Date.now();document.getElementById('now-at').textContent=clock(bar.value);});
   bar.addEventListener('change',function(){held=Date.now();send('seek',{to:Number(bar.value)});});
@@ -116,10 +116,10 @@
   // on the TV. Pressing "Traži" also runs the same search on the TV, as before.
   var found=document.getElementById('found'),hint=document.getElementById('hint'),typing=null,asked='';
   function look(){var q=box.value.trim();if(q===asked)return;asked=q;found.textContent='';hint.textContent=q.length<2?'':'Tražim…';if(q.length<2)return;
-    Promise.all(['movie','series'].map(function(type){return fetch('https://v3-cinemeta.strem.io/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json').then(function(r){return r.json();}).then(function(d){return (d.metas||[]).slice(0,9);},function(){return [];});})).then(function(lists){if(q!==asked)return;
+    Promise.all(['movie','series'].map(function(type){return fetch('https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json').then(function(r){return r.json();}).then(function(d){return (d.metas||[]).slice(0,9);},function(){return [];});})).then(function(lists){if(q!==asked)return;
       var all=[],n=Math.max(lists[0].length,lists[1].length);for(var i=0;i<n;i++){if(lists[0][i])all.push(lists[0][i]);if(lists[1][i])all.push(lists[1][i]);}
       all=all.filter(function(m){return m&&/^tt\d+$/.test(m.id)&&(m.type==='movie'||m.type==='series')&&m.poster;}).slice(0,12);hint.textContent=all.length?'Dodirni naslov da se otvori na televizoru':'Nema naslova za ovaj upit';
-      all.forEach(function(m){var b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');b.type='button';img.src='https://images.metahub.space/poster/small/'+m.id+'/img';img.alt='';img.onerror=function(){b.remove();};name.textContent=m.name;b.setAttribute('aria-label',m.name);b.appendChild(img);b.appendChild(name);
+      all.forEach(function(m){var b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');b.type='button';img.src=m.poster;img.alt='';img.onerror=function(){b.remove();};name.textContent=m.name;b.setAttribute('aria-label',m.name);b.appendChild(img);b.appendChild(name);
         b.addEventListener('click',function(){send('open',{type:m.type,id:m.id});hint.textContent=m.name+' se otvara na televizoru';});found.appendChild(b);});});}
   box.addEventListener('input',function(){clearTimeout(typing);typing=setTimeout(look,450);});
   document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(typing);look();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});

@@ -28,7 +28,7 @@
     function byPlace(a,b){return a.place-b.place||b.score-a.score||a.order-b.order;}
     items.sort(byPlace).forEach(function(i){if(i.score>=10000&&!pinned[i.meta.type]){pinned[i.meta.type]=true;i.pin=true;}});
     return items.sort(function(a,b){return Number(!!b.pin)-Number(!!a.pin)||byPlace(a,b);}).slice(0,120).map(function(i){return i.meta;});}
-  function jobs(addons,query){var buckets=addons.slice().sort(function(a,b){return Number(b.manifest.id==='com.linvo.cinemeta')-Number(a.manifest.id==='com.linvo.cinemeta');}).map(function(a){var seen=Object.create(null),rows=[];(a.manifest.catalogs||[]).forEach(function(c){var extra=C.catalogArgs(c,query);if(extra===null||!C.supports(a.manifest,'catalog',c.type,c.id))return;var key=c.type+':'+c.id;if(seen[key])return;seen[key]=true;rows.push({addon:a,catalog:c,extra:extra});});return rows;});var out=[],round=0;while(out.length<24&&buckets.some(function(b){return b.length>round;})){buckets.forEach(function(b){if(out.length<24&&b[round])out.push(b[round]);});round++;}return out;}
+  function jobs(addons,query){var buckets=addons.slice().sort(function(a,b){return Number(b.manifest.id==='luma.catalog')-Number(a.manifest.id==='luma.catalog');}).map(function(a){var seen=Object.create(null),rows=[];(a.manifest.catalogs||[]).forEach(function(c){var extra=C.catalogArgs(c,query);if(extra===null||!C.supports(a.manifest,'catalog',c.type,c.id))return;var key=c.type+':'+c.id;if(seen[key])return;seen[key]=true;rows.push({addon:a,catalog:c,extra:extra});});return rows;});var out=[],round=0;while(out.length<24&&buckets.some(function(b){return b.length>round;})){buckets.forEach(function(b){if(out.length<24&&b[round])out.push(b[round]);});round++;}return out;}
   function createCastSearch(options){
     var queue=[],seen=Object.create(null),active=0,requests=0,timer=null,limit=options.limit||24,concurrency=options.concurrency||2;
     function valid(){return !options.valid||options.valid();}
@@ -60,7 +60,7 @@
         C.uniqueMetas(raw,row.addon.url).forEach(function(meta){
           if(['movie','series'].indexOf(meta.type)<0||score(meta,options.query)>0||meta.cast.length||seen[C.key(meta)]||queue.length>=48||requests>=limit)return;
           var urls=options.providers(meta,row).slice(0,2);if(!urls.length)return;
-          seen[C.key(meta)]=true;queue.push({meta:meta,row:row,urls:urls,priority:row.addon.manifest.id==='com.linvo.cinemeta'?0:1});
+          seen[C.key(meta)]=true;queue.push({meta:meta,row:row,urls:urls,priority:row.addon.manifest.id==='luma.catalog'?0:1});
         });
         if(queue.length&&timer===null)timer=setTimeout(pump,0);
       },

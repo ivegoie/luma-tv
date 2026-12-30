@@ -4,7 +4,7 @@
   else root.LumaCore = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var DEFAULT_ADDON = 'https://v3-cinemeta.strem.io/manifest.json';
+  var DEFAULT_ADDON = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/manifest.json'; // LUMA's own catalogue (TMDB), platforms/supabase/functions/catalog
   function httpURL(value) {
     var u;
     try { u = new URL(String(value || '').trim()); } catch (_) { throw new Error('Upiši punu adresu koja počinje s https://.'); }
@@ -13,7 +13,7 @@
     return u;
   }
   function manifestURL(value) {
-    var u = httpURL(String(value || '').trim().replace(/^stremio:\/\//i, 'https://'));
+    var u = httpURL(String(value || '').trim());
     if (!/\/manifest\.json$/.test(u.pathname)) throw new Error('Zalijepi adresu dodatka koja završava s /manifest.json.');
     return u.href;
   }
@@ -99,7 +99,7 @@
       id:m.id.slice(0,500), type:m.type.slice(0,60), name:m.name.slice(0,300),
       originalTitle:String(m.originalTitle||m.original_name||'').slice(0,300),aliases:(Array.isArray(m.aliases)?m.aliases:[]).filter(function(a){return typeof a==='string';}).slice(0,8).map(function(a){return a.slice(0,300);}),
       cast:castNames(m),
-      description:String(m.description || '').slice(0,7000), poster:safeImage(m.poster), background:safeImage(m.background),
+      description:String(m.description || '').slice(0,7000), poster:safeImage(m.poster), background:safeImage(m.background), logo:safeImage(m.logo),
       releaseInfo:String(m.releaseInfo || '').slice(0,80), imdbRating:String(m.imdbRating || '').slice(0,12),
       runtime:String(m.runtime || '').slice(0,80), language:String(m.language || '').slice(0,120), originalLanguage:String(m.originalLanguage || m.original_language || '').slice(0,60), genres:Array.isArray(m.genres) ? m.genres.slice(0,5).map(String) : [],
       trailers:trailerSources(m),

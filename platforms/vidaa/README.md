@@ -18,6 +18,6 @@ python3 register-luma.py --url https://ivegoie.github.io/luma-tv/
 python3 register-luma.py --url https://ivegoie.github.io/luma-tv/ --sidee-source /putanja/do/Sidee --apply
 ```
 
-5. Na TV-u pokreni Home → Apps → LUMA i prijavi se Stremio QR-om. Pomoćnik provjerava da su prethodni app ID-jevi ostali prisutni. Ne mijenja Stremio Lite ni druge aplikacije.
+5. Na TV-u pokreni Home → Apps → LUMA i poveži svoj TorBox QR kôdom. Pomoćnik provjerava da su prethodni app ID-jevi ostali prisutni. Ne mijenja druge aplikacije.
 
 Ovo je postojeći razvojni postupak s računalom, nije novi mobilni web instaler. Za LUMU je registracija potvrđena na Hisense 50A6K s prijavljenim firmwareom V0000.09.09A.P0930. Potvrda jednog modela nije univerzalna VIDAA kompatibilnost.

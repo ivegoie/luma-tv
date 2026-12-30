@@ -24,4 +24,4 @@ Podrška ovisi o modelu i firmwareu. Sideeovo dodavanje LUMA ikone prethodno je 
 
 `python -m pip install -r requirements-build.txt`, zatim `python -m unittest discover -s tests` i `python tools/build.py` na ciljnom sustavu. `python main.py --self-test` provjerava ovisnosti i ugrađene datoteke bez TV-a. `--demo` prikazuje sučelje s lažnim uređajem i PIN-om 1234, bez mreže ili korisničke sesije.
 
-Sidee: https://github.com/Empi9245/Sidee, MIT, revizija u `licenses/SIDEE-SOURCE.json`. Licence Sideea i Paho MQTT-a priložene su i dostupne kroz tipku Licence. LUMA Setup je neovisni projekt i nije službeni VIDAA/Hisense/Stremio proizvod.
+Sidee: https://github.com/Empi9245/Sidee, MIT, revizija u `licenses/SIDEE-SOURCE.json`. Licence Sideea i Paho MQTT-a priložene su i dostupne kroz tipku Licence. LUMA Setup je neovisni projekt i nije službeni VIDAA/Hisense proizvod.

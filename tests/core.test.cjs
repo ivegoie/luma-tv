@@ -13,7 +13,6 @@ test('configured addon paths and query tokens survive resource requests',()=>{
 test('search encoding cannot inject extras or routes',()=>{
   assert.equal(C.resourceURL('https://a.test/manifest.json','catalog','movie','top',{search:'a/b &skip=9',skip:0}),'https://a.test/catalog/movie/top/search=a%2Fb%20%26skip%3D9&skip=0.json');
 });
-test('stremio installation URLs convert to HTTPS manifests',()=>assert.equal(C.manifestURL('stremio://a.test/key/manifest.json'),'https://a.test/key/manifest.json'));
 test('reject script URLs, credential URLs and malformed addon paths',()=>{
   for(const u of ['javascript:alert(1)','file:///tmp/manifest.json','https://user:pass@a.test/manifest.json','https://a.test/notmanifest.json'])assert.throws(()=>C.manifestURL(u));
 });

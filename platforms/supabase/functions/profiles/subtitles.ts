@@ -9,7 +9,7 @@ import { type Cue, chunks, parseCues, toVTT } from "./subtitle-format.ts";
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const BUCKET = "subtitles";
-const SOURCE_HOSTS = ["subs5.strem.io"]; // shortcut: only OpenSubtitles through Stremio; add a host here when another addon should be a source
+const SOURCE = Deno.env.get("SUPABASE_URL") + "/functions/v1/catalog/file/"; // titlovi.com files through the catalogue function; add a prefix when another source should be translated
 const PART = 150;
 const PARALLEL = 4;
 const LEASE = 90_000; // a run that has not reported for this long has stopped (time limit or crash) and the next request restarts it
@@ -81,7 +81,7 @@ export async function subtitle(db: SupabaseClient, account: string, body: Record
   // The TV sends candidates best first; the first from a host this server fetches from is the one translated.
   let src: URL | null = null, lang = "";
   for (const s of Array.isArray(body.sources) ? body.sources.slice(0, 8) : []) {
-    try { const u = new URL(String(s && s.url)); if (u.protocol === "https:" && SOURCE_HOSTS.includes(u.hostname)) { src = u; lang = String(s.lang || "").slice(0, 30); break; } } catch { /* next */ }
+    try { const u = new URL(String(s && s.url)); if (u.protocol === "https:" && u.href.startsWith(SOURCE) && !u.search && !u.pathname.includes("..")) { src = u; lang = String(s.lang || "").slice(0, 30); break; } } catch { /* next */ }
   }
   if (!src) return [400, { error: "src" }];
   const title = String(body.title || "").slice(0, 200);

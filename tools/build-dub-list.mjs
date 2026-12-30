@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const E = createRequire(import.meta.url)('../experience.js');
-const CATALOG = 'https://v3-cinemeta.strem.io', STREAMS = 'https://torrentio.strem.fun';
+const CATALOG = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog', STREAMS = 'https://torrentio.strem.fun';
 const OUT = new URL('../dub-hr.json', import.meta.url), CHECKED = new URL('./dub-checked.json', import.meta.url);
 const ALL = process.argv.includes('--all');
 const sleep = ms => new Promise(r => setTimeout(r, ms));

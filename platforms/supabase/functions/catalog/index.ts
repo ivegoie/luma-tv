@@ -1,0 +1,187 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { unzipSync } from "npm:fflate@0.8.2";
+import { fullMeta, type Kind, listItem, listQuery, manifest, route, tmdbType } from "./tmdb.ts";
+import { API, download, fileRoute, isSubtitle, items, pick, SEARCH_LANGS, utf8, video } from "./titlovi.ts";
+
+// LUMA's own catalogue: rows, search and title details from TMDB, in the shape the app reads. Public data only, so no sign-in.
+// TMDB_TOKEN is a Supabase secret (TMDB "API Read Access Token"). TMDB ids are mapped to IMDb ids once and kept in tmdb_ids.
+// Subtitles come from titlovi.com with the owner's account (TITLOVI_USERNAME, TITLOVI_PASSWORD); files are kept in the subtitles bucket.
+const TOKEN = Deno.env.get("TMDB_TOKEN") || "", USER = Deno.env.get("TITLOVI_USERNAME") || "", PASS = Deno.env.get("TITLOVI_PASSWORD") || "";
+const FILES = Deno.env.get("SUPABASE_URL") + "/functions/v1/catalog/file";
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const HEADERS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "86400", "Content-Type": "application/json" };
+const LANGS = ["en-US", "hr-HR"];
+
+// shortcut: a per-instance memory cache, lost when the instance stops; add a table if TMDB's rate limit is ever reached
+const memory = new Map<string, { at: number; value: unknown }>();
+async function tmdb(path: string, params: Record<string, string> = {}, life = 6 * 3600_000): Promise<any> {
+  const url = "https://api.themoviedb.org/3" + path + "?" + new URLSearchParams(params);
+  const hit = memory.get(url);
+  if (hit && Date.now() - hit.at < life) return hit.value;
+  const res = await fetch(url, { headers: { Authorization: "Bearer " + TOKEN, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("tmdb " + res.status);
+  const value = await res.json();
+  if (memory.size > 3000) memory.clear();
+  memory.set(url, { at: Date.now(), value });
+  return value;
+}
+
+// IMDb ids for TMDB ids of one kind: memory, then the tmdb_ids table, then TMDB (8 at a time). Titles without one get "".
+const known = new Map<string, string>();
+async function imdbIds(kind: Kind, ids: number[]): Promise<Map<number, string>> {
+  const t = tmdbType(kind), key = (id: number) => t + ":" + id, out = new Map<number, string>();
+  let missing = ids.filter((id) => { const v = known.get(key(id)); if (v !== undefined) out.set(id, v); return v === undefined; });
+  if (missing.length) {
+    const { data } = await db.from("tmdb_ids").select("key, imdb").in("key", missing.map(key));
+    for (const row of data || []) known.set(row.key, row.imdb);
+    missing = missing.filter((id) => { const v = known.get(key(id)); if (v !== undefined) out.set(id, v); return v === undefined; });
+  }
+  const found: { key: string; imdb: string }[] = [];
+  for (let i = 0; i < missing.length; i += 8) {
+    await Promise.all(missing.slice(i, i + 8).map(async (id) => {
+      const ext = await tmdb(`/${t}/${id}/external_ids`, {}, 30 * 86400_000).catch(() => undefined);
+      if (ext === undefined) return; // TMDB did not answer: asked again next time
+      const imdb = ext && typeof ext.imdb_id === "string" && /^tt\d+$/.test(ext.imdb_id) ? ext.imdb_id : "";
+      out.set(id, imdb);
+      if (imdb) { known.set(key(id), imdb); found.push({ key: key(id), imdb }); } // a title without one yet may get one later
+    }));
+  }
+  if (found.length) await db.from("tmdb_ids").upsert(found);
+  if (known.size > 20000) known.clear();
+  return out;
+}
+
+async function catalog(kind: Kind, id: string, extra: Record<string, string>, lang: string) {
+  const query = listQuery(kind, id, extra);
+  if (!query) return [];
+  const skip = Math.max(0, Math.min(10_000, Number(extra.skip) || 0)), first = Math.floor(skip / 20) + 1, pages = extra.search ? [1] : [first, first + 1];
+  const results = (await Promise.all(pages.map((page) => tmdb(query.path, { ...query.params, language: lang, page: String(page) }, extra.search ? 3600_000 : 6 * 3600_000))))
+    .flatMap((r) => r && Array.isArray(r.results) ? r.results : []).filter((x) => x && Number.isInteger(x.id) && x.poster_path && !x.adult);
+  const ids = await imdbIds(kind, results.map((x) => x.id)), seen = new Set<string>();
+  return results.map((x) => listItem(kind, x, ids.get(x.id) || "")).filter((m) => m.id && !seen.has(m.id) && seen.add(m.id));
+}
+
+async function meta(kind: Kind, id: string, lang: string) {
+  const t = tmdbType(kind);
+  let tmdbId: number | null = null, imdb = "";
+  if (/^tt\d+$/.test(id)) {
+    const found = await tmdb(`/find/${id}`, { external_source: "imdb_id" }, 30 * 86400_000);
+    const hit = found && found[kind === "movie" ? "movie_results" : "tv_results"];
+    if (Array.isArray(hit) && hit[0] && Number.isInteger(hit[0].id)) { tmdbId = hit[0].id; imdb = id; }
+  } else if (/^tmdb:\d+$/.test(id)) tmdbId = Number(id.slice(5));
+  if (tmdbId == null) return null;
+  if (lang !== "en-US") { // the app asks other languages only for the description
+    const d = await tmdb(`/${t}/${tmdbId}`, { language: lang });
+    return d && { id: imdb || id, type: kind, name: String((kind === "movie" ? d.title : d.name) || ""), description: String(d.overview || "") };
+  }
+  const d = await tmdb(`/${t}/${tmdbId}`, { language: lang, append_to_response: "credits,videos,images,external_ids", include_image_language: "en,null", include_video_language: "en,null" });
+  if (!d) return null;
+  imdb = imdb || (d.external_ids && /^tt\d+$/.test(d.external_ids.imdb_id || "") ? d.external_ids.imdb_id : "");
+  if (!imdb) return null; // sources and saved progress are keyed by IMDb ids
+  let episodes: any[] = [], parts: any[] = [];
+  if (kind === "series") {
+    const numbers = (Array.isArray(d.seasons) ? d.seasons : []).map((s: any) => s.season_number).filter(Number.isInteger).slice(0, 60);
+    for (let i = 0; i < numbers.length; i += 20) { // TMDB answers at most 20 seasons in one request
+      const chunk = numbers.slice(i, i + 20), r = await tmdb(`/tv/${tmdbId}`, { language: lang, append_to_response: chunk.map((n: number) => "season/" + n).join(",") });
+      if (r) episodes = episodes.concat(chunk.map((n: number) => r["season/" + n]).filter(Boolean));
+    }
+  } else if (d.belongs_to_collection && Number.isInteger(d.belongs_to_collection.id)) {
+    const c = await tmdb(`/collection/${d.belongs_to_collection.id}`, { language: lang }).catch(() => null);
+    parts = c && Array.isArray(c.parts) ? c.parts.slice(0, 15) : [];
+  }
+  return fullMeta(kind, d, imdb, episodes, parts);
+}
+
+let login: { token: string; user: string; until: number } | null = null;
+async function titloviLogin(fresh: boolean) {
+  if (!fresh && login && login.until > Date.now() + 60_000) return login;
+  const res = await fetch(API + "/gettoken?" + new URLSearchParams({ username: USER, password: PASS, json: "true" }), { method: "POST", signal: AbortSignal.timeout(10_000) });
+  const j = res.ok ? await res.json() : null;
+  if (!j || typeof j.Token !== "string") throw new Error("titlovi login " + res.status);
+  return login = { token: j.Token, user: String(j.UserId), until: Date.parse(j.ExpirationDate) || Date.now() + 3600_000 };
+}
+async function titloviPage(params: Record<string, string>): Promise<any> {
+  for (let attempt = 0; attempt < 2; attempt++) { // a refused token is renewed once
+    const l = await titloviLogin(attempt > 0);
+    const res = await fetch(API + "/search?" + new URLSearchParams({ ...params, token: l.token, userid: l.user, json: "true" }), { signal: AbortSignal.timeout(10_000) });
+    if (res.status === 401 && !attempt) continue;
+    if (!res.ok) throw new Error("titlovi search " + res.status);
+    return res.json();
+  }
+}
+
+const found = new Map<string, { at: number; value: unknown[] }>();
+async function subtitles(kind: Kind, id: string) {
+  const v = video(id);
+  if (!v || !USER || !PASS) return [];
+  const hit = found.get(id);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.value;
+  const ref = await tmdb(`/find/${v.imdb}`, { external_source: "imdb_id" }, 30 * 86400_000);
+  const title = ref && (ref[kind === "movie" ? "movie_results" : "tv_results"] || [])[0];
+  const query = title && String(title.title || title.name || "");
+  if (!query) return [];
+  const params: Record<string, string> = { query, lang: SEARCH_LANGS, imdbID: v.imdb };
+  if (v.season != null) params.season = String(v.season);
+  let results: any[] = [];
+  for (let page = 1, pages = 1; page <= Math.min(3, pages); page++) {
+    const j = await titloviPage(page > 1 ? { ...params, pg: String(page) } : params);
+    results = results.concat(j && Array.isArray(j.SubtitleResults) ? j.SubtitleResults : []);
+    pages = j && Number(j.PagesAvailable) || 1;
+  }
+  const value = items(results, v, FILES);
+  if (found.size > 2000) found.clear();
+  found.set(id, { at: Date.now(), value });
+  return value;
+}
+
+// shortcut: any numeric id makes this server download from titlovi.com, and an archive without the asked episode is downloaded again each time; add a limit if it is misused
+// One subtitle file, unpacked from titlovi.com's ZIP and kept, so each is downloaded once. null: there is no usable file in it.
+async function subtitleFile(f: { type: number; id: number; season?: number; episode?: number }): Promise<Uint8Array | null> {
+  const path = `titlovi/${f.type}_${f.id}${f.season != null ? `_${f.season}_${f.episode}` : ""}.srt`, files = db.storage.from("subtitles");
+  const { data: kept } = await files.download(path);
+  if (kept) { const bytes = new Uint8Array(await kept.arrayBuffer()); if (isSubtitle(bytes)) return bytes; }
+  const res = await fetch(download(f.type, f.id), { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://titlovi.com/" }, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error("titlovi download " + res.status);
+  const raw = new Uint8Array(await res.arrayBuffer());
+  if (raw.byteLength > 5_000_000) return null;
+  let text: Uint8Array | null = raw;
+  if (raw[0] === 0x50 && raw[1] === 0x4b) {
+    const all = unzipSync(raw, { filter: (entry) => entry.originalSize < 3_000_000 }), name = pick(Object.keys(all), f.season, f.episode);
+    text = name ? all[name] : null;
+  } else if (raw[0] === 0x52 && raw[1] === 0x61 && raw[2] === 0x72) text = null; // shortcut: RAR archives are skipped; add a RAR reader if titles go missing because of it
+  if (!text || !isSubtitle(text)) return null;
+  text = utf8(text);
+  await files.upload(path, text, { upsert: true, contentType: "text/plain" }).catch(() => null);
+  return text;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
+  const reply = (status: number, body: unknown, life = 0) => new Response(JSON.stringify(body), { status, headers: life ? { ...HEADERS, "Cache-Control": `public, max-age=${life}` } : HEADERS });
+  if (req.method !== "GET") return reply(405, { error: "method" });
+  const url = new URL(req.url), path = url.pathname.replace(/^(\/functions\/v1)?\/catalog(?=\/)/, ""), lang = LANGS.includes(url.searchParams.get("lang") || "") ? url.searchParams.get("lang")! : "en-US";
+  if (path === "/manifest.json") return reply(200, manifest(), 86400);
+  const f = fileRoute(path);
+  if (f) {
+    try {
+      const text = await subtitleFile(f);
+      return text ? new Response(text, { headers: { ...HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=2592000" } }) : reply(404, { error: "no-file" });
+    } catch (error) { console.error("subtitle file", String(error)); return reply(502, { error: "titlovi" }); }
+  }
+  const r = route(path);
+  if (!r) return reply(404, { error: "not-found" });
+  if (!TOKEN) return reply(503, { error: "tmdb-token-missing" });
+  try {
+    if (r.resource === "subtitles") { // a titlovi.com failure is answered empty but not cached, so the next play asks again
+      try { return reply(200, { subtitles: await subtitles(r.kind, r.id) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
+    }
+    if (r.resource === "catalog") return reply(200, { metas: await catalog(r.kind, r.id, r.extra, lang) }, r.extra.search ? 3600 : 21600);
+    const m = await meta(r.kind, r.id, lang);
+    return m ? reply(200, { meta: m }, 86400) : reply(404, { error: "not-found" });
+  } catch (error) {
+    console.error("catalog", String(error));
+    return reply(502, { error: "tmdb" });
+  }
+});

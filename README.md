@@ -6,6 +6,16 @@
 
 Samostalno TV sučelje za filmove i serije: katalozi, pretraga, profili, nastavak gledanja, navigacija daljinskim i izravni video izvori.
 
+## Bez Stremija · 0.8.0
+
+ChillDuck više ne koristi Stremio: nema prijave Stremio računom, Cinemete ni Stremio dodataka. Popisi za Božić i sinkronizirane crtiće još imaju slike s Metahuba dok se ne izgrade ponovno (`tools/build-*.mjs`, nakon što katalog radi).
+
+- **Katalog** dolazi iz vlastite Supabase funkcije `catalog` (`platforms/supabase/functions/catalog`), koja čita TMDB i vraća redove, pretragu, opise (i na hrvatskom), epizode, glumce, trailere i filmove istog serijala. Naslovi zadržavaju IMDb oznake, pa spremljena lista, nastavak gledanja i izvori ostaju isti. Funkcija treba tajnu `TMDB_TOKEN` (TMDB „API Read Access Token") i tablicu `tmdb_ids`.
+- **Izvori** dolaze iz TorBoxa preko Torrentija, kao i dosad. TorBox ključ ostaje samo na uređaju.
+- **Profili** se spremaju bez računa: svaki spremljeni profil ima vlastitu tajnu na uređaju koji ga je napravio, a drugi uređaj ga preuzima šesteroznamenkastim kôdom. Glavni profil ostaje na uređaju.
+- **Titlovi** dolaze s titlovi.com (hrvatski, bosanski, srpski i engleski) preko iste funkcije, s vlasnikovim računom u tajnama `TITLOVI_USERNAME` i `TITLOVI_PASSWORD`. Datoteke se raspakiraju, pretvore u UTF-8 i spreme u Storage; RAR arhive se zasad preskaču. Engleski titlovi s titlovi.com izvor su i za hrvatski prijevod.
+- **Postavke → TorBox** zamjenjuje Dodatke. Zaboravljen PIN potvrđuje se TorBox ključem s tog uređaja.
+
 ## Pokretanje na televizoru
 
 1. Ako je ChillDuck već dodan na TV, pokreni njegovu ikonu među aplikacijama. Za pregled sučelja dostupna je https://ivegoie.github.io/luma-tv/. Registracija nove ikone ovisi o TV-u i kompatibilnom instalacijskom alatu.
@@ -22,19 +32,19 @@ Automatski pregled dostupan je na TV rasporedu od 900 px širine, uz vidljiv pla
 
 ## Titlovi i navigacija
 
-Hrvatski titlovi automatski se biraju iz dostupnih ugrađenih/HLS traka i Stremio dodataka. SRT i WebVTT učitavaju se izravno bez lokalnog streaming servera ako izvor dopušta HTTPS/CORS pristup. Tipka **Titlovi** omogućuje ručni izbor ili isključivanje, a **Postavke → Titlovi** sprema zadani izbor. Hrvatski mora postojati i odgovarati izdanju videa; Podržan je i osnovni tekst ASS/SSA prijevoda bez složenih stilova; arhive nisu podržane.
+Hrvatski titlovi automatski se biraju iz dostupnih ugrađenih/HLS traka. SRT i WebVTT učitavaju se izravno bez lokalnog streaming servera ako izvor dopušta HTTPS/CORS pristup. Tipka **Titlovi** omogućuje ručni izbor ili isključivanje, a **Postavke → Titlovi** sprema zadani izbor. Hrvatski mora postojati i odgovarati izdanju videa; Podržan je i osnovni tekst ASS/SSA prijevoda bez složenih stilova; arhive nisu podržane.
 
 Brže kretanje kroz redove daljinskim, prilagodljiviji raspored i kratke animacije koje poštuju smanjeno kretanje. Za nadogradnju zatvori i ponovno otvori ChillDuck; postojeća ikona i prijava ostaju.
 
 ## Račun i privatnost
 
-Prijava i sinkronizacija idu izravno prema Stremiju. Repozitorij ne sadrži korisničke račune, pristupne ključeve, biblioteku ni privatne adrese dodataka. Ako odabereš ostati prijavljen, prijava i predmemorija čuvaju se u pregledniku tog uređaja. Ne dijeli konfigurirane adrese dodataka jer mogu sadržavati privatni ključ.
+Nema računa. Povijest, lista i postavke čuvaju se u pregledniku uređaja; spremljeni profili i njihove tajne u bazi ChillDucka. Repozitorij ne sadrži pristupne ključeve. TorBox ključ čuva se samo na uređaju, unutar adrese izvora, i ne šalje se ChillDuckovu serveru.
 
 ## Održavanje
 
 Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.7**.
 
-ChillDuck je neovisni projekt; nije službena aplikacija Stremija, VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka hls.js i pako nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
+ChillDuck je neovisni projekt; nije službena aplikacija VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
 
 Postavke su na jednoj stranici, sa sažetim nazivima i svim opcijama odmah dostupnima. Normalni pregled naslova nema oznake izvora, stalne poruke o reprodukciji ni upute za daljinski.
 
@@ -116,7 +126,7 @@ Provjera: 159 testova i izolirani preglednik s uključenim TV načinom. U scenar
 
 Nakon prvog uspješnog učitavanja ChillDuck pamti najviše dva početna reda s po 24 naslova. Pri ponovnom otvaranju odmah prikazuje taj mali pregled, a svježi katalog dohvaća u pozadini. Prvo otvaranje bez spremljenog pregleda i dalje ovisi o brzini dodatka. Fokusirana kartica i njezin trailer ne precrtavaju se kad stigne osvježenje. Postojeće lagane animacije nisu mijenjane.
 
-Pregled je lokalni i vezan uz točan račun i konfiguraciju dodataka. Odjava ili promjena računa ga briše, a druga konfiguracija ga ne može koristiti. Svaki red vrijedi najviše 24 sata. Za prijavu bez trajnog spremanja pregled ostaje samo u memoriji. Sadrži samo sažete metapodatke, javne podržane slike i YouTube identifikatore; nema izravnih video/trailer poveznica, adresa dodataka s ključevima, epizoda, povijesti ni napretka. Puna ograničena veličina je 96.000 znakova JSON-a (do približno 192 KB za UTF-16 tekst). Nedostatak prostora ne isključuje postojeće spremanje Stremio prijave; ChillDuck nastavlja preko mreže. Neuspjela mrežna obnova može zadržati još važeći pregled, a potvrđeno prazni katalozi uklanjaju stari pregled.
+Pregled je lokalni i vezan uz profil i izvore. Druga konfiguracija ga ne može koristiti. Svaki red vrijedi najviše 24 sata. Za prijavu bez trajnog spremanja pregled ostaje samo u memoriji. Sadrži samo sažete metapodatke, javne podržane slike i YouTube identifikatore; nema izravnih video/trailer poveznica, adresa dodataka s ključevima, epizoda, povijesti ni napretka. Puna ograničena veličina je 96.000 znakova JSON-a (do približno 192 KB za UTF-16 tekst). Nedostatak prostora ne isključuje spremanje postavki; ChillDuck nastavlja preko mreže. Neuspjela mrežna obnova može zadržati još važeći pregled, a potvrđeno prazni katalozi uklanjaju stari pregled.
 
 Uklonjeni su dvostruko početno iscrtavanje, ponovljeno čitanje biblioteke i nepotrebna kopija biblioteke pri početku sinkronizacije. Početni katalozi imaju prednost pred ostalim zahtjevima; postojeći zadani katalog i zadnji spremljeni početni izvori obrađuju se ranije. Svi korisnikovi dodaci i dalje ostaju dostupni. Prvi pristigli katalog više nema obveznu dodatnu stanku od 80 ms.
 
