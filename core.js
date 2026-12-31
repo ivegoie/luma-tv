@@ -170,7 +170,7 @@
   }
   function formatTime(s) {
     if (!isFinite(s) || s < 0) return '0:00';
-    s=Math.floor(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);
+    s=Math.floor(s);var m=Math.floor(s/60)%60,h=Math.floor(s/3600),ss=('0'+s%60).slice(-2);return h?h+':'+('0'+m).slice(-2)+':'+ss:m+':'+ss;
   }
   return {DEFAULT_ADDON:DEFAULT_ADDON,httpURL:httpURL,manifestURL:manifestURL,serverURL:serverURL,resourceURL:resourceURL,supports:supports,extras:extras,catalogArgs:catalogArgs,validateManifest:validateManifest,castNames:castNames,cleanMeta:cleanMeta,youtubeId:youtubeId,trailerSources:trailerSources,uniqueMetas:uniqueMetas,key:key,safeImage:safeImage,playbackPlan:playbackPlan,planSources:planSources,storageAdapter:storageAdapter,resumePoint:resumePoint,formatTime:formatTime};
 }));

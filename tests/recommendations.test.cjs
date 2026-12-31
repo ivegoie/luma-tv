@@ -12,6 +12,7 @@ test('a title is offered in one row above the genres only; genre rows share titl
   model.genres.forEach(r=>r.items.forEach(m=>assert.ok(!seen.has(m.id),m.name+' is in a genre row and a row above it')));
   const comedy=model.genres.find(r=>r.genre==='comedy'),animation=model.genres.find(r=>r.genre==='animation');assert.ok(comedy&&comedy.items.length>=40,'comedy keeps the animated comedies the animation row also shows');assert.ok(animation&&comedy.items.some(m=>animation.items.includes(m)),'genre rows may share a title');
   assert.ok(model.genres.every(r=>r.items.length>=8));assert.ok(model.recommended.length>0);
+  const opened=new Set();model.genres.forEach(r=>{const head=r.items.slice(0,8).map(m=>m.id);if(r.items.length>16)head.forEach(id=>assert.ok(!opened.has(id),'a title opens two genre rows'));head.forEach(id=>opened.add(id));});
 });
 test('a new episode is one released lately, after the last one watched',()=>{
   const day=864e5,now=Date.parse('2026-12-14'),iso=t=>new Date(t).toISOString(),videos=[{id:'s:1:1',season:1,episode:1,released:iso(now-400*day)},{id:'s:1:2',season:1,episode:2,released:iso(now-393*day)},{id:'s:2:1',season:2,episode:1,released:iso(now-5*day)},{id:'s:2:2',season:2,episode:2,released:iso(now+2*day)},{id:'s:0:1',season:0,episode:1,released:iso(now-day)}];

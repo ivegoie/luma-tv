@@ -46,6 +46,20 @@
   }
   function compatibilityIssue(stream,options){if(!options||options.compatibility===false||!options.canPlay)return '';function supported(type){try{var v=options.canPlay(type);return v===true||v==='maybe'||v==='probably';}catch(_){return false;}}var codecs=audioCodecs(stream),text=streamText(stream);if(codecs.length&&!codecs.some(function(c){return supported('audio/mp4; codecs="'+c+'"')||c==='opus'&&supported('audio/webm; codecs="opus"')||c==='flac'&&supported('audio/flac');}))return 'Zvuk možda nije podržan';if(/\b(?:hevc|h[ ._-]?265|x265)\b/i.test(text)&&!supported('video/mp4; codecs="hvc1.1.6.L153.B0"')&&!supported('video/mp4; codecs="hev1.1.6.L153.B0"'))return 'Video možda nije podržan';if(/\bav1\b/i.test(text)&&!supported('video/mp4; codecs="av01.0.08M.08"'))return 'Video možda nije podržan';return '';}
   function sizeBytes(stream){var n=Number(stream.behaviorHints&&stream.behaviorHints.videoSize);if(isFinite(n)&&n>0)return n;var m=/(\d+(?:[.,]\d+)?)\s*(GiB|GB|MiB|MB)\b/i.exec(streamText(stream));return m?Number(m[1].replace(',','.'))*Math.pow(1024,/^G/i.test(m[2])?3:2):0;}
+  // What a person picks a source by, in plain words, instead of the addon's raw lines with emoji and flags.
+  function sourceLabel(stream){var text=streamText(stream),q=quality(stream),gb=sizeBytes(stream)/Math.pow(1024,3),names={mlpa:'Dolby TrueHD',dtsl:'DTS-HD',dtsc:'DTS','ec-3':'Dolby Digital+','ac-3':'Dolby Digital','mp4a.40.2':'AAC','mp4a.40.5':'AAC',opus:'Opus'},audio=audioCodecs(stream).map(function(c){return names[c];}).filter(Boolean)[0]||'',ch=/(?:^|[^\d.])([2-7]\.1)(?!\d)/.exec(text),name=String(stream.name||'');
+    var title=(q===4320?'8K':q===2160?'4K':q?q+'p':'Nepoznata kvaliteta')+(/dolby[ ._-]?vision|\bDV\b/i.test(text)?' Dolby Vision':/\bHDR/i.test(text)?' HDR':'');
+    var video=/\b(?:x265|h\.?265|hevc)\b/i.test(text)?'HEVC':/\bav1\b/i.test(text)?'AV1':/\b(?:x264|h\.?264|avc)\b/i.test(text)?'H.264':'';
+    var langs=audioLanguages(stream).map(languageName).filter(Boolean).slice(0,3);
+    var details=[gb>0?(gb<10?gb.toFixed(1):Math.round(gb))+' GB':'',video,audio&&audio+(ch?' '+ch[1]:''),langs.join(', ')].filter(Boolean);
+    var file=String(stream.behaviorHints&&stream.behaviorHints.filename||String(stream.title||stream.description||'').split('\n')[0]).slice(0,200);
+    return {title:title,ready:/\[(?:TB|RD|AD|PM|DL)\+\]/.test(name)?true:/\[(?:TB|RD|AD|PM|DL) download\]/i.test(name)?false:null,details:details,file:file};}
+  // A source as every device names it: the torrent's hash and the file in it. Never the address, which holds the viewer's TorBox key.
+  function sourceKey(stream){stream=stream||{};var hash=String(stream.infoHash||(/\/([a-f0-9]{40})(?=\/|$)/i.exec(String(stream.url||''))||[])[1]||'').toLowerCase();if(!/^[a-f0-9]{40}$/.test(hash))return '';var h=stream.behaviorHints||{},file=stream.fileIdx!=null?String(stream.fileIdx):String(h.filename||'').replace(/[^\w.\-]/g,'_').slice(0,80);return hash+(file?':'+file:'');}
+  // Shared reports are kept apart for TVs and browsers: a file one decodes can be silent or refused in the other.
+  function healthKey(stream,tv){var k=sourceKey(stream);return k?k+(tv?'@tv':'@web'):'';}
+  // What other devices reported: -1 failed again and again lately (left out), 1 played well (first), 0 unknown or mixed.
+  function healthVerdict(h,now){if(!h)return 0;now=now||Date.now();if(h.bad>=2&&h.bad>h.ok*2&&h.lastBad&&now-h.lastBad<14*86400000)return -1;return h.ok>=1&&h.ok>=h.bad?1:0;}
   function runtimeSeconds(meta){var text=String(meta&&meta.runtime||''),hours=/(\d+(?:[.,]\d+)?)\s*(?:h|sati?)/i.exec(text),mins=/(\d+(?:[.,]\d+)?)\s*(?:m|min|minute?)/i.exec(text);if(hours||mins)return (hours?Number(hours[1].replace(',','.'))*3600:0)+(mins?Number(mins[1].replace(',','.'))*60:0);return 0;}
   function networkCost(stream,options){if(!options.lowData)return 0;var size=sizeBytes(stream),seconds=runtimeSeconds(options.meta);if(!size)return 2;var mbps=seconds?size*8/seconds/1000000:0,budget=options.downlink>0?Math.max(.4,options.downlink*.65):3;return mbps?Math.min(30,mbps/budget*5):Math.min(30,size/(1024*1024*1024)*3);}
   function selectAudio(tracks,meta,preference){var wants=[].concat(preference&&preference!=='original'?preference:originalLanguage(meta)||[]),best=-1,i;function spoken(t){var label=t.label||t.name||'';return language(t.language||t.lang)||language(label)||audioLanguages({name:label})[0];}
@@ -58,6 +72,7 @@
       if(/\[[A-Z]{2,3} download\]/i.test(String(entry.stream.name||'')))cost+=200;
       var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=dubbedIn(entry.stream,dubs),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
       if(codecs.length&&options.canPlay&&!codecs.some(function(codec){return canPlay('audio/mp4; codecs="'+codec+'"')||(codec==='opus'&&canPlay('audio/webm; codecs="opus"'))||(codec==='flac'&&canPlay('audio/flac'));}))cost+=60;
+      var verdict=options.health?healthVerdict(options.health[healthKey(entry.stream,options.tv)]):0;if(verdict>0)cost-=30;else if(verdict<0)cost+=400; // what other devices found
       if(options.quietAudio&&!codecs.length)cost+=40; // this device played a source in silence: a name that does not say AAC is a gamble
       if(/\b(?:hevc|h[ ._-]?265|x265)\b/i.test(text)&&!canPlay('video/mp4; codecs="hvc1.1.6.L153.B0"'))cost+=40;
       if(/\bav1\b/i.test(text)&&!canPlay('video/mp4; codecs="av01.0.08M.08"'))cost+=40;
@@ -77,5 +92,5 @@
   }
   // "Still watching?": automatic next-episode starts are counted, and after `limit` in a row with no key press or touch the next one waits for the viewer.
   function autoplayGuard(limit){var count=0;return {next:function(){return ++count<limit;},reset:function(){count=0;}};}
-  return {autoplayGuard:autoplayGuard,create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,dubbedIn:dubbedIn,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
+  return {autoplayGuard:autoplayGuard,create:create,rank:rank,quality:quality,audioCodecs:audioCodecs,language:language,languageName:languageName,originalLanguage:originalLanguage,audioLanguages:audioLanguages,dubbedIn:dubbedIn,sourceIssue:sourceIssue,compatibilityIssue:compatibilityIssue,selectAudio:selectAudio,sizeBytes:sizeBytes,sourceLabel:sourceLabel,sourceKey:sourceKey,healthKey:healthKey,healthVerdict:healthVerdict,networkCost:networkCost,runtimeSeconds:runtimeSeconds,nextEpisode:nextEpisode};
 }));

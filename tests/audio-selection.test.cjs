@@ -99,3 +99,22 @@ test('once this device has played a source in silence, a source that names AAC g
   assert.deepEqual(E.rank([unnamed,aac],{canPlay:aacOnly}),[unnamed,aac]);
   assert.deepEqual(E.rank([unnamed,aac],{canPlay:aacOnly,quietAudio:true}),[aac,unnamed]);
 });
+test('a source reads as quality, size, codecs and languages, and says whether TorBox has it ready',()=>{
+  const a=E.sourceLabel({name:'[TB+] Torrentio\n4k HDR',title:'Iron Man (2008) (2160p BluRay x265 HEVC 10bit AAC 7.1 Tigole) [QxR]\n👤 22 💾 5.42 GB ⚙️ 1337x\n🇬🇧 / 🇮🇹'});
+  assert.deepEqual(a,{title:'4K HDR',ready:true,details:['5.4 GB','HEVC','AAC 7.1','Engleski, Talijanski'],file:'Iron Man (2008) (2160p BluRay x265 HEVC 10bit AAC 7.1 Tigole) [QxR]'});
+  const b=E.sourceLabel({name:'[TB download] Torrentio\n1080p',title:'Film.2010.1080p.WEB-DL.DDP5.1.H.264\n👤 4 💾 12.6 GB'});
+  assert.equal(b.ready,false);assert.deepEqual(b.details,['13 GB','H.264','Dolby Digital+ 5.1']);
+});
+test('shared reports: a source others found broken drops back, one that played comes first, and the viewer key never enters the key',()=>{
+  const hash='a'.repeat(40),other='b'.repeat(40);
+  const broken={stream:{name:'2160p',infoHash:hash,fileIdx:1},plan:{kind:'direct',url:'https://x.test/1'}};
+  const good={stream:{name:'1080p',url:'https://torrentio.test/resolve/torbox/SECRETKEY/'+other+'/null/0/f.mkv'},plan:{kind:'direct',url:'https://x.test/2'}};
+  assert.equal(E.sourceKey(broken.stream),hash+':1');
+  assert.equal(E.sourceKey(good.stream),other);
+  assert.equal(E.healthKey(good.stream,true),other+'@tv');
+  const now=Date.now(),health={[hash+':1@tv']:{ok:0,bad:3,lastBad:now},[other+'@tv']:{ok:2,bad:0,lastBad:0}};
+  assert.equal(E.healthVerdict(health[hash+':1@tv'],now),-1);
+  assert.equal(E.healthVerdict({ok:0,bad:3,lastBad:now-30*86400000},now),0);
+  assert.equal(E.healthVerdict(health[other+'@tv'],now),1);
+  assert.deepEqual(E.rank([broken,good],{tv:true,health}),[good,broken]);
+});

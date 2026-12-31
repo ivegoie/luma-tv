@@ -10,7 +10,7 @@
   }
   // A catalogue row, held back while a film plays. Our catalogue function is itself named "catalog", so its details and subtitles
   // (…/v1/catalog/subtitles/…) also hold "/catalog/": only a URL with no resource after it is a row.
-  function isRow(url){return /\/catalog\//.test(url)&&!/\/(?:meta|subtitles|stream)\//.test(url);}
+  function isRow(url){return /\/catalog\//.test(url)&&!/\/(?:meta|subtitles|stream|health)\//.test(url);}
   function canceled(){var error=new Error('Zahtjev je otkazan.');error.code='CANCELED';return error;}
   function create(options){var queued=[],active=[],pending=Object.create(null),cache=Object.create(null),bytes=0,sequence=0,totals={sent:0,hits:0,canceled:0};
     function valid(task){return !task.canceled&&task.clients.some(function(fn){try{return fn();}catch(_){return false;}});}

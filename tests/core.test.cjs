@@ -71,3 +71,6 @@ test('storage unavailable is recoverable for the session',()=>{const s=C.storage
 test('invalid saved JSON falls back safely',()=>{const s=C.storageAdapter({setItem(){},removeItem(){},getItem(){return '{broken';}});assert.deepEqual(s.read('bookmarks',[]),[]);});
 test('resume ignores completed, invalid and very short sessions',()=>{assert.equal(C.resumePoint({time:42},300),42);assert.equal(C.resumePoint({time:282},300),0);assert.equal(C.resumePoint({time:2},300),0);assert.equal(C.resumePoint({time:NaN},300),0);});
 test('short videos resume beyond their midpoint',()=>{assert.equal(C.resumePoint({time:39},65),39);assert.equal(C.resumePoint({time:63},65),0);});
+test('times over an hour read as hours, minutes and seconds',()=>{
+  assert.deepEqual([0,61,3599,3600,7560].map(C.formatTime),['0:00','1:01','59:59','1:00:00','2:06:00']);
+});

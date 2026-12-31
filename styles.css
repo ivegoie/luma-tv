@@ -858,30 +858,22 @@ button{touch-action:manipulation}
 /* The ChillDuck mark is wider than the old wordmark: on a phone it would run off both edges at 7rem. */
 #intro span{font-size:min(6.4rem,12.4vw)}
 
-/* ---- ChillDuck, "Noćni bazen": a quiet rail down the left, tonight's pick in a rounded window, one wall of posters under category chips.
-   Matte black, two greys, white for focus, yellow only for "you are here" and the duck. Kids (Djeca) keeps its own colours. ---- */
-.is-wall .shelf-head{display:none}
-.cats{display:flex;gap:.6rem;overflow-x:auto;scrollbar-width:none;padding:2.2rem var(--edge) 1.3rem}
-.cats::-webkit-scrollbar{display:none}
-.cats .cat{position:relative;flex:none;display:inline-flex;align-items:center;gap:.5rem;min-height:2.5rem;margin:0;padding:0 1.2rem;border:0;border-radius:999px;background:var(--surface);color:var(--text-2);font-size:.95rem;font-weight:500;box-shadow:none;white-space:nowrap}
-.cats .cat[aria-selected=true]{background:var(--raised-3);color:#fff;font-weight:600}
-.cats .cat[aria-selected=true]:before{content:'';width:.42rem;height:.42rem;border-radius:50%;background:var(--red)}
-.cats .cat:focus{background:#fff;color:#111;outline:none}
+/* ---- ChillDuck, "Kadrovi": a quiet rail down the left, tonight's pick filling the top edge to edge, and under it every category
+   as a row of wide frames. Matte black, two greys, white for focus, yellow only for "you are here", progress and the duck. Kids (Djeca) keeps its own colours. ---- */
 .rail.grid .card,.rail.grid .card-art,.rail.grid .more-card{border-radius:1rem}
-#app .browse-screen:not(.kids-screen) .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:2.6rem;align-items:center;height:auto;min-height:0;padding:2.4rem var(--edge) 0;background:transparent;overflow:visible}
+#app .browse-screen:not(.kids-screen) .hero{align-items:flex-end;height:64vh;min-height:24rem;max-height:46rem;padding:0 var(--edge) 2.6rem;background:transparent}
 #app .search-screen.is-editing .hero{display:none}
-.page-content .cats{margin:0 calc(var(--edge) * -1)}
-#app .browse-screen:not(.kids-screen) .hero-art{position:relative;inset:auto;grid-column:2;grid-row:1;height:19rem;border-radius:1.5rem;background-color:var(--surface);background-size:cover;background-position:center 25%;opacity:1}
-#app .browse-screen:not(.kids-screen) .hero-shade{display:none}
-#app .browse-screen:not(.kids-screen) .hero-copy{grid-column:1;grid-row:1;width:auto;max-width:none;z-index:1}
-#app .browse-screen:not(.kids-screen) .hero-copy h1{font-size:2.9rem;font-weight:600;letter-spacing:-.025em;line-height:1.04;text-shadow:none;-webkit-line-clamp:2}
+#app .browse-screen:not(.kids-screen) .hero-art{left:auto;width:78%;background-position:center 22%;opacity:1}
+#app .browse-screen:not(.kids-screen) .hero-shade{background:linear-gradient(90deg,#0d0d0d 22%,#0d0d0d99 42%,#0d0d0d00 68%),linear-gradient(0deg,#0d0d0d 0%,#0d0d0d00 42%)}
+#app .browse-screen:not(.kids-screen) .hero-copy{width:42%;max-width:36rem;z-index:2}
+#app .browse-screen:not(.kids-screen) .hero-copy h1{font-size:2.9rem;font-weight:500;letter-spacing:-.02em;line-height:1.04;text-shadow:none;-webkit-line-clamp:2}
 #app .browse-screen:not(.kids-screen) .hero .title-logo{max-width:100%;max-height:6.5rem;filter:none}
-#app .browse-screen:not(.kids-screen) .hero-description{color:var(--text-3);text-shadow:none;max-width:30rem}
+#app .browse-screen:not(.kids-screen) .hero-description{color:var(--text-2);text-shadow:none;max-width:32rem}
 #app .hero .meta-line .rating{color:var(--red)}
 #app .hero .meta-line .rating .icon{fill:currentColor}
-#app .browse-screen:not(.kids-screen) .hero .actions button{min-height:3rem;padding:0 1.15rem;border-radius:999px;background:var(--raised);color:#fff}
-#app .browse-screen:not(.kids-screen) .hero .actions button.primary{background:var(--raised-2)}
-#app .browse-screen:not(.kids-screen) .hero .actions button:focus,#app .browse-screen:not(.kids-screen) .hero:focus .hero-actions>.primary{background:#fff;color:#111}
+#app .browse-screen:not(.kids-screen) .hero .actions button{min-height:3rem;padding:0 1.3rem;border-radius:.7rem;background:#ffffff1f;color:#fff}
+#app .browse-screen:not(.kids-screen) .hero .actions button.primary{background:#f5f5f7;color:#111}
+#app .browse-screen:not(.kids-screen) .hero .actions button:focus,#app .browse-screen:not(.kids-screen) .hero:focus .hero-actions>.primary{background:#fff;color:#111;box-shadow:0 0 0 .2rem #0d0d0d,0 0 0 .38rem #fff}
 @media(min-width:601px){
 :root{--rail-w:5.4rem}
 #app .screen{padding-left:var(--rail-w);scroll-padding-top:1.5rem}
@@ -915,20 +907,34 @@ button{touch-action:manipulation}
 #app .browse-screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus .card-art{box-shadow:0 0 0 .18rem #fff}
 #app .browse-screen:not(.kids-screen) .rail.grid .card-slot.is-focused:after{content:'';position:absolute;left:22%;right:22%;bottom:-.8rem;height:4px;border-radius:2px;background:var(--red)}
 }
+/* Rows of wide frames: the film's still with its name on it, a yellow line for how far you got. Focus is a white ring, nothing grows or moves. */
+.rail.wide{display:flex;overflow-x:auto;gap:1rem;padding:.4rem var(--edge) 1rem;scroll-padding-inline:var(--edge)}
+.rail.wide .card-slot,.rail.wide .card-slot.is-focused{position:relative;flex:0 0 22rem;width:22rem;min-width:0;z-index:auto}
+.rail.wide .card,.rail.wide .card:focus{width:100%;transform:none;box-shadow:none;outline:none}
+.rail.wide .card-art,.rail.wide .card-slot.is-focused .card-art{height:auto;min-height:0;aspect-ratio:16/9;border-radius:.9rem}
+.rail.wide .card-art:after{z-index:1;inset:38% 0 0;background:linear-gradient(#0000,#000c)}
+.rail.wide .no-still .poster-fit{object-position:center 18%}
+.rail.wide .card-title{position:absolute;left:1rem;right:1rem;bottom:.85rem;z-index:2;padding:0;font-size:1rem;font-weight:500;text-shadow:0 1px 6px #000c}
+.rail.wide .card-sub{display:none}
+.rail.wide .progress{height:4px;z-index:3}
+.rail.wide .card:focus .card-art{box-shadow:0 0 0 .2rem #fff}
+.rail.wide .more-card{flex:0 0 11rem;height:auto;min-height:0;align-self:stretch;border-radius:.9rem}
+@media(min-width:601px) and (max-width:1000px){#app .browse-screen:not(.kids-screen) .hero-copy{width:62%}}
+.shelf.is-lazy .rail.wide{min-height:13.4rem}
 @media(min-width:601px) and (hover:hover) and (pointer:fine){#app .topbar:hover{width:17.6rem;box-shadow:1.5rem 0 3rem #000c}#app .topbar:hover .nav-label,#app .topbar:hover .brand-word{opacity:1}}
 @media(min-width:601px) and (prefers-reduced-motion:reduce){#app .browse-screen:not(.kids-screen) .rail.grid .card-slot.is-focused>.card:focus{transform:none}#app .topbar{transition:none}}
 @media(max-width:600px){
-#app .browse-screen:not(.kids-screen) .hero{grid-template-columns:minmax(0,1fr);gap:1rem;padding:calc(7.2rem + env(safe-area-inset-top,0px)) 1rem 0}
+#app .browse-screen:not(.kids-screen) .hero{display:block;height:auto;min-height:0;max-height:none;padding:calc(7.2rem + env(safe-area-inset-top,0px)) 1rem .6rem}
 #app .browse-screen:not(.kids-screen) .hero .title-logo{max-height:4rem}
 .nav .nav-icon{display:none}
 #app:is([data-page=home],[data-page=documentary],[data-page=kids]) .phone-chips{background:#0d0d0df2}
-#app .browse-screen:not(.kids-screen) .hero-art{grid-column:1;grid-row:1;height:auto;aspect-ratio:16/9;border-radius:1.1rem}
-#app .browse-screen:not(.kids-screen) .hero-copy{grid-column:1;grid-row:2}
+#app .browse-screen:not(.kids-screen) .hero-art{position:relative;inset:auto;width:auto;margin:0 -1rem 1rem;aspect-ratio:4/3;-webkit-mask-image:linear-gradient(#000 62%,#0000);mask-image:linear-gradient(#000 62%,#0000)}
+#app .browse-screen:not(.kids-screen) .hero-shade{display:none}
+#app .browse-screen:not(.kids-screen) .hero-copy{width:auto;max-width:none;margin-top:-3rem}
 #app .browse-screen:not(.kids-screen) .hero-copy h1{font-size:1.9rem}
-.cats{padding:1.4rem 1rem .8rem}
-.cats .cat{min-height:36px;font-size:.85rem;padding:0 .95rem}
-#app:not([data-page=search]):not([data-page=saved]) #main .is-wall .rail.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:.9rem .55rem;padding:.3rem 1rem .8rem}
-#app:not([data-page=search]):not([data-page=saved]) #main .is-wall .rail.grid>*{width:auto;flex:none}
+.rail.wide{gap:.6rem;padding:.3rem 1rem .8rem;scroll-padding-inline:1rem;scroll-snap-type:x mandatory}
+.rail.wide .card-slot,.rail.wide .card-slot.is-focused{flex-basis:72vw;width:72vw;scroll-snap-align:start}
+.rail.wide .more-card{flex-basis:36vw}
 }
 
 /* ---- Noćni bazen, the other pages: Moja lista, Traži, Postavke, Predloži mi, and the back button on every layer.
@@ -1042,3 +1048,49 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 @media(max-width:600px){.layer.dress .layer-body{padding-top:.8rem}.maker{display:flex;flex-direction:column;gap:1rem;max-height:none}.maker-side{flex:none;grid-template:30vh auto/1.3fr 1.3fr 1fr}.maker-side .maker-save{grid-column:auto;min-height:2.9rem}.maker-main{gap:.8rem}.maker-tabs{gap:.1rem}.maker-tab{font-size:.75rem;min-height:0}.maker-tiles{gap:.45rem;max-width:calc((70vh - 17rem) / var(--rows) * var(--across));margin:0 auto}.maker-colours{grid-template-columns:repeat(11,minmax(0,1fr));gap:.1rem}.maker-colour{min-height:0}}
 
 .torbox-code{margin:1rem 0 .2rem;font-size:2.6rem;font-weight:700;letter-spacing:.3em;text-align:center}
+/* A source row: quality in white, whether TorBox has it ready, then size, codecs and languages, and the file name small and quiet. */
+.stream strong{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.stream .stream-ready{font-size:.8rem;font-weight:500;color:var(--text-3)}
+.stream .stream-ready.is-ready{color:var(--red)}
+.stream .stream-details{display:block;color:var(--text-2);font-size:.9rem}
+.stream .stream-file{display:block;margin-top:.2rem;color:var(--text-3);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stream:focus .stream-ready,.stream:focus .stream-details,.stream:focus .stream-file{color:inherit}
+/* Computers with a mouse: an arrow at each end of a row of frames, shown while the pointer is over the row. Never on TV or phone. */
+.rail-arrow{display:none}
+@media(hover:hover) and (pointer:fine){
+.shelf{position:relative}
+.rail-arrow{display:flex;align-items:center;justify-content:center;position:absolute;bottom:1rem;height:12.375rem;width:3rem;z-index:4;cursor:pointer;opacity:0;background:#0d0d0dcc;color:#fff;transition:opacity .15s ease}
+.rail-arrow.is-prev{left:0}.rail-arrow.is-next{right:0}
+.rail-arrow:before{content:'';width:.8rem;height:.8rem;border:solid currentColor;border-width:0 .18rem .18rem 0;transform:rotate(-45deg)}
+.rail-arrow.is-prev:before{transform:rotate(135deg)}
+.shelf:hover .rail-arrow{opacity:1}
+}
+@media(max-width:600px){.rail-arrow{display:none!important}}
+/* One press on Play: the source is chosen behind the film's own picture, never as a list scrolling by. */
+.layer.sources.is-preparing{display:flex;flex-direction:column}
+.layer.sources.is-preparing .layer-top h2,.layer.sources.is-preparing .sources-tally,.layer.sources.is-preparing .stream-list{display:none}
+.layer.sources.is-preparing .layer-body{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-bottom:12vh}
+.layer.sources .prepare-art{display:none}
+.layer.sources.is-preparing .prepare-art{display:block;position:fixed;inset:0;z-index:-1;background:#0d0d0d center 22%/cover no-repeat;opacity:.45}
+.layer.sources.is-preparing .prepare-art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d0d0d 0%,#0d0d0d00 70%),linear-gradient(0deg,#0d0d0d 0%,#0d0d0d00 55%)}
+.layer.sources.is-preparing h1{font-size:2.6rem;font-weight:500;margin:0 0 .4rem;max-width:40rem}
+.layer.sources.is-preparing .title-logo{max-width:26rem;max-height:7rem}
+.layer.sources.is-preparing .loading{font-size:1.1rem;color:var(--text-2);padding:1rem 0 1.4rem}
+.layer.sources:not(.is-preparing) [data-focus="sources-manual"]{display:none}
+.layer.sources:not(.is-preparing) .title-logo{max-height:4rem;max-width:18rem}
+/* Details: the same buttons as the banner, and the series and similar titles as frames that run to the screen's edges. */
+.detail-content h1{font-weight:500}
+.detail-content .actions button{min-height:3rem;padding:0 1.3rem;border-radius:.7rem;font-weight:500;background:#ffffff1f;color:#fff}
+.detail-content .actions button.primary{background:#f5f5f7;color:#111}
+.detail-content .actions .rate{width:3rem;padding:0}
+.detail-content .actions button:focus{background:#fff;color:#111;box-shadow:0 0 0 .2rem #0d0d0d,0 0 0 .38rem #fff}
+.layer .shelf.similar .rail.wide{margin:0 calc(var(--edge) * -1);padding-left:var(--edge);padding-right:var(--edge)}
+.layer .shelf.similar .shelf-head{padding:0}
+/* Player: the bar keeps what is used every minute; Više holds speed, another source and starting over in one short list. */
+.player-controls button:not(.player-play){border-radius:.7rem}
+.player-subtitles.player-more-menu{width:20rem;grid-template-columns:minmax(0,1fr)}
+.player-more-menu button{justify-content:flex-start}
+/* A row that is still loading, or not yet in view, holds grey frames of the real size. */
+.rail.wide .card-slot.is-ghost{flex:0 0 22rem;aspect-ratio:16/9;border-radius:.9rem;background:#1a1a1a}
+.shelf.is-lazy .rail.wide{background:linear-gradient(90deg,#1a1a1a 22rem,#0000 0) var(--edge) .4rem/23rem 12.375rem repeat-x}
+@media(max-width:600px){.rail.wide .card-slot.is-ghost{flex-basis:72vw}.shelf.is-lazy .rail.wide{background:linear-gradient(90deg,#1a1a1a 72vw,#0000 0) 1rem .3rem/calc(72vw + .6rem) calc(72vw * 9 / 16) repeat-x}}

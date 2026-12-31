@@ -11,7 +11,7 @@ import { API, download, fileRoute, isSubtitle, items, pick, SEARCH_LANGS, utf8, 
 const TOKEN = Deno.env.get("TMDB_TOKEN") || "", USER = Deno.env.get("TITLOVI_USERNAME") || "", PASS = Deno.env.get("TITLOVI_PASSWORD") || "";
 const FILES = Deno.env.get("SUPABASE_URL") + "/functions/v1/catalog/file";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const HEADERS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "86400", "Content-Type": "application/json" };
+const HEADERS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "86400", "Content-Type": "application/json" };
 const LANGS = ["en-US", "hr-HR"];
 
 // Two caches: TMDB answers in this instance's memory, and finished catalogue answers in the catalog_cache table, which every
@@ -181,11 +181,44 @@ async function subtitleFile(f: { type: number; id: number; season?: number; epis
   return text;
 }
 
+// Shared learning: devices report whether a source or subtitle worked for a title (ok/bad), and read the tally before choosing.
+// Nothing about the viewer is stored. A device class (@tv/@web) is part of a source's key, since a file one decodes the other may not.
+const TITLE = /^tt\d{1,10}(:\d{1,4}:\d{1,5})?$/, ITEM = /^[\w.:@\/-]{1,220}$/;
+const sent = new Map<string, number[]>();
+function tooMany(req: Request): boolean { // shortcut: per-instance memory only, move to a table if reports get abused
+  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "?", now = Date.now(), list = (sent.get(who) || []).filter((t) => now - t < 3600_000);
+  list.push(now); sent.set(who, list); if (sent.size > 5000) sent.clear();
+  return list.length > 120;
+}
+async function report(req: Request): Promise<number> {
+  let b: any; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return 400; }
+  if (!b || !["source", "subtitle"].includes(b.kind) || !TITLE.test(b.title || "") || !ITEM.test(b.item || "") || !["ok", "bad"].includes(b.result)) return 400;
+  if (tooMany(req)) return 429;
+  const { error } = await db.rpc("health_report", { p_kind: b.kind, p_title: b.title, p_item: b.item, p_ok: b.result === "ok" });
+  if (error) { console.error("health", error.message); return 502; }
+  return 204;
+}
+async function tally(title: string) {
+  const { data, error } = await db.from("source_health").select("kind, item, ok, bad, last_bad").eq("title", title).limit(500);
+  if (error) throw new Error(error.message);
+  const out: Record<string, Record<string, { ok: number; bad: number; lastBad: number }>> = { source: {}, subtitle: {} };
+  for (const row of data || []) out[row.kind][row.item] = { ok: row.ok, bad: row.bad, lastBad: row.last_bad ? Date.parse(row.last_bad) : 0 };
+  return out;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
   const reply = (status: number, body: unknown, life = 0) => new Response(JSON.stringify(body), { status, headers: life ? { ...HEADERS, "Cache-Control": `public, max-age=${life}` } : HEADERS });
+  const url = new URL(req.url), path = url.pathname.replace(/^(\/functions\/v1)?\/catalog(?=\/)/, "");
+  if (req.method === "POST" && path === "/health") return new Response(null, { status: await report(req), headers: HEADERS });
   if (req.method !== "GET") return reply(405, { error: "method" });
-  const url = new URL(req.url), path = url.pathname.replace(/^(\/functions\/v1)?\/catalog(?=\/)/, ""), lang = LANGS.includes(url.searchParams.get("lang") || "") ? url.searchParams.get("lang")! : "en-US";
+  const health = /^\/health\/([^/]+)\.json$/.exec(path);
+  if (health) {
+    const title = decodeURIComponent(health[1]);
+    if (!TITLE.test(title)) return reply(400, { error: "title" });
+    try { return reply(200, await tally(title), 300); } catch (e) { console.error("health", String(e)); return reply(200, { source: {}, subtitle: {} }); }
+  }
+  const lang = LANGS.includes(url.searchParams.get("lang") || "") ? url.searchParams.get("lang")! : "en-US";
   if (path === "/manifest.json") return reply(200, manifest(), 86400);
   const f = fileRoute(path);
   if (f) {
