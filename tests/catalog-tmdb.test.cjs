@@ -71,3 +71,17 @@ test("TMDB's recommendations travel with a title as row entries the app can show
   assert.equal(shown.id,'tt0816692');assert.equal(shown.name,'Interstellar');assert.deepEqual(shown.genres,['Science Fiction']);
   assert.deepEqual(fullMeta('movie',{id:1,title:'X'},'tt1').app_extras.recommendations,[]);
 });
+
+test('an Apple trailer is matched by title and year, plays before YouTube, and the app sees it as HLS',{skip},async()=>{
+  const A=require('../platforms/supabase/functions/catalog/apple.ts'),at=y=>Date.UTC(y,5,1);
+  const items=[{type:'MovieBundle',id:'b',title:'Dune',releaseDate:at(2021)},{type:'Movie',id:'old',title:'Dune',releaseDate:at(1984)},{type:'Movie',id:'new',title:'Dune',releaseDate:at(2021)}];
+  assert.equal(A.pickMovie(items,'Dune',2021).id,'new');assert.equal(A.pickMovie(items,'Dune',1984).id,'old');assert.equal(A.pickMovie(items,'Dune',2000),null);
+  const hls='https://play-edge.itunes.apple.com/WebObjects/MZPlayLocal.woa/hls/playlist.m3u8?id=1';
+  assert.equal(A.trailerUrl({data:{content:{backgroundVideo:{assets:{hlsUrl:hls}}}}}),hls);
+  assert.equal(A.trailerUrl({data:{playables:{p:{itunesMediaApiData:{movieClips:[{title:'Trailer',hlsUrl:hls}]}}}}}),hls);
+  assert.equal(A.trailerUrl({data:{content:{backgroundVideo:{assets:{hlsUrl:'https://evil.test/x.m3u8'}}}}}),null);
+  const meta=T().fullMeta('movie',{id:1,title:'Dune',release_date:'2021-09-15',videos:{results:[{site:'YouTube',type:'Trailer',key:'abcdefghijk'}]}},'tt1160419',[],[],[],hls);
+  const sources=C.trailerSources(meta);assert.equal(sources[0].kind,'video');assert.equal(sources[0].url,hls);assert.ok(sources.some(s=>s.kind==='youtube'));
+  assert.equal(C.playbackPlan(sources[0],{},'https:').hls,true);
+  assert.equal(await A.appleTrailer('',2021),null);
+});

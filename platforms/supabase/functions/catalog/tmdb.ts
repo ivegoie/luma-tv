@@ -76,7 +76,7 @@ function trailers(d: Any) {
 
 // The full entry. episodes: TMDB seasons with their episodes (series only); parts: the other films of its collection;
 // picks: TMDB's own recommendations for it, already as row entries (listItem) with IMDb ids.
-export function fullMeta(kind: Kind, d: Any, imdb: string, episodes: Any[] = [], parts: Any[] = [], picks: Any[] = []) {
+export function fullMeta(kind: Kind, d: Any, imdb: string, episodes: Any[] = [], parts: Any[] = [], picks: Any[] = [], apple: string | null = null) {
   const date = kind === "movie" ? d.release_date : d.first_air_date;
   const ended = kind === "series" && /^(Ended|Canceled)$/.test(String(d.status || ""));
   const credits = d.credits || {}, cast = (Array.isArray(credits.cast) ? credits.cast : []).slice(0, 20), crew = Array.isArray(credits.crew) ? credits.crew : [];
@@ -101,7 +101,8 @@ export function fullMeta(kind: Kind, d: Any, imdb: string, episodes: Any[] = [],
     writer: crew.filter((c: Any) => c.department === "Writing").map((c: Any) => String(c.name)).slice(0, 4),
     app_extras: { cast: cast.map((c: Any) => ({ name: String(c.name || ""), character: String(c.character || ""), photo: image(c.profile_path, "w185") })), recommendations: picks },
     trailers: tube.map((v: Any) => ({ source: v.key, type: "Trailer" })),
-    trailerStreams: tube.map((v: Any) => ({ title: name, ytId: v.key })),
+    // Apple's trailer, when there is one, plays first: no ads. YouTube stays behind it.
+    trailerStreams: (apple ? [{ title: name, url: apple, mimeType: "application/vnd.apple.mpegurl" }] : []).concat(tube.map((v: Any) => ({ title: name, ytId: v.key }))),
     links: parts.filter((p: Any) => p && Number.isInteger(p.id) && p.id !== d.id).map((p: Any) => ({ name: String(p.title || ""), category: "Collection", url: "tmdb:" + p.id })),
     behaviorHints: kind === "movie" ? { defaultVideoId: imdb, hasScheduledVideos: false } : { defaultVideoId: null, hasScheduledVideos: !!d.next_episode_to_air },
     videos,

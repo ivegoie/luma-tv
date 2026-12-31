@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { unzipSync } from "npm:fflate@0.8.2";
+import { appleTrailer } from "./apple.ts";
 import { fullMeta, type Kind, listItem, listQuery, manifest, route, tmdbType } from "./tmdb.ts";
 import { API, download, fileRoute, isSubtitle, items, pick, SEARCH_LANGS, utf8, video } from "./titlovi.ts";
 
@@ -81,6 +82,8 @@ async function meta(kind: Kind, id: string, lang: string) {
   if (!d) return null;
   imdb = imdb || (d.external_ids && /^tt\d+$/.test(d.external_ids.imdb_id || "") ? d.external_ids.imdb_id : "");
   if (!imdb) return null; // sources and saved progress are keyed by IMDb ids
+  // Looked up alongside the rest, so it costs the film no extra wait; series have none at Apple.
+  const apple = kind === "movie" ? appleTrailer(String(d.title || ""), Number(String(d.release_date || "").slice(0, 4))) : Promise.resolve(null);
   let episodes: any[] = [], parts: any[] = [];
   if (kind === "series") {
     const numbers = (Array.isArray(d.seasons) ? d.seasons : []).map((s: any) => s.season_number).filter(Number.isInteger).slice(0, 60);
@@ -96,7 +99,7 @@ async function meta(kind: Kind, id: string, lang: string) {
   const recs = (d.recommendations && Array.isArray(d.recommendations.results) ? d.recommendations.results : []).filter((x: any) => x && Number.isInteger(x.id) && x.poster_path && !x.adult).slice(0, 20);
   const recIds = recs.length ? await imdbIds(kind, recs.map((x: any) => x.id)).catch(() => new Map<number, string>()) : new Map<number, string>();
   const picks = recs.map((x: any) => listItem(kind, x, recIds.get(x.id) || "")).filter((m: any) => m.id && m.id !== imdb).slice(0, 12);
-  return fullMeta(kind, d, imdb, episodes, parts, picks);
+  return fullMeta(kind, d, imdb, episodes, parts, picks, await apple);
 }
 
 // Finished answers shared by every instance: a hit skips TMDB entirely. A failed read or write only means TMDB is asked.
