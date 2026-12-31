@@ -13,7 +13,8 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const HEADERS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "86400", "Content-Type": "application/json" };
 const LANGS = ["en-US", "hr-HR"];
 
-// shortcut: a per-instance memory cache, lost when the instance stops; add a table if TMDB's rate limit is ever reached
+// Two caches: TMDB answers in this instance's memory, and finished catalogue answers in the catalog_cache table, which every
+// instance and device shares, so a row or title one viewer opened comes to the next from the database instead of from TMDB.
 const memory = new Map<string, { at: number; value: unknown }>();
 async function tmdb(path: string, params: Record<string, string> = {}, life = 6 * 3600_000): Promise<any> {
   const url = "https://api.themoviedb.org/3" + path + "?" + new URLSearchParams(params);
@@ -76,7 +77,7 @@ async function meta(kind: Kind, id: string, lang: string) {
     const d = await tmdb(`/${t}/${tmdbId}`, { language: lang });
     return d && { id: imdb || id, type: kind, name: String((kind === "movie" ? d.title : d.name) || ""), description: String(d.overview || "") };
   }
-  const d = await tmdb(`/${t}/${tmdbId}`, { language: lang, append_to_response: "credits,videos,images,external_ids", include_image_language: "en,null", include_video_language: "en,null" });
+  const d = await tmdb(`/${t}/${tmdbId}`, { language: lang, append_to_response: "credits,videos,images,external_ids,recommendations", include_image_language: "en,null", include_video_language: "en,null" });
   if (!d) return null;
   imdb = imdb || (d.external_ids && /^tt\d+$/.test(d.external_ids.imdb_id || "") ? d.external_ids.imdb_id : "");
   if (!imdb) return null; // sources and saved progress are keyed by IMDb ids
@@ -91,7 +92,27 @@ async function meta(kind: Kind, id: string, lang: string) {
     const c = await tmdb(`/collection/${d.belongs_to_collection.id}`, { language: lang }).catch(() => null);
     parts = c && Array.isArray(c.parts) ? c.parts.slice(0, 15) : [];
   }
-  return fullMeta(kind, d, imdb, episodes, parts);
+  // TMDB's own "if you liked this", for Slično ovome and the picks after a film. IMDb ids come from tmdb_ids, so only new titles cost a lookup.
+  const recs = (d.recommendations && Array.isArray(d.recommendations.results) ? d.recommendations.results : []).filter((x: any) => x && Number.isInteger(x.id) && x.poster_path && !x.adult).slice(0, 20);
+  const recIds = recs.length ? await imdbIds(kind, recs.map((x: any) => x.id)).catch(() => new Map<number, string>()) : new Map<number, string>();
+  const picks = recs.map((x: any) => listItem(kind, x, recIds.get(x.id) || "")).filter((m: any) => m.id && m.id !== imdb).slice(0, 12);
+  return fullMeta(kind, d, imdb, episodes, parts, picks);
+}
+
+// Finished answers shared by every instance: a hit skips TMDB entirely. A failed read or write only means TMDB is asked.
+async function cached<T>(key: string, life: number, make: () => Promise<T>): Promise<T> {
+  const { data } = await db.from("catalog_cache").select("body").eq("key", key).gt("until", new Date().toISOString()).maybeSingle();
+  if (data) return data.body as T;
+  const body = await make();
+  if (body != null && !(Array.isArray(body) && !body.length)) { // an empty row or a missing title is asked again next time
+    const write = db.from("catalog_cache").upsert({ key, body, until: new Date(Date.now() + life * 1000).toISOString() }).then(async () => {
+      if (Math.random() < 0.02) await db.from("catalog_cache").delete().lt("until", new Date().toISOString()); // now and then, drop what expired
+    });
+    // deno-lint-ignore no-explicit-any
+    const runtime = (globalThis as any).EdgeRuntime;
+    if (runtime) runtime.waitUntil(write); else await write; // the answer goes out first; the write finishes after it
+  }
+  return body;
 }
 
 let login: { token: string; user: string; until: number } | null = null;
@@ -177,8 +198,9 @@ Deno.serve(async (req: Request) => {
     if (r.resource === "subtitles") { // a titlovi.com failure is answered empty but not cached, so the next play asks again
       try { return reply(200, { subtitles: await subtitles(r.kind, r.id) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
     }
-    if (r.resource === "catalog") return reply(200, { metas: await catalog(r.kind, r.id, r.extra, lang) }, r.extra.search ? 3600 : 21600);
-    const m = await meta(r.kind, r.id, lang);
+    const key = `${path}?${lang}`;
+    if (r.resource === "catalog") { const life = r.extra.search ? 3600 : 21600; return reply(200, { metas: await cached(key, life, () => catalog(r.kind, r.id, r.extra, lang)) }, life); }
+    const m = await cached(key, 86400, () => meta(r.kind, r.id, lang));
     return m ? reply(200, { meta: m }, 86400) : reply(404, { error: "not-found" });
   } catch (error) {
     console.error("catalog", String(error));

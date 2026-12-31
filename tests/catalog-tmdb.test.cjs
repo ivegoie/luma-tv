@@ -64,3 +64,10 @@ test('a Windows-1250 subtitle becomes UTF-8, a UTF-8 one loses only its BOM',{sk
   assert.equal(d(new Uint8Array([0x9a,0x9e,0xe8,0xe6,0xf0])),'šžčćđ');
   assert.equal(d(new Uint8Array([0xef,0xbb,0xbf,...new TextEncoder().encode('Đuro')])),'Đuro');
 });
+test("TMDB's recommendations travel with a title as row entries the app can show",{skip},()=>{
+  const {fullMeta,listItem}=T(),pick=listItem('movie',{id:157336,title:'Interstellar',poster_path:'/i.jpg',release_date:'2014-11-05',genre_ids:[878]},'tt0816692');
+  const m=fullMeta('movie',{id:27205,title:'Inception',release_date:'2010-07-15'},'tt1375666',[],[],[pick]);
+  const shown=C.cleanMeta(m.app_extras.recommendations[0]);
+  assert.equal(shown.id,'tt0816692');assert.equal(shown.name,'Interstellar');assert.deepEqual(shown.genres,['Science Fiction']);
+  assert.deepEqual(fullMeta('movie',{id:1,title:'X'},'tt1').app_extras.recommendations,[]);
+});
