@@ -196,12 +196,14 @@ Deno.serve(async (req: Request) => {
   if (!TOKEN) return reply(503, { error: "tmdb-token-missing" });
   try {
     if (r.resource === "subtitles") { // a titlovi.com failure is answered empty but not cached, so the next play asks again
-      try { return reply(200, { subtitles: await subtitles(r.kind, r.id) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
+      try { return reply(200, { subtitles: await cached(`${path}?subs`, 86400, () => subtitles(r.kind, r.id)) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
     }
-    const key = `${path}?${lang}`;
-    if (r.resource === "catalog") { const life = r.extra.search ? 3600 : 21600; return reply(200, { metas: await cached(key, life, () => catalog(r.kind, r.id, r.extra, lang)) }, life); }
-    const m = await cached(key, 86400, () => meta(r.kind, r.id, lang));
-    return m ? reply(200, { meta: m }, 86400) : reply(404, { error: "not-found" });
+    // How long an answer is served from catalog_cache before TMDB is asked again: rows and searches a day, a film a month
+    // (its details hardly change), a series two days (new episodes).
+    const key = `${path}?${lang}`, day = 86400;
+    if (r.resource === "catalog") return reply(200, { metas: await cached(key, day, () => catalog(r.kind, r.id, r.extra, lang)) }, day);
+    const life = r.kind === "movie" ? 30 * day : 2 * day, m = await cached(key, life, () => meta(r.kind, r.id, lang));
+    return m ? reply(200, { meta: m }, life) : reply(404, { error: "not-found" });
   } catch (error) {
     console.error("catalog", String(error));
     return reply(502, { error: "tmdb" });
