@@ -205,21 +205,18 @@ async function flagged() {
   if (error) throw new Error(error.message);
   return (data || []).filter((r) => r.bad > r.ok * 2).slice(0, 40).map((r) => ({ title: r.title, kind: r.kind, item: r.item, ok: r.ok, bad: r.bad, lastBad: Date.parse(r.last_bad) }));
 }
-// Taking a mark away: only an account listed in health_admins, proven by the session the profiles function gave it at TorBox sign-in
-// (the same HMAC, the same key, so nothing new is kept).
-async function signedSession(account: string): Promise<string> {
-  const secret = Deno.env.get("SESSION_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", te = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", te.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, te.encode("session:" + account))), (x) => x.toString(16).padStart(2, "0")).join("");
+// Taking a mark away: only an account listed in health_admins, signed in on this device (its session is in the sessions table,
+// which the profiles function fills at TorBox sign-in; only the session's SHA-256 is kept there).
+async function sessionHash(session: string): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(session))), (x) => x.toString(16).padStart(2, "0")).join("");
 }
 async function reset(req: Request): Promise<number> {
   let b: any; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return 400; }
   if (!b || typeof b.account !== "string" || typeof b.session !== "string" || !/^tb:[a-f0-9]{32}$/.test(b.account) || !["source", "subtitle"].includes(b.kind) || !TITLE.test(b.title || "") || !ITEM.test(b.item || "")) return 400;
   if (tooMany(req)) return 429;
-  const expected = await signedSession(b.account);
-  let diff = expected.length ^ b.session.length;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (b.session.charCodeAt(i) || 0);
-  if (diff) return 401;
+  if (!/^s1\.[0-9a-f]{64}$/.test(b.session)) return 401;
+  const { data: signed } = await db.from("sessions").select("id").eq("account", b.account).eq("token_hash", await sessionHash(b.session)).maybeSingle();
+  if (!signed) return 401;
   const { data: admin } = await db.from("health_admins").select("account").eq("account", b.account).maybeSingle();
   if (!admin) return 403;
   const { error } = await db.from("source_health").delete().eq("title", b.title).eq("kind", b.kind).eq("item", b.item);

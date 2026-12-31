@@ -1112,3 +1112,10 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 .health-text{display:flex;flex-direction:column;gap:.2rem;min-width:0}
 .health-text .muted{font-size:.85rem}
 .health-mark button{flex:none;border-radius:.7rem}
+/* Postavke → TorBox: signed-in devices, one line each, with Odjavi. */
+.device-list{max-width:40rem}
+.device-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 0;border-top:1px solid var(--line)}
+.device-text{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.device-text .muted{font-size:.85rem}
+.device-row button{flex:none;border-radius:.7rem}
+.detail-soon{margin-top:.75rem}

@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode-svg@1.1.0";
 import { subtitle } from "./subtitles.ts";
-import { accountOf, sessionOf, sameText } from "./account.ts";
+import { accountOf, deviceLabel, isSession, newSession, sessionHash } from "./account.ts";
 import { createStream, torrentioSource } from "./torbox-stream.ts";
 
 // LUMA viewer profiles. This function is the only way to the `profiles` table (row level security lets nobody else in).
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
 
   // Signing in with TorBox: the TV shows TorBox's own code, the viewer approves it on tor.box/link, and the TV gets the
   // account's API key. The key passes through here once and is not kept: the account is a hash of TorBox's user number,
-  // and the session that unlocks its profiles is derived from that hash with a server-only key.
+  // and each device gets its own session (only its hash is kept), so it can be signed out alone from Postavke.
   if (body.action === "torbox-start") {
     const ok = await allowed("tbstart:" + who, 20);
     if (!ok) return reply(ok === null ? 500 : 429, { error: ok === null ? "db" : "wait" });
@@ -134,7 +134,10 @@ Deno.serve(async (req: Request) => {
     const account = await accountOf(user.id);
     const { data: rows, error } = await db.from("profiles").select(FIELDS).eq("account", account).order("created_at");
     if (error) return reply(500, { error: "db" });
-    return reply(200, { status: "ready", key, account, session: await sessionOf(account), profiles: rows });
+    if (body.proof === true) return reply(200, { status: "ready", account }); // only proving which account a key is (forgotten PIN): no session
+    const session = await startSession(account, body.label);
+    if (!session) return reply(500, { error: "db" });
+    return reply(200, { status: "ready", key, account, session, profiles: rows });
   }
 
   // A TorBox source played through TorBox Stream: the film arrives as HLS the device can play whatever its codecs (TorBox Pro).
@@ -150,10 +153,39 @@ Deno.serve(async (req: Request) => {
     return reply(made.status, made.body);
   }
 
+  // One device's session: made at sign-in, found again by its hash. Keeps the 20 most recently used per account.
+  async function startSession(account: string, device: unknown): Promise<string | null> {
+    const session = newSession();
+    const { error } = await db.from("sessions").insert({ account, token_hash: await sessionHash(session), device: deviceLabel(device) });
+    if (error) { console.error("session", error.message); return null; }
+    const { data: old } = await db.from("sessions").select("id").eq("account", account).order("last_seen", { ascending: false }).range(20, 200);
+    if (old && old.length) await db.from("sessions").delete().in("id", old.map((r) => r.id));
+    return session;
+  }
+  // The session's id; null only when there is no such session (a signed-out device), "" when the database did not answer.
+  async function sessionOf(account: string, session: string): Promise<string | null> {
+    const { data, error } = await db.from("sessions").select("id, last_seen").eq("account", account).eq("token_hash", await sessionHash(session)).maybeSingle();
+    if (error) { console.error("session", error.message); return ""; }
+    if (!data) return null;
+    if (Date.now() - Date.parse(data.last_seen) > 3600_000) await db.from("sessions").update({ last_seen: new Date().toISOString() }).eq("id", data.id); // at most one write an hour
+    return data.id;
+  }
+
   // The profiles of a signed-in TorBox account.
   const acct = typeof body.account === "string" && /^tb:[0-9a-f]{32}$/.test(body.account) ? body.account : "";
   if (acct) {
-    if (typeof body.session !== "string" || !sameText(body.session, await sessionOf(acct))) return reply(401, { error: "session" });
+    const me = isSession(body.session) ? await sessionOf(acct, body.session) : null;
+    if (me === "") return reply(500, { error: "db" }); // never a 401: the app signs a device out on 401
+    if (!me) return reply(401, { error: "session" });
+    if (body.action === "sessions") {
+      const { data: all, error } = await db.from("sessions").select("id, device, created_at, last_seen").eq("account", acct).order("last_seen", { ascending: false });
+      return error ? reply(500, { error: "db" }) : reply(200, { sessions: (all || []).map((r) => ({ ...r, current: r.id === me })) });
+    }
+    if (body.action === "signout") { // another device, or this one when no target is given
+      const target = typeof body.target === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.target) ? body.target : me;
+      const { error } = await db.from("sessions").delete().eq("id", target).eq("account", acct);
+      return error ? reply(500, { error: "db" }) : reply(200, { ok: true });
+    }
     const rows = () => db.from("profiles"); // a query builder keeps its filters, so each query starts its own
     const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0;
     const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};

@@ -6,9 +6,9 @@ test('a TorBox user maps to one fixed account that reveals nothing of their numb
   assert.match(a,/^tb:[0-9a-f]{32}$/);assert.strictEqual(a,b);assert.notStrictEqual(a,c);assert.ok(!a.includes('123'));
 });
 
-test('a session opens only its own account and only with the server key',async()=>{
-  const {accountOf,sessionOf,sameText}=A();const a=await accountOf(1),b=await accountOf(2);
-  const s=await sessionOf(a,'server-key');
-  assert.match(s,/^[0-9a-f]{64}$/);assert.ok(sameText(s,await sessionOf(a,'server-key')));
-  assert.ok(!sameText(s,await sessionOf(b,'server-key')));assert.ok(!sameText(s,await sessionOf(a,'other-key')));assert.ok(!sameText(s,s.slice(1)));
+test('every sign-in gets its own random session, kept only as a hash',async()=>{
+  const {newSession,isSession,sessionHash,deviceLabel}=A();const a=newSession(),b=newSession();
+  assert.ok(isSession(a));assert.notStrictEqual(a,b);assert.ok(!isSession('0'.repeat(64)));assert.ok(!isSession(a+'0'));
+  const h=await sessionHash(a);assert.match(h,/^[0-9a-f]{64}$/);assert.strictEqual(h,await sessionHash(a));assert.notStrictEqual(h,await sessionHash(b));assert.ok(!h.includes(a.slice(3)));
+  assert.strictEqual(deviceLabel('TV'),'TV');assert.strictEqual(deviceLabel(''),'Uređaj');assert.strictEqual(deviceLabel(5),'Uređaj');assert.strictEqual(deviceLabel('<b>x</b>'),'bx/b');assert.strictEqual(deviceLabel('x'.repeat(90)).length,40);
 });

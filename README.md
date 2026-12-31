@@ -8,14 +8,18 @@ Samostalno TV sučelje za filmove i serije: katalozi, pretraga, profili, nastava
 
 ## Bez Stremija · 0.8.0
 
-ChillDuck više ne koristi Stremio: nema prijave Stremio računom, Cinemete ni Stremio dodataka. Popisi za Božić i sinkronizirane crtiće još imaju slike s Metahuba dok se ne izgrade ponovno (`tools/build-*.mjs`, nakon što katalog radi).
+ChillDuck više ne koristi Stremio: nema prijave Stremio računom, Cinemete ni Stremio dodataka. Popisi za Božić i sinkronizirane crtiće grade se iz kataloga (`tools/build-*.mjs`) i imaju TMDB slike.
 
 - **Katalog** dolazi iz vlastite Supabase funkcije `catalog` (`platforms/supabase/functions/catalog`), koja čita TMDB i vraća redove, pretragu, opise (i na hrvatskom), epizode, glumce, trailere i filmove istog serijala. Naslovi zadržavaju IMDb oznake, pa spremljena lista, nastavak gledanja i izvori ostaju isti. Funkcija treba tajnu `TMDB_TOKEN` (TMDB „API Read Access Token") i tablicu `tmdb_ids`.
 - **Izvori** dolaze iz TorBoxa preko Torrentija, kao i dosad. TorBox ključ ostaje samo na uređaju.
 - **Prijava s TorBoxom:** TV pokaže TorBoxov kôd, potvrdiš ga na tor.box/link i ChillDuck dobije ključ bez kopiranja. Svi profili, i glavni, spremaju se uz tvoj TorBox račun i stižu na svaki uređaj na kojem se prijaviš. Ključ se ne sprema na naš server; kroz njega prolazi samo do TorBoxa, pri prijavi i pri pripremi videa.
 - **TorBox Stream** (treba TorBox Pro): TorBox pretvori film u HLS koji svaki uređaj može pustiti, pa kodeci (HEVC, DTS, MKV) više ne odlučuju radi li izvor. Bez Pro pretplate, ili kad ne uspije, izvor se pušta izravno kao dosad.
-- **Titlovi** dolaze s titlovi.com (hrvatski, bosanski, srpski i engleski) preko iste funkcije, s vlasnikovim računom u tajnama `TITLOVI_USERNAME` i `TITLOVI_PASSWORD`. Datoteke se raspakiraju, pretvore u UTF-8 i spreme u Storage; RAR arhive se zasad preskaču. Engleski titlovi s titlovi.com izvor su i za hrvatski prijevod.
+- **Titlovi** dolaze s titlovi.com (hrvatski, bosanski, srpski i engleski) preko iste funkcije, s vlasnikovim računom u tajnama `TITLOVI_USERNAME` i `TITLOVI_PASSWORD`. Datoteke se raspakiraju, pretvore u UTF-8 i spreme u Storage; RAR arhive se preskaču (mjereno: od 62 titla 1 se nije moglo preuzeti). Engleski titlovi s titlovi.com izvor su i za hrvatski prijevod.
 - **Postavke → TorBox** zamjenjuje Dodatke. Zaboravljen PIN potvrđuje se TorBox ključem s tog uređaja.
+- **Prijavljeni uređaji:** svaki uređaj dobije svoju prijavu (u tablici `sessions` čuva se samo njezin SHA-256 i naziv uređaja). U Postavke → TorBox vidi se popis uređaja, a „Odjavi” s nekog uređaja makne profile i TorBox. TorBox ključ time ne prestaje vrijediti: za izgubljeni uređaj promijeni ga na torbox.app.
+- **Profili** napravljeni na jednom uređaju odmah se spremaju u račun, i kad ih na tom uređaju nitko nije otvorio.
+- **Trending ovaj tjedan** (filmovi i serije) i **Uskoro u kinima** dolaze iz TMDB-a. Film koji još nije izašao umjesto „Reproduciraj” ima „Podsjeti me”: sprema ga u Moju listu, a kad izađe u kinima aplikacija to javi pri pokretanju.
+- **Zajedničko učenje:** uređaji javljaju je li izvor ili titl radio (tablica `source_health`, bez podataka o gledatelju). Dijagnostika pokazuje što je u zadnjih 14 dana maknuto u stranu, a „Vrati” smije samo račun iz tablice `health_admins`.
 
 ## Pokretanje na televizoru
 
@@ -39,17 +43,17 @@ Brže kretanje kroz redove daljinskim, prilagodljiviji raspored i kratke animaci
 
 ## Račun i privatnost
 
-Nema računa. Povijest, lista i postavke čuvaju se u pregledniku uređaja; spremljeni profili i njihove tajne u bazi ChillDucka. Repozitorij ne sadrži pristupne ključeve. TorBox ključ čuva se samo na uređaju, unutar adrese izvora, i ne šalje se ChillDuckovu serveru.
+Račun je TorBox račun. Povijest, lista i postavke čuvaju se u pregledniku uređaja i, nakon prijave, uz račun u bazi ChillDucka. Repozitorij ne sadrži pristupne ključeve. TorBox ključ čuva se samo na uređaju, unutar adrese izvora; ChillDuckov server ga vidi samo pri prijavi i pri pripremi videa i ne sprema ga.
 
 ## Održavanje
 
-Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje ni aplikacijskog backend poslužitelja. Verzija: **0.7.7**.
+Datoteke u korijenu su objavljena aplikacija; GitHub Pages objavljuje granu `main`. Nema koraka izgradnje; backend su Supabase funkcije `catalog` i `profiles`. Verziju (1.<broj objave>) upisuje objava, a vidi se u Postavke → O aplikaciji.
 
 ChillDuck je neovisni projekt; nije službena aplikacija VIDAA-e, Hisensea ili Netflixa. Licence uključenih biblioteka nalaze se u `vendor/`. Probni video i kalibracijska slika uključeni su za provjeru playera.
 
 Postavke su na jednoj stranici, sa sažetim nazivima i svim opcijama odmah dostupnima. Normalni pregled naslova nema oznake izvora, stalne poruke o reprodukciji ni upute za daljinski.
 
-Animacije 0.6.1: povezani prijelazi kartica, redova, bannera, izbornika, Postavki i playera. GSAP 3.13.0 isporučuje se lokalno, uz obavijest o licenci. Smanjeno kretanje poštuje postavku uređaja.
+Animacije 0.6.1: povezani prijelazi kartica, redova, bannera, izbornika, Postavki i playera. GSAP je kasnije uklonjen: kretanje je sada samo CSS, a Smanjeno kretanje poštuje postavku uređaja.
 
 Početna 0.6.1 bira drugi naslov bannera pri svakom ulasku. Njegov trailer kreće nakon dvije sekunde fokusa sa zvukom. Dodani su Preporučeno za tebe, Jer si gledao…, Novo, Popularno i Žanrovi. Osobne preporuke koriste stvarno gledane naslove i njihove žanrove iz postojećih dodataka; bez povijesti počinju popularnim naslovima. Banner i kartica međusobno zaustavljaju automatske trailere.
 

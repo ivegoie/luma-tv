@@ -1,6 +1,5 @@
-// Who a signed-in viewer is, without keeping anything of theirs: the account is a hash of TorBox's user number, and the
-// session that unlocks its profiles is an HMAC of the account with a key only this server has.
-// shortcut: one session per account, so signing one device out means changing SESSION_KEY; add a sessions table when per-device sign-out is wanted.
+// Who a signed-in viewer is, without keeping anything of theirs: the account is a hash of TorBox's user number. Each device that
+// signs in gets its own random session; the sessions table keeps only its SHA-256 and a label, so one device can be signed out alone.
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
@@ -8,15 +7,10 @@ export async function accountOf(torboxId: unknown): Promise<string> {
   return "tb:" + hex(await crypto.subtle.digest("SHA-256", enc.encode("chillduck-torbox:" + String(torboxId)))).slice(0, 32);
 }
 
-export async function sessionOf(account: string, secret = Deno.env.get("SESSION_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""): Promise<string> {
-  if (!secret) throw new Error("no session key");
-  const signer = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", signer, enc.encode("session:" + account)));
+export const newSession = () => "s1." + hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+export const isSession = (s: unknown): s is string => typeof s === "string" && /^s1\.[0-9a-f]{64}$/.test(s);
+export async function sessionHash(session: string): Promise<string> {
+  return hex(await crypto.subtle.digest("SHA-256", enc.encode(session)));
 }
-
-export function sameText(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
+// What the device calls itself ("TV", "Računalo · Chrome"), shown in the list of signed-in devices.
+export const deviceLabel = (s: unknown) => typeof s === "string" && s.trim() ? s.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) : "Uređaj";

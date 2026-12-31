@@ -22,6 +22,8 @@ test('list queries follow the rows, and an unknown genre or catalogue asks for n
   const q=T().listQuery('series','imdbRating',{genre:'Sci-Fi & Fantasy'});assert.equal(q.path,'/discover/tv');assert.equal(q.params.with_genres,'10765');assert.equal(q.params.sort_by,'vote_average.desc');
   assert.equal(T().listQuery('movie','year',{genre:'2025'}).params.primary_release_year,'2025');
   assert.equal(T().listQuery('movie','top',{search:'dune'}).path,'/search/movie');
+  assert.equal(T().listQuery('series','week',{}).path,'/trending/tv/week');assert.equal(T().listQuery('series','upcoming',{}),null);
+  {const u=T().listQuery('movie','upcoming',{}).params,today=new Date().toISOString().slice(0,10);assert.ok(u['primary_release_date.gte']>today);assert.ok(!('primary_release_date.lte' in u)||u['primary_release_date.lte']>u['primary_release_date.gte']);}
   assert.equal(T().listQuery('movie','top',{genre:'Nope'}),null);assert.equal(T().listQuery('movie','last-videos',{}),null);
 });
 

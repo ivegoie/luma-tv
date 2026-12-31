@@ -100,7 +100,7 @@
       originalTitle:String(m.originalTitle||m.original_name||'').slice(0,300),aliases:(Array.isArray(m.aliases)?m.aliases:[]).filter(function(a){return typeof a==='string';}).slice(0,8).map(function(a){return a.slice(0,300);}),
       cast:castNames(m),
       description:String(m.description || '').slice(0,7000), poster:safeImage(m.poster), background:safeImage(m.background), logo:safeImage(m.logo),
-      releaseInfo:String(m.releaseInfo || '').slice(0,80), imdbRating:String(m.imdbRating || '').slice(0,12),
+      releaseInfo:String(m.releaseInfo || '').slice(0,80), released:typeof m.released==='string'&&/^\d{4}-\d{2}-\d{2}/.test(m.released)?m.released.slice(0,30):'', imdbRating:String(m.imdbRating || '').slice(0,12),
       runtime:String(m.runtime || '').slice(0,80), language:String(m.language || '').slice(0,120), originalLanguage:String(m.originalLanguage || m.original_language || '').slice(0,60), genres:Array.isArray(m.genres) ? m.genres.slice(0,5).map(String) : [],
       trailers:trailerSources(m),
       posterShape:['poster','landscape','square'].indexOf(m.posterShape)>=0?m.posterShape:'poster',

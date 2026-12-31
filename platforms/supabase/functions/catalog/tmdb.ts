@@ -29,6 +29,8 @@ export function manifest(now = new Date()) {
     { type: kind, id: "top", name: "Popular", extra: [{ name: "genre", options: genreNames(kind) }, { name: "search" }, { name: "skip" }], extraSupported: ["search", "genre", "skip"] },
     { type: kind, id: "year", name: "New", extra: [{ name: "genre", options: years, isRequired: true }, { name: "skip" }], extraSupported: ["genre", "skip"], extraRequired: ["genre"] },
     { type: kind, id: "imdbRating", name: "Featured", extra: [{ name: "genre", options: genreNames(kind) }, { name: "skip" }], extraSupported: ["genre", "skip"] },
+    { type: kind, id: "week", name: "Trending this week", extra: [{ name: "skip" }], extraSupported: ["skip"] },
+    ...(kind === "movie" ? [{ type: kind, id: "upcoming", name: "Coming to cinemas", extra: [{ name: "skip" }], extraSupported: ["skip"] }] : []),
   ];
   return {
     id: "luma.catalog", version: "1.0.0", name: "ChillDuck", description: "Films and series from TMDB, subtitles from titlovi.com",
@@ -41,6 +43,12 @@ export function manifest(now = new Date()) {
 export function listQuery(kind: Kind, id: string, extra: Record<string, string>): { path: string; params: Record<string, string> } | null {
   const t = tmdbType(kind), dated = kind === "movie" ? "primary_release_date" : "first_air_date";
   if (extra.search) return id === "top" ? { path: `/search/${t}`, params: { query: extra.search.slice(0, 100), include_adult: "false" } } : null;
+  if (id === "week") return { path: `/trending/${t}/week`, params: {} }; // what people watch this week, films or series
+  if (id === "upcoming") { // films in cinemas in the next four months; no sources yet, so the app offers a reminder instead of play
+    if (kind !== "movie") return null;
+    const day = (d: number) => new Date(Date.now() + d * 86400_000).toISOString().slice(0, 10);
+    return { path: "/discover/movie", params: { include_adult: "false", "primary_release_date.gte": day(1), "primary_release_date.lte": day(120), with_release_type: "2|3", sort_by: "popularity.desc" } };
+  }
   const params: Record<string, string> = { include_adult: "false", "include_video": "false", [`${dated}.lte`]: new Date().toISOString().slice(0, 10) };
   if (id === "year") {
     if (!/^\d{4}$/.test(extra.genre || "")) return null;
