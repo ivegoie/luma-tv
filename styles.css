@@ -1105,3 +1105,10 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 #app .settings-tabs .settings-tab[aria-selected=true]:before{display:none}
 .settings-panels button:not(.settings-tab){border-radius:.7rem}
 .settings-page h1{font-weight:500}
+/* Dijagnostika: what shared learning set aside, one line each, with Vrati for the owner. */
+.health-marks{margin-top:2rem;max-width:52rem}
+.health-marks h2{font-size:1.1rem;font-weight:500}
+.health-mark{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 0;border-top:1px solid var(--line)}
+.health-text{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.health-text .muted{font-size:.85rem}
+.health-mark button{flex:none;border-radius:.7rem}

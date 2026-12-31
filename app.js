@@ -2,6 +2,8 @@
   'use strict';
   var C = window.LumaCore, P = window.LumaPlayback, N = window.LumaNetwork, Q = window.LumaSearch, T = window.LumaTrailers, M = window.LumaMotion, R = window.LumaRecommendations, E = window.LumaExperience, app = document.getElementById('app'), overlay = document.getElementById('overlay');
   var local; try { local = window.localStorage; } catch (_) { local = null; }
+  // The version people see: the deploy writes its run number here (.github/workflows/deploy.yml); a local copy says "lokalno".
+  var VERSION='dev';function versionLabel(){return 'ChillDuck '+(VERSION==='dev'?'lokalno':VERSION);}
   var build=(/[?&]v=([^&]+)/.exec((document.querySelector('script[src^="app.js"]')||{}).src||'')||[])[1];
   var store = C.storageAdapter(local),metrics=window.LumaMetrics.create(window),startupCache=window.LumaCatalogCache.create({storage:local,origin:location.origin}),startupWriteTimer;
   var config = store.read('settings', {addons:[C.DEFAULT_ADDON],server:'',torrents:false});
@@ -236,7 +238,7 @@
   function isSaved(meta){return bookmarks.some(function(m){return C.key(m)===C.key(meta);});}
   function bookmark(meta,b){
     if(isSaved(meta)){bookmarks=bookmarks.filter(function(m){return C.key(m)!==C.key(meta);});toast('Uklonjeno iz Moje liste');}
-    else {bookmarks.unshift(C.cleanMeta(meta));bookmarks=bookmarks.slice(0,150);toast('Spremljeno u Moju listu na ovom TV-u');}
+    else {bookmarks.unshift(C.cleanMeta(meta));bookmarks=bookmarks.slice(0,150);toast(signedIn()?'Spremljeno u Moju listu':'Spremljeno u Moju listu na ovom uređaju');}
     store.write(dataKey('bookmarks'),bookmarks);touchProfile();warnStorage();if(b)setSaved(b,isSaved(meta));
   }
   function metaLine(meta){var n=el('div','meta-line');if(meta.imdbRating)append(n,append(el('span','rating'),icon('star'),el('span','',meta.imdbRating)));if(meta.releaseInfo)append(n,el('span','',meta.releaseInfo));if(meta.runtime)append(n,el('span','',meta.runtime));append(n,el('span','tag',meta.type==='series'?'Serija':'Film'));if(meta.genres.length)append(n,el('span','',meta.genres.slice(0,2).map(R.genreLabel).join(' / ')));return n;}
@@ -1135,15 +1137,23 @@
     append(sources,el('p','note',hasSources()?'Prijavljen si s TorBoxom. Profili se spremaju uz tvoj TorBox račun':'Prijavi se s TorBoxom da gledaš filmove i serije i imaš profile na svim uređajima'));
     append(actions(sources),button(hasSources()?'Prijavi se drugim TorBoxom':'Prijavi se s TorBoxom',function(){openTorbox();},'quiet','torbox-connect'));
     if(state.errors.length)append(sources,textBlock('Nedostupni izvori',state.errors.map(function(e){return (e.url?hostName(e.url)+': ':'')+e.error;}).join(' '),'message error'));
-    settingRow(section('O aplikaciji','about'),'ChillDuck 0.7.7',button('Otvori',openDiagnostics,'quiet','open-diagnostics'));
+    settingRow(section('O aplikaciji','about'),versionLabel(),button('Otvori',openDiagnostics,'quiet','open-diagnostics'));
     // On a phone the categories are a list and each opens as its own page; styles.css shows this button only there.
     var back=button('Postavke',function(){state.settingsOpen=false;content.classList.remove('is-open');screen.scrollTop=0;},'settings-back','settings-back');back.insertBefore(icon('chevron'),back.firstChild);list.insertBefore(back,list.firstChild);if(state.settingsOpen&&phoneRails())content.classList.add('is-open');
     append(layout,tabs,list);append(content,layout);append(screen,content);showTab(panels[state.settingsTab]?state.settingsTab:'account');
   }
   function openDiagnostics(){var l=pushLayer('diagnostics-layer','Dijagnostika'),v=document.createElement('video'),dl=el('dl','diagnostics');
-    [['Verzija','ChillDuck 0.7.7'],['Build',build||'lokalno'],['Preglednik',navigator.userAgent],['Rezolucija',window.innerWidth+' × '+window.innerHeight],['Spremanje',store.available()?'Dostupno':'Samo ova sesija'],['H.264 / AAC',v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')||'Nije prijavljeno'],['HLS',v.canPlayType('application/vnd.apple.mpegurl')||'Nije prijavljeno'],['HLS.js / MSE',window.Hls&&Hls.isSupported()?'Učitan':'Učitava se po potrebi'],['Veza',location.protocol==='https:'?'HTTPS':'HTTP'],['Podaci o naslovima','TMDB. Ovaj proizvod koristi TMDB API, ali ga TMDB ne podržava niti certificira.']].forEach(function(pair){append(dl,el('dt','',pair[0]),el('dd','',pair[1]));});
-    append(l.body,dl,button('Test slike i zvuka',function(){openStreams(sample,sample.id);},'quiet','sample-test'));initialFocus(l.node);
+    [['Verzija',versionLabel()],['Build',build||'lokalno'],['Preglednik',navigator.userAgent],['Rezolucija',window.innerWidth+' × '+window.innerHeight],['Spremanje',store.available()?'Dostupno':'Samo ova sesija'],['H.264 / AAC',v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')||'Nije prijavljeno'],['HLS',v.canPlayType('application/vnd.apple.mpegurl')||'Nije prijavljeno'],['HLS.js / MSE',window.Hls&&Hls.isSupported()?'Učitan':'Učitava se po potrebi'],['Veza',location.protocol==='https:'?'HTTPS':'HTTP'],['Podaci o naslovima','TMDB. Ovaj proizvod koristi TMDB API, ali ga TMDB ne podržava niti certificira.']].forEach(function(pair){append(dl,el('dt','',pair[0]),el('dd','',pair[1]));});
+    append(l.body,dl,button('Test slike i zvuka',function(){openStreams(sample,sample.id);},'quiet','sample-test'));healthMarks(l.body);initialFocus(l.node);
   }
+  // What shared learning set aside in the last 14 days. Vrati takes a mark away; the server allows it only for the owner's TorBox account.
+  function healthMarks(host){var box=el('section','health-marks'),status=el('p','muted','Učitavam…');append(box,el('h2','','Izvori i titlovi koje su drugi označili'),status);append(host,box);
+    json(healthURL()+'/flagged.json',{priority:1}).then(function(d){var list=d&&Array.isArray(d.items)?d.items:[];status.textContent=list.length?'Ne nude se sami; i dalje su u „Ostali izvori” i na popisu titlova.':'Ništa nije označeno.';
+      list.forEach(function(x,i){var parts=String(x.title).split(':'),row=el('div','health-mark'),name=el('strong','',parts[0]),what=x.kind==='subtitle'?'Titl':'Izvor · '+(/@tv$/.test(x.item)?'TV':'preglednik');
+        append(row,append(el('div','health-text'),name,el('span','muted',[what,parts[1]?'S'+parts[1]+' E'+parts[2]:'',x.bad+'× nije radio'+(x.ok?', '+x.ok+'× jest':'')].filter(Boolean).join(' · '))));
+        json(C.resourceURL(TMDB_EN,'meta',parts[1]?'series':'movie',parts[0]),{priority:2}).then(function(m){if(m&&m.meta&&m.meta.name)name.textContent=m.meta.name;},function(){});
+        if(signedIn()){var b=button('Vrati',function(){b.disabled=true;fetch(healthURL()+'/reset',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({account:config.account.id,session:config.account.session,title:x.title,kind:x.kind,item:x.item})}).then(function(r){if(r.status===204){row.remove();toast('Oznaka je maknuta');}else{b.disabled=false;toast(r.status===403?'Oznake može micati samo vlasnik':'Oznaka se trenutačno ne može maknuti');}},function(){b.disabled=false;toast('Oznaka se trenutačno ne može maknuti');});},'quiet','health-reset-'+i);append(row,b);}
+        append(box,row);});},function(){status.textContent='Popis trenutačno nije dostupan.';});}
 
   // TorBox Stream (TorBox Pro): a TorBox source comes back as HLS that TorBox converts for this device, so codecs no longer decide whether
   // a film plays. Without Pro, or when it fails, the source plays directly as before; a "not on your plan" answer is remembered for a day.
@@ -1205,6 +1215,8 @@
     function playerKey(code,event){if(menu()||!nextPanel.hidden)return false;
       if(code===13){if(event.repeat)return true;if(document.activeElement===skipIntro&&!skipIntro.hidden)return false;if(!controlsState.visible()){controlsState.ok();return true;}if(document.activeElement===track||document.activeElement===node||!node.contains(document.activeElement)){controlsState.ok();return true;}showControls();return false;}
       if(code===32){togglePlay();showControls();return true;}
+      if(code===70&&whole){whole.click();return true;} // F and M, as in browser video players; no remote sends them
+      if(code===77){video.muted=!video.muted;toast(video.muted?'Zvuk je isključen':'Zvuk je uključen');showControls();return true;}
       if(code===37||code===39){if(!controlsState.visible()||document.activeElement===track||document.activeElement===node){seek(code===37?-config.seekStep:config.seekStep);return true;}}
       if(code===37||code===39)showControls(); // moving along the buttons counts as using them: the controls must not fade out from under the focus
       if(code===38||code===40){showControls();if(document.activeElement===node||document.activeElement===track){focus(code===40?playButton:top.querySelector('button'));return true;}if(code===38&&controls.contains(document.activeElement)||code===40&&top.contains(document.activeElement)){focus(track);return true;}}
@@ -1300,6 +1312,7 @@
     if(code>=48&&code<=57)eggDigit(String(code-48));else if(code>=96&&code<=105)eggDigit(String(code-96));
     // Full-screen trailer covers the page: the first key only brings the page back. OK still opens the title, media keys still control the trailer.
     if(heroTrailerFull()&&[13,32,415,19,179,10252,413].indexOf(code)<0){e.preventDefault();e.stopPropagation();stopHeroTrailer();return;}
+    if(code===191&&!editing&&!state.layers.length&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setPage('search');return;} // / opens search, as on most sites
     if([27,461,10009].indexOf(code)>=0||code===8&&!editing){e.preventDefault();e.stopPropagation();uiSound('back');back();return;}
     var keyLayer=state.layers[state.layers.length-1];if(keyLayer&&keyLayer.key&&keyLayer.key(code)){e.preventDefault();e.stopPropagation();return;} // a layer with keys of its own (Kino najave)
     var trailerLayer=state.layers[state.layers.length-1],trailerHandle=trailerLayer&&trailerLayer.trailer&&trailerLayer.trailer();if(trailerHandle&&[415,19,179,10252,413].indexOf(code)>=0){e.preventDefault();if(code===413)popLayer();else if(code===415)trailerHandle.play();else if(code===19)trailerHandle.pause();else trailerHandle.toggle();return;}

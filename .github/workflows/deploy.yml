@@ -30,6 +30,9 @@ jobs:
           sed -i "s/?v=[0-9a-z.]*/?v=$v/g" index.html
           grep -q "app.js?v=$v" index.html
           echo "{\"v\":\"$v\"}" > version.json
+          # The version shown in Postavke and Dijagnostika: 1.<deploy number>, one step up with every deploy.
+          sed -i "s/var VERSION='dev'/var VERSION='1.$GITHUB_RUN_NUMBER'/" app.js
+          grep -q "var VERSION='1.$GITHUB_RUN_NUMBER'" app.js
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .

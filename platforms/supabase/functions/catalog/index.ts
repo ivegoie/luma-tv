@@ -198,6 +198,34 @@ async function report(req: Request): Promise<number> {
   if (error) { console.error("health", error.message); return 502; }
   return 204;
 }
+// What shared learning has set aside lately (the rule the app uses: 2+ failures, more than twice the plays, within 14 days), for Dijagnostika.
+async function flagged() {
+  const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+  const { data, error } = await db.from("source_health").select("title, kind, item, ok, bad, last_bad").gte("bad", 2).gte("last_bad", since).order("last_bad", { ascending: false }).limit(200);
+  if (error) throw new Error(error.message);
+  return (data || []).filter((r) => r.bad > r.ok * 2).slice(0, 40).map((r) => ({ title: r.title, kind: r.kind, item: r.item, ok: r.ok, bad: r.bad, lastBad: Date.parse(r.last_bad) }));
+}
+// Taking a mark away: only an account listed in health_admins, proven by the session the profiles function gave it at TorBox sign-in
+// (the same HMAC, the same key, so nothing new is kept).
+async function signedSession(account: string): Promise<string> {
+  const secret = Deno.env.get("SESSION_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", te = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", te.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, te.encode("session:" + account))), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function reset(req: Request): Promise<number> {
+  let b: any; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return 400; }
+  if (!b || typeof b.account !== "string" || typeof b.session !== "string" || !/^tb:[a-f0-9]{32}$/.test(b.account) || !["source", "subtitle"].includes(b.kind) || !TITLE.test(b.title || "") || !ITEM.test(b.item || "")) return 400;
+  if (tooMany(req)) return 429;
+  const expected = await signedSession(b.account);
+  let diff = expected.length ^ b.session.length;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (b.session.charCodeAt(i) || 0);
+  if (diff) return 401;
+  const { data: admin } = await db.from("health_admins").select("account").eq("account", b.account).maybeSingle();
+  if (!admin) return 403;
+  const { error } = await db.from("source_health").delete().eq("title", b.title).eq("kind", b.kind).eq("item", b.item);
+  if (error) { console.error("health reset", error.message); return 502; }
+  return 204;
+}
 async function tally(title: string) {
   const { data, error } = await db.from("source_health").select("kind, item, ok, bad, last_bad").eq("title", title).limit(500);
   if (error) throw new Error(error.message);
@@ -211,7 +239,11 @@ Deno.serve(async (req: Request) => {
   const reply = (status: number, body: unknown, life = 0) => new Response(JSON.stringify(body), { status, headers: life ? { ...HEADERS, "Cache-Control": `public, max-age=${life}` } : HEADERS });
   const url = new URL(req.url), path = url.pathname.replace(/^(\/functions\/v1)?\/catalog(?=\/)/, "");
   if (req.method === "POST" && path === "/health") return new Response(null, { status: await report(req), headers: HEADERS });
+  if (req.method === "POST" && path === "/health/reset") return new Response(null, { status: await reset(req), headers: HEADERS });
   if (req.method !== "GET") return reply(405, { error: "method" });
+  if (path === "/health/flagged.json") {
+    try { return reply(200, { items: await flagged() }); } catch (e) { console.error("health", String(e)); return reply(200, { items: [] }); }
+  }
   const health = /^\/health\/([^/]+)\.json$/.exec(path);
   if (health) {
     const title = decodeURIComponent(health[1]);
