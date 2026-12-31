@@ -58,6 +58,7 @@
       if(/\[[A-Z]{2,3} download\]/i.test(String(entry.stream.name||'')))cost+=200;
       var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=dubbedIn(entry.stream,dubs),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
       if(codecs.length&&options.canPlay&&!codecs.some(function(codec){return canPlay('audio/mp4; codecs="'+codec+'"')||(codec==='opus'&&canPlay('audio/webm; codecs="opus"'))||(codec==='flac'&&canPlay('audio/flac'));}))cost+=60;
+      if(options.quietAudio&&!codecs.length)cost+=40; // this device played a source in silence: a name that does not say AAC is a gamble
       if(/\b(?:hevc|h[ ._-]?265|x265)\b/i.test(text)&&!canPlay('video/mp4; codecs="hvc1.1.6.L153.B0"'))cost+=40;
       if(/\bav1\b/i.test(text)&&!canPlay('video/mp4; codecs="av01.0.08M.08"'))cost+=40;
       if(/\b(?:dv|dolby[ ._-]?vision|truehd|dts[ ._-]?hd)\b/i.test(text))cost+=2;

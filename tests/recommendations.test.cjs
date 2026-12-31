@@ -1,16 +1,17 @@
 const test=require('node:test'),assert=require('node:assert/strict'),R=require('../recommendations.js');
 test('genre names from addons are shown in Croatian and unknown ones are left as given',()=>{assert.equal(R.genreLabel('Sci-Fi'),'Znanstvena fantastika');assert.equal(R.genreLabel('Science Fiction'),'Znanstvena fantastika');assert.equal(R.genreLabel('Action & Adventure'),'Akcija i avantura');assert.equal(R.genreLabel('Action'),'Akcija');assert.equal(R.genreLabel('Bollywood'),'Bollywood');});
-test('a title is offered in one row only, and genre rows fill up with what the rows above left',()=>{
+test('a title is offered in one row above the genres only; genre rows share titles and leave out the rows above',()=>{
   const store={read:(k,d)=>d,write:()=>{}},rec=R.create({store});
-  // 60 animated comedies a viewer of animation would get at the top of every row, plus plain comedies and dramas
-  const metas=[];for(let i=0;i<60;i++)metas.push({id:'tt1'+String(i).padStart(4,'0'),type:'movie',name:'Toon '+i,genres:['Animation','Comedy'],releaseInfo:String(1990+i%30),imdbRating:'7.5'});
+  // 120 animated comedies a viewer of animation would get at the top of every row, plus plain comedies and dramas
+  const metas=[];for(let i=0;i<120;i++)metas.push({id:'tt1'+String(i).padStart(4,'0'),type:'movie',name:'Toon '+i,genres:['Animation','Comedy'],releaseInfo:String(1990+i%30),imdbRating:'7.5'});
   for(let i=0;i<40;i++)metas.push({id:'tt2'+String(i).padStart(4,'0'),type:'movie',name:'Laugh '+i,genres:['Comedy'],releaseInfo:String(1995+i%25),imdbRating:'6.5'});
   for(let i=0;i<40;i++)metas.push({id:'tt3'+String(i).padStart(4,'0'),type:'movie',name:'Tears '+i,genres:['Drama'],releaseInfo:String(1995+i%25),imdbRating:'7.0'});
   const rows=[{catalog:{id:'top',type:'movie'},items:metas}],watched=[{meta:{id:'tt9000001',type:'movie',name:'Seen toon',genres:['Animation','Comedy']},at:5}];
   const model=rec.build(rows,watched,null,{}),all=[model.recommended].concat(model.because.map(r=>r.items),[model.fresh,model.popular],model.genres.map(r=>r.items));
-  const seen=new Map();all.forEach((items,row)=>items.forEach(m=>{assert.ok(!seen.has(m.id),m.name+' is in two rows');seen.set(m.id,row);}));
-  const comedy=model.genres.find(r=>r.genre==='comedy');assert.ok(comedy&&comedy.items.length>=4,'the comedy row still has enough titles');
-  assert.ok(model.genres.every(r=>r.items.length>=4));assert.ok(model.recommended.length>0);
+  const seen=new Map();all.slice(0,all.length-model.genres.length).forEach((items,row)=>items.forEach(m=>{assert.ok(!seen.has(m.id),m.name+' is in two rows');seen.set(m.id,row);}));
+  model.genres.forEach(r=>r.items.forEach(m=>assert.ok(!seen.has(m.id),m.name+' is in a genre row and a row above it')));
+  const comedy=model.genres.find(r=>r.genre==='comedy'),animation=model.genres.find(r=>r.genre==='animation');assert.ok(comedy&&comedy.items.length>=40,'comedy keeps the animated comedies the animation row also shows');assert.ok(animation&&comedy.items.some(m=>animation.items.includes(m)),'genre rows may share a title');
+  assert.ok(model.genres.every(r=>r.items.length>=8));assert.ok(model.recommended.length>0);
 });
 test('a new episode is one released lately, after the last one watched',()=>{
   const day=864e5,now=Date.parse('2026-12-14'),iso=t=>new Date(t).toISOString(),videos=[{id:'s:1:1',season:1,episode:1,released:iso(now-400*day)},{id:'s:1:2',season:1,episode:2,released:iso(now-393*day)},{id:'s:2:1',season:2,episode:1,released:iso(now-5*day)},{id:'s:2:2',season:2,episode:2,released:iso(now+2*day)},{id:'s:0:1',season:0,episode:1,released:iso(now-day)}];

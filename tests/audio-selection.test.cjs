@@ -94,3 +94,8 @@ test('a file TorBox still has to download goes after every file it already holds
   const waiting=entry('[TB download] Torrentio\n4k',0),ready=entry('[TB+] Torrentio\n720p',1);
   assert.deepEqual(E.rank([waiting,ready],{canPlay:aacOnly}),[ready,waiting]);
 });
+test('once this device has played a source in silence, a source that names AAC goes before one that names no audio',()=>{
+  const unnamed=entry('Film 1080p WEB-DL x264',0),aac=entry('Film 1080p WEB-DL x264 AAC',1);
+  assert.deepEqual(E.rank([unnamed,aac],{canPlay:aacOnly}),[unnamed,aac]);
+  assert.deepEqual(E.rank([unnamed,aac],{canPlay:aacOnly,quietAudio:true}),[aac,unnamed]);
+});
