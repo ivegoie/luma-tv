@@ -1,5 +1,5 @@
 /* The install guide wears the app's own clothes: the same ink surfaces, Figtree, three text roles, white for the primary action, and
-   the brand red kept for the wordmark and the thin progress line. Everything sits on a 4px grid; radii are 8 (controls), 12 (cards)
+   the brand yellow kept for the wordmark, the chosen device and the current step. Everything sits on a 4px grid; radii are 8 (controls), 12 (cards)
    and 16 (the guide panel). */
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(../assets/fonts/figtree-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -15,62 +15,64 @@ button{cursor:pointer;color:var(--text)}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 svg{width:20px;height:20px;fill:currentColor;flex:none}
-header,main,footer{width:min(100% - 64px,960px);margin-inline:auto}
+header,main,footer{width:min(100% - 64px,1040px);margin-inline:auto}
 header{height:80px;display:flex;align-items:center;gap:16px}
 .wordmark img{display:block;height:38px;width:auto}
 .where{font-size:14px;color:var(--text-3)}
 
-.intro{padding:64px 0 40px}
-h1{margin:0 0 16px;font-size:clamp(36px,6vw,56px);line-height:1.08;font-weight:600;letter-spacing:-.02em;max-width:14em;text-wrap:balance}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.intro{padding:56px 0 32px}
+h1{margin:0 0 12px;font-size:clamp(36px,6vw,56px);line-height:1.08;font-weight:600;letter-spacing:-.02em}
 .intro>p{margin:0;max-width:36rem;font-size:18px;line-height:28px;color:var(--text-2)}
+.intro a{color:var(--text)}
 
-h2{margin:0 0 16px;font-size:20px;line-height:28px;font-weight:600}
-.systems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.system{display:block;width:100%;min-height:128px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left;transition:background-color 140ms var(--ease),border-color 140ms var(--ease),transform 140ms var(--ease)}
+/* Five devices in one row; the icon says TV or browser, the last line how much work it takes. */
+.systems{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.system{display:grid;align-content:start;width:100%;min-height:152px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left;transition:background-color 140ms var(--ease),border-color 140ms var(--ease)}
 .system:hover{background:var(--raised)}
-.system:active{transform:scale(.98)}
-.system[aria-pressed=true]{background:var(--raised-2);border-color:var(--line-2)}
-.system strong{display:block;font-size:20px;line-height:28px;font-weight:600}
-.system .system-brand{display:block;margin-top:4px;font-size:14px;line-height:20px;color:var(--text-2)}
-.system .system-status{display:block;margin-top:16px;font-size:14px;line-height:20px;color:var(--text-3)}
+.system[aria-pressed=true]{background:var(--raised);border-color:var(--red)}
+.system svg{width:24px;height:24px;margin-bottom:16px;fill:none;stroke:var(--text-2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.system[aria-pressed=true] svg{stroke:var(--red)}
+.system strong{font-size:18px;line-height:24px;font-weight:600}
+.system .system-brand{margin-top:2px;font-size:13px;line-height:20px;color:var(--text-3)}
+.system .system-status{margin-top:12px;font-size:14px;line-height:20px;color:var(--text-2)}
 
-.guide{margin-top:48px;padding:32px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.guide{margin-top:40px;padding:32px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .guide-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.guide-top h2{margin:0;font-size:28px;line-height:36px;letter-spacing:-.01em}
+.guide-top h2{margin:0;font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
 .guide-status{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--text-3)}
 .text-button{border:0;padding:8px 12px;border-radius:8px;background:var(--raised);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;transition:background-color 140ms var(--ease)}
 .text-button:hover{background:var(--raised-2)}
-.route{max-width:44rem;margin:16px 0 24px;font-size:16px;line-height:24px;color:var(--text-2)}
-/* The thin red line is ChillDuck's mark of progress: under a poster in the app, across the steps here. */
-.progress{display:grid;gap:8px;font-size:14px;line-height:20px;color:var(--text-3);font-variant-numeric:tabular-nums}
-.progress-line{height:4px;border-radius:2px;background:var(--raised-2);overflow:hidden}
-.progress-line i{display:block;height:100%;width:100%;border-radius:2px;background:var(--red);transform-origin:left;transition:transform 300ms var(--ease)}
-article{display:grid;grid-template-columns:40px 1fr;gap:16px;padding:32px 0 24px;min-height:232px;outline:none}
-.step-number{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--raised-2);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-h3{margin:4px 0 12px;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.01em}
-article p{margin:0;max-width:42rem;font-size:16px;line-height:26px;color:var(--text-2);white-space:pre-line}
+.route{max-width:44rem;margin:8px 0 28px;font-size:16px;line-height:24px;color:var(--text-2)}
+.guide-body{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px}
+
+/* The step list is the progress: yellow for the step you are on, ticked for those behind you. */
+.step-list{margin:0;padding:0;list-style:none;display:grid;gap:4px;align-content:start}
+.step-link{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px 8px 8px;border:0;border-radius:8px;background:none;color:var(--text-3);font-size:14px;line-height:20px;text-align:left;transition:background-color 140ms var(--ease),color 140ms var(--ease)}
+.step-link:hover{background:var(--raised);color:var(--text)}
+.step-dot{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--raised-2);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.step-link.done{color:var(--text-2)}
+.step-link.done .step-dot{background:none;border:1.5px solid var(--line-2);color:var(--text-3)}
+.step-link[aria-current=step]{background:var(--raised);color:var(--text);font-weight:600}
+.step-link[aria-current=step] .step-dot{background:var(--red);color:#111}
+
+.step-panel{display:grid;align-content:start;min-width:0}
+article{min-height:240px;outline:none}
+.step-count{margin:0 0 4px;font-size:13px;line-height:20px;color:var(--text-3);font-variant-numeric:tabular-nums}
+h3{margin:0 0 8px;font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em}
+article p{margin:0;max-width:40rem;font-size:17px;line-height:26px;color:var(--text-2);white-space:pre-line}
+article .step-type{display:inline-block;margin-top:16px;padding:10px 16px;border:1px dashed var(--line-2);border-radius:8px;font-size:20px;line-height:28px;font-weight:600;color:var(--text);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
 article .step-note{margin-top:16px;font-size:14px;line-height:20px;color:var(--text-3)}
-.step-note:empty,.step-type:empty,.step-images:empty{display:none}
-.step-images{display:flex;align-items:flex-start;gap:12px;margin-top:20px}
-article>div{min-width:0}
-.step-images img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.step-images a{display:block;border-radius:12px}
-.step-images img{width:100%}
-.step-images .tv{flex:1 1 0;min-width:0;max-width:600px}
-.step-images .phone{flex:none;width:176px}
-/* What to have ready, before choosing a device. */
-.needs{margin:0 0 48px}
-.needs ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px;margin:0;padding:0;list-style:none}
-.needs li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
-.needs svg{width:40px;height:40px;padding:9px;border-radius:50%;background:var(--raised);fill:none;stroke:var(--text);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.needs strong{display:block;font-size:16px;line-height:24px;font-weight:600}
-.needs span{display:block;font-size:14px;line-height:20px;color:var(--text-2)}
-article .step-type{margin-top:12px;font-size:20px;line-height:28px;font-weight:600;color:var(--text);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.step-note:empty,.step-type:empty,.step-images:empty,.step-actions:empty,.references:empty{display:none}
 .step-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:20px}
-.step-actions:empty{display:none}
-.step-actions a,.step-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--line-2);border-radius:8px;background:var(--raised);font-size:16px;line-height:24px;font-weight:500;text-decoration:none;transition:background-color 140ms var(--ease)}
+.step-actions a,.step-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--line-2);border-radius:8px;background:var(--raised);font-size:15px;line-height:24px;font-weight:500;text-decoration:none;transition:background-color 140ms var(--ease)}
 .step-actions a:hover,.step-actions button:hover{background:var(--raised-2)}
-.step-navigation{display:flex;justify-content:space-between;gap:12px;padding-top:24px;border-top:1px solid var(--line)}
+.step-images{display:flex;align-items:flex-start;gap:12px;margin-top:24px}
+.step-images a{display:block;border-radius:12px}
+.step-images img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.step-images .tv{flex:1 1 0;min-width:0;max-width:520px}
+.step-images .phone{flex:none;width:160px}
+.step-navigation{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
 .step-navigation button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:12px 20px;border:0;border-radius:8px;font-size:16px;line-height:24px;font-weight:600;transition:transform 140ms var(--ease),background-color 140ms var(--ease)}
 .step-navigation button:active{transform:scale(.98)}
 .step-navigation .forward{transform:rotate(180deg)}
@@ -79,41 +81,35 @@ article .step-type{margin-top:12px;font-size:20px;line-height:28px;font-weight:6
 .secondary{background:var(--raised)}
 .secondary:hover{background:var(--raised-2)}
 button:disabled{opacity:.4;cursor:default}
-details{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
-summary{font-size:14px;line-height:20px;color:var(--text-3);cursor:pointer;border-radius:4px}
-details ol{margin:16px 0;padding-left:20px;font-size:16px;line-height:24px;color:var(--text-2)}
-details li{margin:16px 0;white-space:pre-line}
-details li strong{display:block;font-weight:600;color:var(--text)}
-details li p{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--text-3)}
-.references{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:14px;line-height:20px;color:var(--text-3)}
+.references{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:24px;font-size:14px;line-height:20px;color:var(--text-3)}
 
-.already{margin-top:48px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.already h2{margin:0 0 4px;font-size:16px;line-height:24px}
-.already p{margin:0;max-width:40rem;font-size:16px;line-height:24px;color:var(--text-2)}
-.closing-note{margin:0;padding:24px 0 48px;max-width:40rem;font-size:14px;line-height:20px;color:var(--text-3)}
-footer{display:flex;justify-content:space-between;gap:16px;padding:24px 0 32px;border-top:1px solid var(--line);font-size:13px;line-height:20px;color:var(--text-3)}
-.step-enter{animation:step-in 240ms var(--ease)}
-@keyframes step-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+footer{display:flex;justify-content:space-between;gap:16px;margin-top:48px;padding:24px 0 32px;border-top:1px solid var(--line);font-size:14px;line-height:20px;color:var(--text-3)}
 
+@media(max-width:960px){.systems{grid-template-columns:repeat(3,minmax(0,1fr))}.guide-body{grid-template-columns:200px minmax(0,1fr);gap:24px}}
 @media(max-width:700px){
   header,main,footer{width:calc(100% - 32px)}
   header{height:64px}
   .wordmark img{height:32px}
-  .intro{padding:40px 0 32px}
+  .intro{padding:32px 0 24px}
   .intro>p{font-size:16px;line-height:24px}
-  .systems{grid-template-columns:minmax(0,1fr);gap:8px}
-  .needs{margin-bottom:32px}.needs ul{grid-template-columns:minmax(0,1fr)}
-  .step-images{flex-wrap:wrap}.step-images .tv{flex-basis:100%}.step-images .phone{width:160px}
+  .systems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .system{min-height:0;padding:16px}
-  .system .system-status{margin-top:8px}
-  .guide{margin-top:32px;padding:24px 16px}
+  .system svg{margin-bottom:12px}
+  .guide{margin-top:24px;padding:24px 16px}
   .guide-top h2{font-size:24px;line-height:32px}
-  article{grid-template-columns:32px 1fr;gap:12px;padding-top:24px;min-height:0}
-  .step-number{width:32px;height:32px;font-size:14px}
-  h3{margin-top:2px;font-size:20px;line-height:28px;letter-spacing:0}
+  .guide-body{grid-template-columns:minmax(0,1fr);gap:16px}
+  .step-list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .step-list::-webkit-scrollbar{display:none}
+  .step-link{width:auto;padding:4px;min-height:0}
+  .step-link>span:last-child{display:none}
+  .step-link[aria-current=step]>span:last-child{display:none}
+  article{min-height:0}
+  h3{font-size:22px;line-height:28px}
+  article p{font-size:16px;line-height:24px}
+  .step-images{flex-wrap:wrap}.step-images .tv{flex-basis:100%}
   .step-actions{flex-direction:column;align-items:stretch}
   .step-navigation button{flex:1;justify-content:center}
   footer{flex-direction:column;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media print{body{background:#fff;color:#000}header,.intro,.systems,section>h2,.progress,article,.step-navigation,.already,.closing-note,footer,.text-button{display:none}.guide{border:0;margin:0;padding:0;background:#fff}.guide-top h2{display:block}.route,.guide-status{color:#333}details{display:block!important;border:0}details>summary{display:none}details ol,details li strong{color:#000}.references{color:#222}details li{break-inside:avoid}main{width:100%}}
+@media print{body{background:#fff;color:#000}header,.intro,.systems,.step-list,.step-navigation,footer,.text-button{display:none}.guide{border:0;margin:0;padding:0;background:#fff}.route,.guide-status,article p{color:#333}main{width:100%}}

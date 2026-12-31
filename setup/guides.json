@@ -3,38 +3,24 @@
  "platforms": [
   {
    "id": "android",
-   "title": "Google TV / Android TV",
-   "brand": "Sony, TCL, Philips i drugi",
-   "summary": "Instalacija na televizoru, bez računala",
-   "references": [],
+   "title": "Google TV",
+   "brand": "Sony, TCL, Philips…",
+   "summary": "Bez računala",
    "routes": {
     "both": {
      "status": "Aplikacija 0.4.1",
-     "description": "ChillDuck preuzima i instalira sam televizor, pomoću besplatne aplikacije Downloader. Mobitel ti služi samo za čitanje ovih uputa. ChillDuck nije u trgovini Google Play, pa ga televizor instalira tek kad to sam potvrdiš.",
+     "description": "Televizor sam preuzme ChillDuck aplikacijom Downloader.",
      "steps": [
       {
-       "title": "Provjeri koji televizor imaš",
-       "body": "Na televizoru otvori Settings → System → About. Ako tamo vidiš redak „Android TV OS version”, možeš dalje.",
-       "note": "Izbornici se od modela do modela malo razlikuju.",
-       "images": [
-        {
-         "src": "img/tv-about.webp",
-         "width": 880,
-         "height": 608,
-         "alt": "Postavke televizora, ekran About, s označenim retkom Android TV OS version"
-        }
-       ]
+       "title": "Instaliraj Downloader",
+       "body": "Na televizoru u Google Playu nađi Downloader i instaliraj ga.",
+       "note": "Izdavač mora biti AFTVnews."
       },
       {
-       "title": "Instaliraj Downloader na televizor",
-       "body": "Na televizoru otvori trgovinu Google Play, potraži Downloader i instaliraj ga. To je besplatna aplikacija kojom televizor preuzima datoteke s interneta.",
-       "note": "Uzmi onaj čiji je izdavač AFTVnews. Postoje lažne kopije sa sličnim imenom."
-      },
-      {
-       "title": "Preuzmi ChillDuck u Downloaderu",
-       "body": "Otvori Downloader na televizoru. Ako pita smije li pristupiti datotekama, dopusti. Odaberi polje za adresu, upiši ovu adresu i pritisni Go",
+       "title": "Preuzmi ChillDuck",
+       "body": "U Downloaderu upiši ovu adresu i pritisni Go",
        "type": "ivegoie.github.io/luma-tv/luma.apk",
-       "note": "Tipkanje daljinskim je sporo. Lakše je u aplikaciji Google TV na mobitelu: otvori daljinski, pa tipkovnicu, i adresu upiši ili zalijepi s mobitela.",
+       "note": "Lakše je tipkati u aplikaciji Google TV na mobitelu.",
        "actions": [
         {
          "label": "Kopiraj adresu",
@@ -43,46 +29,38 @@
        ]
       },
       {
-       "title": "Instaliraj ChillDuck",
-       "body": "Kad se preuzimanje završi, televizor ponudi instalaciju: odaberi Install.\nAko javi da iz ovog izvora ne smije instalirati aplikacije, odaberi Settings, uključi Downloader, vrati se tipkom Natrag i ponovno odaberi Install.",
-       "note": "Ako se pojavi upozorenje da aplikacija nije poznata, odaberi da je svejedno želiš instalirati. Downloaderu poslije možeš ukinuti to dopuštenje ili ga obrisati."
+       "title": "Instaliraj",
+       "body": "Odaberi Install. Ako televizor ne dopušta, u Settings uključi Downloader i pokušaj opet.",
+       "note": "Ako upozori na nepoznatu aplikaciju, odaberi da je svejedno instaliraš."
       },
       {
-       "title": "Otvori ChillDuck",
-       "body": "ChillDuck je sada među aplikacijama na televizoru. Kad ga prvi put otvoriš, nakon patke te dočeka ekran za prijavu s TorBoxom.",
+       "title": "Otvori ChillDuck i prijavi se",
+       "body": "Otvori ChillDuck među aplikacijama. Skeniraj QR kôd mobitelom ili upiši kôd na tor.box/link i potvrdi ga u TorBoxu.",
+       "note": "Nemaš TorBox? Otvori ga na torbox.app.",
        "images": [
         {
          "src": "img/tv-start.webp",
          "width": 1280,
          "height": 720,
-         "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
+         "alt": "ChillDuck se pokreće na televizoru"
         }
-       ]
-      },
-      {
-       "title": "Prijavi se s TorBoxom",
-       "body": "Na televizoru se pojave QR kôd i šesteroznamenkasti kôd. Skeniraj QR kôd kamerom mobitela ili na mobitelu otvori tor.box/link i upiši kôd. Prijavi se u TorBox i potvrdi kôd. Televizor se sam poveže, bez kopiranja ključa.",
-       "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Možeš odabrati i „Kasnije” i TorBox povezati poslije u Postavkama.",
+       ],
        "actions": [
         {
-         "label": "Otvori tor.box/link",
+         "label": "tor.box/link",
          "href": "https://tor.box/link"
-        },
-        {
-         "label": "Otvori torbox.app",
-         "href": "https://torbox.app"
         }
        ]
       },
       {
-       "title": "Napravi svoj profil",
-       "body": "Odaberi patkicu ili složi svoju i upiši ime. Profil se sprema uz tvoj TorBox račun, pa ga na drugom uređaju dobiješ čim se prijaviš.",
+       "title": "Odaberi patkicu",
+       "body": "Složi svoj profil i upiši ime. Na drugim uređajima ga dobiješ čim se prijaviš.",
        "images": [
         {
          "src": "img/tv-profile.webp",
          "width": 1280,
          "height": 720,
-         "alt": "Izbor patkice za novi profil u ChillDucku"
+         "alt": "Izbor patkice za novi profil"
         }
        ]
       }
@@ -93,8 +71,8 @@
   {
    "id": "samsung",
    "title": "Samsung",
-   "brand": "Televizori od 2017. nadalje (Tizen)",
-   "summary": "Jednom s računala, zatim na televizoru",
+   "brand": "Tizen, od 2017.",
+   "summary": "Jednom s računala",
    "references": [
     {
      "label": "TizenBrew na GitHubu",
@@ -103,73 +81,63 @@
    ],
    "routes": {
     "both": {
-     "status": "Preko TizenBrewa",
-     "description": "Samsung ne dopušta aplikacije izvan svoje trgovine, pa ChillDuck ide preko besplatne aplikacije TizenBrew. Nju jednom instaliraš s računala, a ChillDuck zatim dodaš na samom televizoru. Na Samsungu ChillDuck još nismo isprobali.",
+     "status": "Preko TizenBrewa · još neisprobano",
+     "description": "ChillDuck ide kroz besplatnu aplikaciju TizenBrew.",
      "steps": [
       {
-       "title": "Uključi Developer Mode na televizoru",
-       "body": "Na televizoru otvori Apps i daljinskim upiši 12345. U prozoru koji se pojavi uključi Developer mode, a pod Host PC IP upiši IP adresu svog računala. Pritisni OK i ponovno pokreni televizor.",
-       "note": "IP adresu računala nađeš u postavkama mreže na računalu. Televizor i računalo moraju biti na istoj kućnoj mreži."
+       "title": "Uključi Developer Mode",
+       "body": "Na televizoru otvori Apps i upiši 12345. Uključi Developer mode, pod Host PC IP upiši IP računala i ponovno pokreni televizor."
       },
       {
-       "title": "Instaliraj TizenBrew s računala",
-       "body": "Na računalu preuzmi TizenBrew Installer za svoj sustav, pokreni ga i pritisni Install TizenBrew. Program sam pronađe televizor i instalira TizenBrew.",
-       "note": "Na televizorima s Tizenom 7 ili novijim (otprilike od 2023.) program traži prijavu u Samsung račun da napravi certifikat. Na modelima od 2024. instalacija ponekad ne prođe.",
+       "title": "Instaliraj TizenBrew",
+       "body": "Na računalu pokreni TizenBrew Installer i pritisni Install TizenBrew.",
+       "note": "Noviji modeli traže prijavu u Samsung račun. Na modelima od 2024. ponekad ne prođe.",
        "actions": [
         {
-         "label": "Preuzmi TizenBrew Installer",
+         "label": "TizenBrew Installer",
          "href": "https://github.com/reisxd/TizenBrewInstaller/releases/latest"
         }
        ]
       },
       {
-       "title": "Dodaj ChillDuck u TizenBrew",
-       "body": "Na televizoru otvori TizenBrew, pa Module Manager. Odaberi Add GitHub Module i upiši ovu adresu",
+       "title": "Dodaj ChillDuck",
+       "body": "U TizenBrewu otvori Module Manager → Add GitHub Module i upiši",
        "type": "ivegoie/luma-tv@main/platforms/tizen",
-       "note": "Tipkanje daljinskim je sporo, ali ovo upisuješ samo jednom.",
        "actions": [
         {
-         "label": "Kopiraj adresu",
+         "label": "Kopiraj",
          "copy": "ivegoie/luma-tv@main/platforms/tizen"
         }
        ]
       },
       {
-       "title": "Otvori ChillDuck",
-       "body": "U TizenBrewu odaberi ChillDuck. Kad ga prvi put otvoriš, nakon patke te dočeka ekran za prijavu s TorBoxom.",
+       "title": "Otvori ChillDuck i prijavi se",
+       "body": "U TizenBrewu odaberi ChillDuck. Skeniraj QR kôd mobitelom ili upiši kôd na tor.box/link i potvrdi ga u TorBoxu.",
+       "note": "Nemaš TorBox? Otvori ga na torbox.app.",
        "images": [
         {
          "src": "img/tv-start.webp",
          "width": 1280,
          "height": 720,
-         "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
+         "alt": "ChillDuck se pokreće na televizoru"
         }
-       ]
-      },
-      {
-       "title": "Prijavi se s TorBoxom",
-       "body": "Na televizoru se pojave QR kôd i šesteroznamenkasti kôd. Skeniraj QR kôd kamerom mobitela ili na mobitelu otvori tor.box/link i upiši kôd. Prijavi se u TorBox i potvrdi kôd. Televizor se sam poveže, bez kopiranja ključa.",
-       "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Možeš odabrati i „Kasnije” i TorBox povezati poslije u Postavkama.",
+       ],
        "actions": [
         {
-         "label": "Otvori tor.box/link",
+         "label": "tor.box/link",
          "href": "https://tor.box/link"
-        },
-        {
-         "label": "Otvori torbox.app",
-         "href": "https://torbox.app"
         }
        ]
       },
       {
-       "title": "Napravi svoj profil",
-       "body": "Odaberi patkicu ili složi svoju i upiši ime. Profil se sprema uz tvoj TorBox račun, pa ga na drugom uređaju dobiješ čim se prijaviš.",
+       "title": "Odaberi patkicu",
+       "body": "Složi svoj profil i upiši ime. Na drugim uređajima ga dobiješ čim se prijaviš.",
        "images": [
         {
          "src": "img/tv-profile.webp",
          "width": 1280,
          "height": 720,
-         "alt": "Izbor patkice za novi profil u ChillDucku"
+         "alt": "Izbor patkice za novi profil"
         }
        ]
       }
@@ -180,8 +148,8 @@
   {
    "id": "lg",
    "title": "LG",
-   "brand": "Televizori s webOS-om",
-   "summary": "Instalacija s računala, Windows, Mac ili Linux",
+   "brand": "webOS",
+   "summary": "S računala",
    "references": [
     {
      "label": "LG Developer Mode",
@@ -194,79 +162,66 @@
    ],
    "routes": {
     "both": {
-     "status": "Aplikacija 1.0.0",
-     "description": "LG ne dopušta aplikacije izvan svoje trgovine, pa ChillDuck instaliraš s računala kroz LG-ov razvojni način rada. Na LG-u ChillDuck još nismo isprobali.",
+     "status": "Aplikacija 1.0.0 · još neisprobano",
+     "description": "ChillDuck se instalira s računala kroz LG-ov Developer Mode.",
      "steps": [
       {
-       "title": "Uključi Developer Mode na televizoru",
-       "body": "Na računalu napravi besplatan račun na webostv.developer.lge.com. Na televizoru u trgovini LG Content Store instaliraj aplikaciju Developer Mode, prijavi se tim računom i uključi Dev Mode Status i Key Server. Televizor se ponovno pokrene.",
+       "title": "Uključi Developer Mode",
+       "body": "Napravi besplatan račun na LG developer stranici. Na televizoru instaliraj aplikaciju Developer Mode, prijavi se i uključi Dev Mode i Key Server.",
        "actions": [
         {
-         "label": "Napravi LG developer račun",
+         "label": "LG developer račun",
          "href": "https://webostv.developer.lge.com"
         }
        ]
       },
       {
-       "title": "Preuzmi ChillDuck i webOS Dev Manager",
-       "body": "Na računalu preuzmi ChillDuck za LG i besplatan program webOS Dev Manager.",
+       "title": "Preuzmi dvije datoteke",
+       "body": "Na računalo preuzmi ChillDuck za LG i program webOS Dev Manager.",
        "actions": [
         {
-         "label": "Preuzmi ChillDuck za LG",
+         "label": "ChillDuck za LG",
          "href": "https://ivegoie.github.io/luma-tv/luma.ipk"
         },
         {
-         "label": "Preuzmi webOS Dev Manager",
+         "label": "webOS Dev Manager",
          "href": "https://github.com/webosbrew/dev-manager-desktop/releases/latest"
         }
        ]
       },
       {
-       "title": "Poveži računalo s televizorom",
-       "body": "U webOS Dev Manageru pritisni Add Device. Upiši IP adresu televizora i Passphrase koji vidiš u aplikaciji Developer Mode na televizoru.",
-       "note": "Televizor i računalo moraju biti na istoj kućnoj mreži."
+       "title": "Instaliraj",
+       "body": "U Dev Manageru dodaj televizor (IP i Passphrase iz Developer Modea), zatim Apps → Install → luma.ipk.",
+       "note": "Prije isteka vremena u Developer Modeu pritisni EXTEND, inače televizor ukloni ChillDuck."
       },
       {
-       "title": "Instaliraj ChillDuck",
-       "body": "U webOS Dev Manageru otvori Apps, pritisni Install i odaberi preuzetu datoteku luma.ipk. ChillDuck se pojavi među aplikacijama na televizoru.",
-       "note": "Aplikacija Developer Mode pokazuje koliko je vremena preostalo. Prije isteka pritisni EXTEND, jer kad vrijeme istekne televizor ukloni ChillDuck i moraš ga instalirati ponovno."
-      },
-      {
-       "title": "Otvori ChillDuck",
-       "body": "Na televizoru otvori ChillDuck među aplikacijama. Kad ga prvi put otvoriš, nakon patke te dočeka ekran za prijavu s TorBoxom.",
+       "title": "Otvori ChillDuck i prijavi se",
+       "body": "Otvori ChillDuck među aplikacijama. Skeniraj QR kôd mobitelom ili upiši kôd na tor.box/link i potvrdi ga u TorBoxu.",
+       "note": "Nemaš TorBox? Otvori ga na torbox.app.",
        "images": [
         {
          "src": "img/tv-start.webp",
          "width": 1280,
          "height": 720,
-         "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
+         "alt": "ChillDuck se pokreće na televizoru"
         }
-       ]
-      },
-      {
-       "title": "Prijavi se s TorBoxom",
-       "body": "Na televizoru se pojave QR kôd i šesteroznamenkasti kôd. Skeniraj QR kôd kamerom mobitela ili na mobitelu otvori tor.box/link i upiši kôd. Prijavi se u TorBox i potvrdi kôd. Televizor se sam poveže, bez kopiranja ključa.",
-       "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Možeš odabrati i „Kasnije” i TorBox povezati poslije u Postavkama.",
+       ],
        "actions": [
         {
-         "label": "Otvori tor.box/link",
+         "label": "tor.box/link",
          "href": "https://tor.box/link"
-        },
-        {
-         "label": "Otvori torbox.app",
-         "href": "https://torbox.app"
         }
        ]
       },
       {
-       "title": "Napravi svoj profil",
-       "body": "Odaberi patkicu ili složi svoju i upiši ime. Profil se sprema uz tvoj TorBox račun, pa ga na drugom uređaju dobiješ čim se prijaviš.",
+       "title": "Odaberi patkicu",
+       "body": "Složi svoj profil i upiši ime. Na drugim uređajima ga dobiješ čim se prijaviš.",
        "images": [
         {
          "src": "img/tv-profile.webp",
          "width": 1280,
          "height": 720,
-         "alt": "Izbor patkice za novi profil u ChillDucku"
+         "alt": "Izbor patkice za novi profil"
         }
        ]
       }
@@ -277,93 +232,78 @@
   {
    "id": "vidaa",
    "title": "Hisense",
-   "brand": "I neki Toshiba televizori",
-   "summary": "Instalacija s računala, Windows ili Mac",
-   "references": [],
+   "brand": "VIDAA, i neki Toshiba",
+   "summary": "S računala",
    "routes": {
     "both": {
-     "status": "Program ChillDuck Setup 0.2.0",
-     "description": "Hisense ne dopušta instalaciju na samom televizoru, pa se ChillDuck dodaje s računala. Računalo ti treba samo jednom, poslije ChillDuck radi sam. Program je još u probnoj fazi.",
+     "status": "ChillDuck Setup 0.2.0",
+     "description": "Program na računalu jednom doda ChillDuck na televizor.",
      "steps": [
       {
-       "title": "Preuzmi program ChillDuck Setup",
-       "body": "Preuzmi inačicu za svoje računalo. Macovi od 2020. nadalje uglavnom imaju Apple čip, stariji Intel.",
-       "note": "Za Windows 10 ili 11 te macOS 15 ili noviji.",
+       "title": "Preuzmi ChillDuck Setup",
+       "body": "Mac od 2020. uglavnom ima Apple čip, stariji Intel.",
+       "note": "Windows 10/11 ili macOS 15+.",
        "actions": [
         {
          "label": "Windows",
          "href": "https://github.com/ivegoie/luma-tv/releases/download/chillduck-setup-v0.2.0/ChillDuck-Setup-Windows-x64.exe"
         },
         {
-         "label": "Mac s Apple čipom",
+         "label": "Mac, Apple čip",
          "href": "https://github.com/ivegoie/luma-tv/releases/download/chillduck-setup-v0.2.0/ChillDuck-Setup-Mac-arm64.dmg"
         },
         {
-         "label": "Mac s Intelom",
+         "label": "Mac, Intel",
          "href": "https://github.com/ivegoie/luma-tv/releases/download/chillduck-setup-v0.2.0/ChillDuck-Setup-Mac-x64.dmg"
         }
        ]
       },
       {
        "title": "Pokreni ga",
-       "body": "Na Windowsu pokreni preuzetu datoteku. Na Macu je otvori, povuci ChillDuck Setup u Applications i pokreni ga odande.\nTelevizor mora biti uključen i spojen na istu kućnu mrežu kao računalo.",
-       "note": "Računalo će pri prvom pokretanju možda upozoriti da program nije od poznatog izdavača i pitati smije li pristupiti kućnoj mreži. Potvrdi oboje.",
+       "body": "Na Macu povuci ChillDuck Setup u Applications. Televizor mora biti uključen i na istoj mreži.",
+       "note": "Ako sustav upozori na nepoznatog izdavača ili pristup mreži, potvrdi.",
        "actions": [
         {
-         "label": "Kako otvoriti program na Macu",
+         "label": "Otvaranje na Macu",
          "href": "https://support.apple.com/en-us/102445"
         }
        ]
       },
       {
-       "title": "Odaberi televizor i upiši PIN",
-       "body": "Program sam pronađe Hisense televizore u tvojoj mreži. Odaberi svoj i pritisni „Prikaži PIN na TV-u”. Prepiši četiri znamenke s televizora i pokreni instalaciju.",
-       "note": "Ako televizora nema na popisu, odaberi „Unesi IP adresu”. Adresu nađeš na televizoru u Settings → Network."
+       "title": "Upiši PIN",
+       "body": "Odaberi televizor, pritisni „Prikaži PIN na TV-u” i prepiši četiri znamenke.",
+       "note": "Nema ga na popisu? Odaberi „Unesi IP adresu” (Settings → Network na televizoru)."
       },
       {
-       "title": "Pričekaj da završi",
-       "body": "Program doda ChillDuck ikonu među aplikacije na televizoru. Ostale aplikacije ne dira.",
-       "note": "Ako program ne javi da je gotovo, pritisni „Provjeri instalaciju” ili pogledaj je li ChillDuck među aplikacijama na televizoru."
-      },
-      {
-       "title": "Otvori ChillDuck",
-       "body": "Na televizoru otvori ChillDuck među aplikacijama. Kad ga prvi put otvoriš, nakon patke te dočeka ekran za prijavu s TorBoxom.",
+       "title": "Otvori ChillDuck i prijavi se",
+       "body": "Na televizoru otvori ChillDuck. Skeniraj QR kôd mobitelom ili upiši kôd na tor.box/link i potvrdi ga u TorBoxu.",
+       "note": "Nemaš TorBox? Otvori ga na torbox.app.",
        "images": [
         {
          "src": "img/tv-start.webp",
          "width": 1280,
          "height": 720,
-         "alt": "ChillDuck se pokreće na televizoru: patka sa sunčanim naočalama i ime"
+         "alt": "ChillDuck se pokreće na televizoru"
         }
-       ]
-      },
-      {
-       "title": "Prijavi se s TorBoxom",
-       "body": "Na televizoru se pojave QR kôd i šesteroznamenkasti kôd. Skeniraj QR kôd kamerom mobitela ili na mobitelu otvori tor.box/link i upiši kôd. Prijavi se u TorBox i potvrdi kôd. Televizor se sam poveže, bez kopiranja ključa.",
-       "note": "Nemaš TorBox? Račun otvaraš na torbox.app. Možeš odabrati i „Kasnije” i TorBox povezati poslije u Postavkama.",
+       ],
        "actions": [
         {
-         "label": "Otvori tor.box/link",
+         "label": "tor.box/link",
          "href": "https://tor.box/link"
-        },
-        {
-         "label": "Otvori torbox.app",
-         "href": "https://torbox.app"
         }
        ]
       },
       {
-       "title": "Napravi svoj profil",
-       "body": "Odaberi patkicu ili složi svoju i upiši ime. Profil se sprema uz tvoj TorBox račun, pa ga na drugom uređaju dobiješ čim se prijaviš. Program na računalu sada možeš zatvoriti.",
+       "title": "Odaberi patkicu",
+       "body": "Složi svoj profil i upiši ime. Na drugim uređajima ga dobiješ čim se prijaviš. Program na računalu sad možeš zatvoriti.",
        "images": [
         {
          "src": "img/tv-profile.webp",
          "width": 1280,
          "height": 720,
-         "alt": "Izbor patkice za novi profil u ChillDucku"
+         "alt": "Izbor patkice za novi profil"
         }
-       ],
-       "note": "Instalacija je provjerena na modelu Hisense 50A6K, na drugima može biti razlika."
+       ]
       }
      ]
     }
@@ -371,49 +311,37 @@
   },
   {
    "id": "web",
-   "title": "Računalo ili mobitel",
-   "brand": "U pregledniku",
+   "title": "Preglednik",
+   "brand": "Računalo ili mobitel",
    "summary": "Bez instalacije",
-   "references": [],
    "routes": {
     "both": {
      "status": "Bez instalacije",
-     "description": "ChillDuck radi i kao obična stranica. Dio filmova koji rade na televizoru ovdje se neće moći pustiti, jer preglednici ne podržavaju sve formate slike i zvuka.",
+     "description": "Neki filmovi koji rade na televizoru u pregledniku se ne mogu pustiti.",
      "steps": [
       {
        "title": "Otvori ChillDuck",
-       "body": "U pregledniku na računalu ili mobitelu otvori ovu adresu",
+       "body": "U pregledniku otvori",
+       "type": "ivegoie.github.io/luma-tv",
        "actions": [
         {
          "label": "Otvori ChillDuck",
          "href": "https://ivegoie.github.io/luma-tv/"
         }
        ],
-       "type": "ivegoie.github.io/luma-tv",
        "images": [
         {
          "src": "img/web-home.webp",
          "width": 1280,
          "height": 800,
-         "alt": "Početna stranica ChillDucka u pregledniku na računalu"
+         "alt": "ChillDuck u pregledniku"
         }
        ]
       },
       {
        "title": "Prijavi se s TorBoxom",
-       "body": "Pritisni „Otvori TorBox”, prijavi se u TorBox i potvrdi kôd koji ti ChillDuck pokaže. ChillDuck se sam poveže. Zatim odaberi patkicu i upiši ime za svoj profil.",
-       "note": "Nemaš TorBox? Račun otvaraš na torbox.app.",
-       "actions": [
-        {
-         "label": "Otvori torbox.app",
-         "href": "https://torbox.app"
-        }
-       ]
-      },
-      {
-       "title": "Gledaj",
-       "body": "Pusti film ili seriju. Gumb „Cijeli zaslon” u playeru širi sliku preko cijelog ekrana.",
-       "note": "Profil je spremljen uz tvoj TorBox račun: na drugom uređaju se samo prijaviš i sve je tamo."
+       "body": "Pritisni „Otvori TorBox” i potvrdi kôd. Zatim odaberi patkicu.",
+       "note": "Nemaš TorBox? Otvori ga na torbox.app."
       }
      ]
     }
