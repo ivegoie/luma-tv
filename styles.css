@@ -1094,3 +1094,14 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 .rail.wide .card-slot.is-ghost{flex:0 0 22rem;aspect-ratio:16/9;border-radius:.9rem;background:#1a1a1a}
 .shelf.is-lazy .rail.wide{background:linear-gradient(90deg,#1a1a1a 22rem,#0000 0) var(--edge) .4rem/23rem 12.375rem repeat-x}
 @media(max-width:600px){.rail.wide .card-slot.is-ghost{flex-basis:72vw}.shelf.is-lazy .rail.wide{background:linear-gradient(90deg,#1a1a1a 72vw,#0000 0) 1rem .3rem/calc(72vw + .6rem) calc(72vw * 9 / 16) repeat-x}}
+/* Search: results as frames that wrap into lines, the same frames as the home rows. */
+.search-results .rail.wide{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));overflow:visible;min-height:0;padding:.4rem 0 1.4rem;scroll-padding-inline:0}
+.search-results .rail.wide .card-slot,.search-results .rail.wide .card-slot.is-focused{width:auto;flex:none}
+.search-results .rail-arrow{display:none!important}
+.search-results .shelf-head h2{font-weight:500}
+/* Settings: tabs and buttons in the banner's language: quiet pills, the chosen one a step lighter, focus white. */
+#app .settings-tabs .settings-tab{border-radius:.7rem;font-weight:400}
+#app .settings-tabs .settings-tab[aria-selected=true]{background:#ffffff1f;font-weight:500}
+#app .settings-tabs .settings-tab[aria-selected=true]:before{display:none}
+.settings-panels button:not(.settings-tab){border-radius:.7rem}
+.settings-page h1{font-weight:500}
