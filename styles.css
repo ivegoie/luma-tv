@@ -1038,3 +1038,5 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 .profile-make>span:last-child{font-size:1.05rem}
 @media(hover:hover) and (pointer:fine){.maker-tab:hover:not(:focus){background:var(--raised)}.maker-tiles:not(.is-ground) .maker-tile:hover:not(:focus){background:var(--raised-2)}}
 @media(max-width:600px){.layer.dress .layer-body{padding-top:.8rem}.maker{display:flex;flex-direction:column;gap:1rem;max-height:none}.maker-side{flex:none;grid-template:30vh auto/1.3fr 1.3fr 1fr}.maker-side .maker-save{grid-column:auto;min-height:2.9rem}.maker-main{gap:.8rem}.maker-tabs{gap:.1rem}.maker-tab{font-size:.75rem;min-height:0}.maker-tiles{gap:.45rem;max-width:calc((70vh - 17rem) / var(--rows) * var(--across));margin:0 auto}.maker-colours{grid-template-columns:repeat(11,minmax(0,1fr));gap:.1rem}.maker-colour{min-height:0}}
+
+.torbox-code{margin:1rem 0 .2rem;font-size:2.6rem;font-weight:700;letter-spacing:.3em;text-align:center}

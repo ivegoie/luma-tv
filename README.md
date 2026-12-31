@@ -12,15 +12,16 @@ ChillDuck više ne koristi Stremio: nema prijave Stremio računom, Cinemete ni S
 
 - **Katalog** dolazi iz vlastite Supabase funkcije `catalog` (`platforms/supabase/functions/catalog`), koja čita TMDB i vraća redove, pretragu, opise (i na hrvatskom), epizode, glumce, trailere i filmove istog serijala. Naslovi zadržavaju IMDb oznake, pa spremljena lista, nastavak gledanja i izvori ostaju isti. Funkcija treba tajnu `TMDB_TOKEN` (TMDB „API Read Access Token") i tablicu `tmdb_ids`.
 - **Izvori** dolaze iz TorBoxa preko Torrentija, kao i dosad. TorBox ključ ostaje samo na uređaju.
-- **Profili** se spremaju bez računa: svaki spremljeni profil ima vlastitu tajnu na uređaju koji ga je napravio, a drugi uređaj ga preuzima šesteroznamenkastim kôdom. Glavni profil ostaje na uređaju.
+- **Prijava s TorBoxom:** TV pokaže TorBoxov kôd, potvrdiš ga na tor.box/link i ChillDuck dobije ključ bez kopiranja. Svi profili, i glavni, spremaju se uz tvoj TorBox račun i stižu na svaki uređaj na kojem se prijaviš. Ključ se ne sprema na naš server; kroz njega prolazi samo do TorBoxa, pri prijavi i pri pripremi videa.
+- **TorBox Stream** (treba TorBox Pro): TorBox pretvori film u HLS koji svaki uređaj može pustiti, pa kodeci (HEVC, DTS, MKV) više ne odlučuju radi li izvor. Bez Pro pretplate, ili kad ne uspije, izvor se pušta izravno kao dosad.
 - **Titlovi** dolaze s titlovi.com (hrvatski, bosanski, srpski i engleski) preko iste funkcije, s vlasnikovim računom u tajnama `TITLOVI_USERNAME` i `TITLOVI_PASSWORD`. Datoteke se raspakiraju, pretvore u UTF-8 i spreme u Storage; RAR arhive se zasad preskaču. Engleski titlovi s titlovi.com izvor su i za hrvatski prijevod.
 - **Postavke → TorBox** zamjenjuje Dodatke. Zaboravljen PIN potvrđuje se TorBox ključem s tog uređaja.
 
 ## Pokretanje na televizoru
 
 1. Ako je ChillDuck već dodan na TV, pokreni njegovu ikonu među aplikacijama. Za pregled sučelja dostupna je https://ivegoie.github.io/luma-tv/. Registracija nove ikone ovisi o TV-u i kompatibilnom instalacijskom alatu.
-2. Na prvom ekranu skeniraj kôd mobitelom i zalijepi svoj TorBox API ključ.
-3. Napravi svoj profil i pusti naslov.
+2. Na prvom ekranu stisni „Prijavi se s TorBoxom”: skeniraj kôd mobitelom (ili otvori tor.box/link), prijavi se u TorBox i potvrdi kôd s ekrana.
+3. Tvoji profili spremaju se uz TorBox račun: na drugom uređaju se prijaviš istim TorBoxom i nastaviš gdje si stao. Bez TorBoxa („Kasnije”) profil ostaje samo na tom uređaju.
 
 Obični torrent izvori ne reproduciraju se izravno u ovoj web aplikaciji. Podrška slike, zvuka i daljinskog ovisi o TV modelu i firmwareu; pokretanje aplikacije potvrđeno je na Hisense VIDAA televizoru, dok kompatibilnost svakog izvora i titlova treba provjeriti na uređaju.
 

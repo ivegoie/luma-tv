@@ -90,3 +90,7 @@ test('after a source has crashed the device, plain H.264 is picked before HEVC, 
   const safe=names(list,true);assert.match(safe[0],/264/);assert.match(safe[1],/264/);assert.equal(safe[2],'Film 1080p AAC');
   assert.equal(names(list.slice(0,2),true).length,2);
 });
+test('a file TorBox still has to download goes after every file it already holds',()=>{
+  const waiting=entry('[TB download] Torrentio\n4k',0),ready=entry('[TB+] Torrentio\n720p',1);
+  assert.deepEqual(E.rank([waiting,ready],{canPlay:aacOnly}),[ready,waiting]);
+});

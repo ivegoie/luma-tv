@@ -42,3 +42,8 @@ test('a genre row grows past its first 200 titles by what the viewer asked to lo
   const rows=[{catalog:{id:'horror',type:'movie'},items:metas}],size=more=>rec.build(rows,[],null,{},null,more).genres.find(r=>r.genre==='horror').items.length;
   assert.equal(size(),200);assert.equal(size({horror:100}),300);assert.equal(size({horror:1000}),400-18*3,'never past what the catalogue gave, minus the rows above');
 });
+test('Popularno is never a row of two when the rows above took the few loaded titles',()=>{
+  const rec=R.create({store:{read:(k,d)=>d,write:()=>{}}}),metas=[];for(let i=0;i<40;i++)metas.push({id:'tt4'+String(i).padStart(4,'0'),type:'movie',name:'Hit '+i,genres:['Action'],releaseInfo:String(2000+i%26),imdbRating:'7'});
+  const model=rec.build([{catalog:{id:'top',type:'movie'},items:metas}],[],null,{});
+  assert.ok(model.popular.length>=12,'popular has '+model.popular.length);assert.ok(model.fresh.length>=12);assert.equal(model.popular[0].id,'tt40000','it starts with the most popular');
+});

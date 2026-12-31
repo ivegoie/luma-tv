@@ -140,13 +140,14 @@
     var box=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},me=box(n),first=rail.querySelector('button'),firstTop=first?box(first).top:me.top,rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
     var lead=row.previousElementSibling&&row.previousElementSibling.classList.contains('cats')?row.previousElementSibling:row,leadTop=lead.getBoundingClientRect().top,anchor=Math.abs(me.top-firstTop)<me.height/2||lead!==row&&me.bottom-leadTop<main.clientHeight-rem*2?leadTop:me.top-rem*.8,target=Math.max(0,Math.round(anchor-main.getBoundingClientRect().top+main.scrollTop-barBottom()-rem*.4));
     if(Math.abs(target-main.scrollTop)>2)main.scrollTop=target;return true;}
-  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(rowScroll(n))return;if(M.scrollFocus(n))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}catch(_){n.scrollIntoView(false);}}
+  function focus(n){if(!n)return;try{n.focus({preventScroll:true});}catch(_){n.focus();}if(byMouse)return; // a mouse or trackpad scrolls the page itself, as on a phone: focus never moves it
+    if(rowScroll(n))return;if(M.scrollFocus(n))return;try{n.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});}catch(_){n.scrollIntoView(false);}}
   function initialFocus(scope){if(touchScreen()&&(!scope||scope===app))return;focus(focusable(scope)[0]);}
   // TV and desktop: the bar is a rail down the left edge, so Up and Down move along it, Right goes back to where the page was left, and
   // Left from the page's first column comes back to it. The phone keeps its top bar, and the rules for it.
   var lastMain=null;app.addEventListener('focusin',function(e){var main=document.getElementById('main');if(main&&main.contains(e.target))lastMain=e.target;});
   // The rail opens only for the remote and keyboard: a mouse click or a tap on it must not leave it open over the page.
-  document.addEventListener('keydown',function(){app.classList.add('by-keys');},true);['mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){app.classList.remove('by-keys');},{capture:true,passive:true});});
+  var byMouse=false;document.addEventListener('keydown',function(){byMouse=false;app.classList.add('by-keys');},true);['mousedown','wheel'].forEach(function(type){document.addEventListener(type,function(){byMouse=true;},{capture:true,passive:true});});['mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){app.classList.remove('by-keys');},{capture:true,passive:true});});
   function navHere(){return app.querySelector('[data-focus="nav-'+state.page+'"]');}
   function chipHere(){return app.querySelector('.cats [aria-selected="true"]');}
   function navigate(direction){
@@ -388,16 +389,35 @@
   // The main profile is not saved there: it stays on this device.
   // The last device to save wins; a device with unsaved changes saves before it reads.
   var pushTimer=null,pushing=false;
-  function syncable(p){return !!p&&p.id!=='main';}
-  function pushProfile(){clearTimeout(pushTimer);pushTimer=null;var p=profile();if(!syncable(p)||pushing)return;pushing=true;delete p.dirty;
+  function signedIn(){return !!(config.account&&config.account.id&&config.account.session);}
+  function syncable(p){return !!p&&signedIn();}
+  function keyFor(p,name){return p.id==='main'?name:name+':'+p.id;}
+  // A main profile nobody has used yet: not saved, so a new device can take the account's first profile into it.
+  function untouched(p){return p.id==='main'&&!p.cloud&&!p.name&&p.avatar==null&&!Object.keys(store.read('history',{})||{}).length&&!store.read('bookmarks',[]).length;}
+  function pushProfile(){clearTimeout(pushTimer);pushTimer=null;var p=profile();if(!syncable(p)||pushing||untouched(p))return;pushing=true;delete p.dirty;
     keepPrefs();var body={action:p.cloud?'push':'create',avatar:avatarIndex(p),data:{name:p.name||'',duck:D.clean(p.duck),own:!!p.own,kids:!!p.kids,seen:store.read('seen'+(p.id==='main'?'':':'+p.id),{}),prefs:p.prefs,bookmarks:bookmarks.slice(0,150),history:history,experience:store.read('experience:'+scopeOf(p.id),{})}};if(p.cloud)body.id=p.cloud.id;
-    var again=false;cloud(body,p).then(function(row){p.cloud={id:row.id,code:row.code,at:row.updated_at,secret:row.secret||p.cloud&&p.cloud.secret};},function(error){p.dirty=true;if(error&&error.code===404&&p.cloud){delete p.cloud;again=true;}}) // 404: the saved profile no longer exists, so it is made again; any other failure waits for the next change or start
-      .then(function(){pushing=false;store.write('settings',config);if(again&&profile()===p)touchProfile();var code=document.getElementById('profile-code');if(code&&profile()===p)code.textContent=profileCodeText(p);});}
-  function touchProfile(){var p=profile();if(p.id==='main')return;p.dirty=true;store.write('settings',config);if(syncable(p)&&!pushTimer)pushTimer=setTimeout(pushProfile,state.player?60000:6000);}
-  function applyProfile(p,row){var d=row.data||{};store.write('bookmarks:'+p.id,C.uniqueMetas(Array.isArray(d.bookmarks)?d.bookmarks:[]).slice(0,150));store.write('history:'+p.id,d.history&&typeof d.history==='object'&&!Array.isArray(d.history)?d.history:{});if(d.experience&&typeof d.experience==='object'&&!Array.isArray(d.experience)){store.write('experience:'+scopeOf(p.id),d.experience);experience.reload();}if(d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)){p.prefs={};PREFS.forEach(function(k){if(k in d.prefs)p.prefs[k]=d.prefs[k];});if(profile()===p)usePrefs(p);}if(d.seen&&typeof d.seen==='object'&&!Array.isArray(d.seen))store.write('seen:'+p.id,d.seen);if(typeof d.name==='string'&&d.name)p.name=d.name.slice(0,14);else delete p.name;if(d.kids===true)p.kids=true;else delete p.kids;if(D.clean(d.duck)){p.duck=d.duck;p.own=d.own===true;}else{delete p.duck;delete p.own;}p.cloud={id:row.id,code:row.code,at:row.updated_at,secret:row.secret||p.cloud&&p.cloud.secret};delete p.dirty;store.write('settings',config);}
+    var again=false;cloud(body,p).then(function(row){p.cloud={id:row.id,at:row.updated_at,account:config.account.id};},function(error){p.dirty=true;if(error&&error.code===404&&p.cloud){delete p.cloud;again=true;}}) // 404: the saved profile no longer exists, so it is made again; any other failure waits for the next change or start
+      .then(function(){pushing=false;store.write('settings',config);if(again&&profile()===p)touchProfile();});}
+  function touchProfile(){var p=profile();p.dirty=true;store.write('settings',config);if(syncable(p)&&!pushTimer)pushTimer=setTimeout(pushProfile,state.player?60000:6000);}
+  function applyProfile(p,row){var d=row.data||{};store.write(keyFor(p,'bookmarks'),C.uniqueMetas(Array.isArray(d.bookmarks)?d.bookmarks:[]).slice(0,150));store.write(keyFor(p,'history'),d.history&&typeof d.history==='object'&&!Array.isArray(d.history)?d.history:{});if(d.experience&&typeof d.experience==='object'&&!Array.isArray(d.experience)){store.write('experience:'+scopeOf(p.id),d.experience);experience.reload();}if(d.prefs&&typeof d.prefs==='object'&&!Array.isArray(d.prefs)){p.prefs={};PREFS.forEach(function(k){if(k in d.prefs)p.prefs[k]=d.prefs[k];});if(profile()===p)usePrefs(p);}if(d.seen&&typeof d.seen==='object'&&!Array.isArray(d.seen))store.write(keyFor(p,'seen'),d.seen);if(typeof d.name==='string'&&d.name)p.name=d.name.slice(0,14);else delete p.name;if(d.kids===true)p.kids=true;else delete p.kids;if(D.clean(d.duck)){p.duck=d.duck;p.own=d.own===true;}else{delete p.duck;delete p.own;}p.cloud={id:row.id,at:row.updated_at,account:config.account&&config.account.id};delete p.dirty;store.write('settings',config);}
+  // The account's profiles meet this device's: one deleted elsewhere goes here too, one made elsewhere is added (an untouched
+  // main profile takes the first), one never saved to an account is saved into this one, and one of another account leaves
+  // this device (it stays in that account) so nothing of one account is copied into another.
+  function accountSync(rows){var acct=config.account.id,ids={},next=Date.now();rows.forEach(function(r){ids[r.id]=r;});
+    config.profiles.slice().forEach(function(p){if(!p.cloud)return;if(!p.cloud.account){delete p.cloud;p.dirty=true;}else if(p.cloud.account!==acct||!ids[p.cloud.id])forgetProfile(p);});
+    rows.forEach(function(r){if(config.profiles.some(function(p){return p.cloud&&p.cloud.id===r.id;}))return;
+      var main=config.profiles.filter(untouched)[0];
+      var target=main||(config.profiles.length<MAX_PROFILES?{id:'p'+(next++),avatar:r.avatar}:null);if(!target)return;if(!main)config.profiles.push(target);applyProfile(target,r);});
+    if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];if(!config.profiles.some(function(p){return p.id===config.profile;}))config.profile=config.profiles[0].id;
+    if(rows.length)config.welcomed=true;usePrefs(profile());saveSettings();restoreGuest();doneCache=lineCache=null;activeViewSignature=currentViewSignature();if(!state.layers.length)render();pullProfile();}
+  // Signed in with TorBox: the key becomes this device's source, and the account's profiles come along.
+  function signIn(row){config.account={id:row.account,session:row.session};var addon='https://torrentio.strem.fun/torbox='+row.key+'/manifest.json';if(config.addons.indexOf(addon)<0)config.addons=config.addons.filter(function(u){return !TORBOX_ADDON.test(u);}).concat([addon]);accountSync(Array.isArray(row.profiles)?row.profiles:[]);}
+  function torboxKey(){var u=config.addons.filter(function(x){return TORBOX_ADDON.test(x);})[0],m=u&&/torbox=([^\/|]+)/.exec(u);return m?m[1]:'';}
+  // At start: a device that has TorBox but no account yet (from before the sign-in) is signed in with its key, quietly.
+  function syncAccount(){if(signedIn()){cloud({action:'list'}).then(function(r){accountSync(r.profiles||[]);},function(error){if(error&&error.code===401){delete config.account;saveSettings();syncAccount();}});return;}
+    if(torboxKey())typeCall({action:'torbox-login',key:torboxKey()}).then(signIn,function(){});}
   function pullProfile(){var p=profile();if(!syncable(p))return;if(!p.cloud||p.dirty){pushProfile();return;}
     cloud({action:'pull',id:p.cloud.id},p).then(function(row){if(profile()!==p||p.dirty||state.player||row.updated_at===p.cloud.at)return;applyProfile(p,row);restoreGuest();doneCache=lineCache=null;activeViewSignature=currentViewSignature();if(!state.layers.length)render();},function(error){if(error&&error.code===404&&profile()===p){delete p.cloud;touchProfile();}});}
-  function profileCodeText(p){return p.cloud?'Kôd profila: '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Kôd profila se priprema…';}
   function reloadViewer(){restoreGuest();accountViews();doneCache=lineCache=null;activeViewSignature=currentViewSignature();state.page='home';heroEntries.home=true;loadCatalogs();}
   function switchProfile(id){if(state.player||id===config.profile)return;if(pushTimer)pushProfile();if(config.profiles.some(function(p){return p.id===config.profile;}))keepPrefs();config.profile=id;usePrefs(profile());saveSettings();if(config.kidsDub)loadDubList();reloadViewer();pullProfile();}
   // With the library out of sight nobody may stay on the main profile: move to this device's profile, or have one made.
@@ -429,13 +449,7 @@
       append(layer.body,grid);focus(layer.body.querySelector('[aria-current]')||layer.body.querySelector('button'));}
     function choose(){layer.body.textContent='';append(layer.body,el('p','profile-hint',config.profiles.length?'Odaberi patkicu za novi profil':'Napravi svoj profil: odaberi patkicu'));var grid=el('div','profile-grid');
       faceTiles(grid,freeAvatars(null),'profile-new-',function(n,own){var created={id:'p'+Date.now(),avatar:n};if(own){created.duck=own;created.own=true;}config.profiles.push(created);var first=!config.welcomed;config.welcomed=true;saveSettings();popLayer();switchProfile(created.id);toast('Profil je napravljen');if(first)openWelcome();});
-      var have=button('',enterCode,'profile-tile profile-add','profile-have');append(have,append(el('span','avatar profile-plus'),icon('keypad')),el('span','','Imam profil'));append(grid,have);
       append(layer.body,grid);focus(grid.children[1]);}
-    function enterCode(){layer.body.textContent='';digitPad(layer.body,6,'Upiši kôd profila',function(typed,pad){pad.busy(true);pad.note.textContent='Tražim profil…';cloud({action:'import',code:typed}).then(function(row){
-          var here=config.profiles.filter(function(p){return p.cloud&&p.cloud.id===row.id;})[0];if(here){popLayer();switchProfile(here.id);return;}
-          if(config.profiles.length>=MAX_PROFILES){pad.fail('Na ovom uređaju već je šest profila');return;}
-          var free=freeAvatars(null),created={id:'p'+Date.now(),avatar:free.indexOf(row.avatar)>=0?row.avatar:free[0]};config.profiles.push(created);applyProfile(created,row);popLayer();switchProfile(created.id);toast('Profil je uvezen');
-        },function(error){pad.fail(error&&error.code===404?'Nema profila s tim kôdom':error&&error.code===429?'Previše pokušaja. Pokušaj ponovno za 15 minuta':'Baza profila nije dostupna. Pokušaj ponovno');});});}
     if(config.profiles.length)list();else choose();}
   function digitPad(body,length,hint,submit,mask){var typed='',busy=false,note=el('p','profile-hint',hint),boxes=el('div','code-entry'),pad=el('div','code-pad');note.setAttribute('role','status');
     function paint(){boxes.textContent='';for(var i=0;i<length;i++)append(boxes,el('span','',typed.charAt(i)?mask?'•':typed.charAt(i):''));}
@@ -450,8 +464,9 @@
     // A phone types with its own keyboard; the letter grid is for the remote.
     if(touchScreen()){var field=el('input','search-box');field.value=p.name||'';field.maxLength=14;field.placeholder='Ime profila';field.setAttribute('aria-label','Ime profila');field.setAttribute('enterkeyhint','done');field.addEventListener('input',function(){typed=field.value.toUpperCase();});field.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();save();}});append(layer.body,field,button('Spremi',save,'primary','rename-save'));field.focus();return;}
     paint();append(layer.body,box,keyboard('ABCDEFGHIJKLMNOPQRSTUVWXYZČĆĐŠŽ',function(k){typed=k==='erase'?typed.slice(0,-1):k==='Obriši sve'?'':(typed+(k==='Razmak'?' ':k)).slice(0,14);paint();},save,'Spremi'));focus(layer.body.querySelector('.keyboard button'));}
-  function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti '+(p.id==='main'?'glavni profil':profileName(p).toLowerCase())+'?'),el('p','note',p.cloud?'Briše se samo s ovog uređaja. Ostaje spremljen i može se vratiti kôdom '+p.cloud.code.slice(0,3)+' '+p.cloud.code.slice(3):'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
-    append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){var id=p.id;['bookmarks','history','searches','seen'].forEach(function(name){store.write(name+':'+id,null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});popLayer();if(config.profile===id){var next=config.profiles[0];config.profile='';if(next)switchProfile(next.id);else{config.profile='main';usePrefs(profile());saveSettings();reloadViewer();}}else{saveSettings();render();}},'quiet','confirm-remove-profile'));initialFocus(l.node);}
+  function removeProfile(p){var l=pushLayer('confirm','Ukloni profil');append(l.body,el('p','','Ukloniti '+(p.id==='main'?'glavni profil':profileName(p).toLowerCase())+'?'),el('p','note',p.cloud&&signedIn()?'Njegova lista i povijest gledanja brišu se na svim uređajima':'Njegova lista i povijest gledanja brišu se s ovog uređaja'));
+    append(l.body,button('Zadrži profil',popLayer,'primary'),button('Ukloni profil',function(){if(p.cloud&&signedIn())cloud({action:'delete',id:p.cloud.id}).catch(function(){});popLayer();forgetProfile(p);},'quiet','confirm-remove-profile'));initialFocus(l.node);}
+  function forgetProfile(p){var id=p.id;['bookmarks','history','searches','seen'].forEach(function(name){store.write(keyFor(p,name),null);});config.profiles=config.profiles.filter(function(x){return x.id!==id;});if(config.profile===id){var next=config.profiles[0];config.profile='';if(next)switchProfile(next.id);else{config.profiles=[{id:'main',avatar:null}];config.profile='main';usePrefs(profile());saveSettings();reloadViewer();}}else{saveSettings();if(!state.layers.length)render();}}
   function setPage(page){if(page==='settings')state.settingsOpen=false;if(page==='home')heroEntries.home=true;clearTimeout(heroTimer);if(page!=='search')searchDebounce.cancel();state.searchGeneration++;state.page=page;requests.refresh();var main=document.getElementById('main');if(main)main.scrollTop=0;render();focus(app.querySelector('[data-focus="nav-'+page+'"]'));}
   // Christmas season, every year from 1 December to 1 January.
   function festive(){var d=new Date();return d.getMonth()===11||d.getMonth()===0&&d.getDate()===1;}
@@ -642,7 +657,7 @@
   // Typing on a phone: the search screen shows a QR code; whatever is typed on the page it opens lands in the search box here.
   var TYPE_API='https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/profiles',typeLink={id:'',qr:'',at:0,seen:''},typeTimer=null,typeLayer=null;
   function typeCall(body){return fetch(TYPE_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok){var e=new Error('type '+r.status);e.code=r.status;throw e;}return r.json();});}
-  function cloud(body,p){return typeCall(p&&p.cloud&&p.cloud.secret?Object.assign({secret:p.cloud.secret},body):body);}
+  function cloud(body){return typeCall(signedIn()?Object.assign({account:config.account.id,session:config.account.session},body):body);}
   function typeLive(){return !!typeLink.id&&Date.now()-typeLink.at<18*60000;}
   // Reads what the phone sent, while the code is on screen and after the phone has written once (until the search screen is left).
   function typePoll(apply,alive){clearTimeout(typeTimer);if(!typeLive()||!typeLayer&&!typeLink.seen)return;typeTimer=setTimeout(function(){if(!alive())return;if(document.hidden||state.player||state.layers.length&&state.layers[state.layers.length-1]!==typeLayer){typePoll(apply,alive);return;}
@@ -675,26 +690,39 @@
   // (key.html, reached by a QR code), arrives over a one-off Realtime channel, is tried once against Torrentio, and is then kept only
   // in this TV's settings, inside the address of the Torrentio addon it configures. It is never shown, logged or sent anywhere else.
   function hasSources(){return config.addons.some(function(u){return TORBOX_ADDON.test(u);});}
-  // With `prove` the same screen only checks that the pasted key is the one this TV already runs on (a forgotten PIN).
-  function openTorbox(done,prove,first){var touch=touchScreen(),view=codeLayer(prove?'Zaboravljen PIN':'Poveži TorBox',prove?'Potvrdi svojim TorBoxom':first?'Poveži TorBox i gledaj':'Poveži svoj TorBox',[touch?'Na torbox.app u Settings kopiraj svoj API ključ':'Skeniraj kôd kamerom mobitela',touch?'Zalijepi ga ovdje':'Na mobitelu zalijepi svoj TorBox API ključ',prove?'Nakon toga biraš novi PIN':'ChillDuck postavi izvore i spreman je za gledanje']),layer=view.layer,panel=view.panel,id=randomId(),link=null,busy=false,here=null;
-    append(view.copy,el('p','note',M.lite?'Ključ ostaje samo na ovom televizoru. Nemaš TorBox? Račun otvaraš na torbox.app':'Ključ ostaje samo na ovom uređaju. Nemaš TorBox? Račun otvaraš na torbox.app'));layer.cleanup=function(){if(link){link.close();link=null;}};
-    // In a browser the same page can be opened right here: a phone cannot scan its own screen, and a laptop need not reach for one.
-    if(!M.lite&&!touch)append(view.copy,button('Upiši ključ na ovom uređaju',function(){window.open('key.html#'+id+'.here','_blank');},first?'primary':'quiet','torbox-here'));
-    if(first){var later=button('Kasnije',popLayer,'quiet','setup-later');layer.node.classList.add('setup');view.copy.insertBefore(brandMark(),view.copy.firstChild);append(touch?layer.body:view.copy,later);focus(view.copy.querySelector('[data-focus=torbox-here]')||later);}
-    function answer(ok,message){if(link)link.say('result',{ok:ok,message:message});if(here)here.textContent=message||'';}
+  // Signing in with TorBox: TorBox's own code, approved on tor.box/link, brings the account's key and its profiles. Pasting the
+  // API key stays as a way round. With `prove` it only checks that the account is the one this device runs on (a forgotten PIN).
+  function openTorbox(done,prove,first){var touch=touchScreen(),view=codeLayer(prove?'Zaboravljen PIN':'Prijava s TorBoxom',prove?'Potvrdi svojim TorBoxom':first?'Prijavi se s TorBoxom i gledaj':'Prijavi se s TorBoxom',[touch?'Stisni Otvori TorBox':'Skeniraj kôd kamerom mobitela ili otvori tor.box/link','Prijavi se u TorBox i potvrdi kôd s ovog ekrana',prove?'Nakon toga biraš novi PIN':'ChillDuck se sam poveže i vrati tvoje profile']),layer=view.layer,panel=view.panel,id=randomId(),link=null,busy=false,timer=null,alive=true,here=el('p','note');
+    here.setAttribute('role','status');append(view.copy,el('p','note','Profili se spremaju uz tvoj TorBox račun. Nemaš TorBox? Račun otvaraš na torbox.app'),here);layer.cleanup=function(){alive=false;clearTimeout(timer);if(link){link.close();link=null;}};
+    if(!M.lite&&!touch)append(view.copy,button('Imam API ključ',function(){window.open('key.html#'+id+'.here','_blank');},'quiet','torbox-here'));
+    if(first){var later=button('Kasnije',function(){popLayer();firstProfile();},'quiet','setup-later');layer.node.classList.add('setup');view.copy.insertBefore(brandMark(),view.copy.firstChild);append(touch?layer.body:view.copy,later);focus(later);}
+    function answer(ok,message){if(link)link.say('result',{ok:ok,message:message});here.textContent=message||'';}
+    function fail(message,again){busy=false;answer(false,message);if(again)retry(message);}
+    function finish(row,device){if(!alive)return;busy=true;
+      if(prove){(signedIn()?Promise.resolve(config.account.id):typeCall({action:'torbox-login',key:torboxKey()}).then(function(r){return r.account;})).then(function(account){if(!alive)return;if(account!==row.account){fail('To nije TorBox račun s ovog uređaja',device);return;}answer(true,M.lite?'Potvrđeno. Nastavi na televizoru':'Potvrđeno. Vrati se u ChillDuck');popLayer();done();},function(){fail('Provjera nije uspjela. Pokušaj ponovno',device);});return;}
+      // One real question to Torrentio tells a working key from an ended subscription, which comes back as a single "error" entry.
+      fetch('https://torrentio.strem.fun/torbox='+row.key+'/stream/movie/tt0126029.json').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(reply){var streams=reply&&reply.streams||[];if(!alive)return;
+        if(streams.length&&streams.every(function(x){return /error/i.test(String(x.name||''));})){fail('TorBox ne prihvaća ovaj račun ili pretplata nije aktivna',device);return;}
+        signIn(row);answer(true,M.lite?'':'Prijavljen si. Vrati se u ChillDuck');toast('Prijavljen si s TorBoxom');popLayer();loadCatalogs();render();if(done)done(row);
+      }).catch(function(){fail('Provjera nije uspjela. Pokušaj ponovno za koju minutu',device);});}
     // TorBox does not publish the key's shape: anything that is safe inside an address and long enough to be a key is tried.
-    function take(event,data){var key=String(data.key||'').trim(),addon='https://torrentio.strem.fun/torbox='+key;if(event!=='key'||busy)return;if(!/^[A-Za-z0-9._~-]{16,120}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}
-      if(prove){if(config.addons.indexOf(addon+'/manifest.json')<0){answer(false,'To nije TorBox ključ s ovog televizora');return;}answer(true,M.lite?'Potvrđeno. Nastavi na televizoru':'Potvrđeno. Vrati se u ChillDuck');popLayer();done();return;}busy=true;
-      // One real question to Torrentio tells a working key from a mistyped or expired one, which comes back as a single "error" entry.
-      fetch(addon+'/stream/movie/tt0126029.json').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(function(reply){var streams=reply&&reply.streams||[];if(!layer.node.isConnected)return;
-        if(streams.length&&streams.every(function(x){return /error/i.test(String(x.name||''));})){busy=false;answer(false,'TorBox ne prihvaća ovaj ključ ili pretplata nije aktivna');return;}
-        config.addons=config.addons.filter(function(u){return !TORBOX_ADDON.test(u);}).concat([addon+'/manifest.json']);saveSettings();answer(true,M.lite?'':'TorBox je povezan. Vrati se u ChillDuck');toast('TorBox je povezan');popLayer();loadCatalogs();render();if(done)done();
-      }).catch(function(){busy=false;answer(false,'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});}
+    function take(event,data){var key=String(data.key||'').trim();if(event!=='key'||busy)return;if(!/^[A-Za-z0-9._~-]{16,120}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}busy=true;here.textContent='Provjeravam ključ…';
+      typeCall({action:'torbox-login',key:key}).then(function(row){finish(row,false);},function(error){fail(error&&error.code===401?'TorBox ne prihvaća ovaj ključ':'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});}
     link=channel('luma-key-'+id,take);
-    if(touch){var field=el('input','search-box');field.type='text';field.placeholder='TorBox API ključ';field.setAttribute('aria-label','TorBox API ključ');field.setAttribute('autocapitalize','none');field.setAttribute('autocomplete','off');field.spellcheck=false;here=el('p','note');here.setAttribute('role','status');function send(){here.textContent='Provjeravam ključ…';take('key',{key:field.value});}field.setAttribute('enterkeyhint','go');field.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send();}});var paste=button('Poveži',send,'primary','torbox-paste');append(panel,field,paste,here);if(first)focus(paste);return;}
-    append(panel,el('p','loading','Pripremam kôd…'));typeCall({action:'key-qr',id:id}).then(function(row){if(layer.node.isConnected){panel.textContent='';append(panel,codeImage(String(row.qr||''),'QR kôd za povezivanje TorBoxa'));}},function(){if(layer.node.isConnected){panel.textContent='';append(panel,el('p','note','Kôd trenutačno nije dostupan. Pokušaj ponovno'));}});}
-  // The first screen of a new TV: the logo lands here from the opening, beside the one way in, a TorBox account.
-  function openSetup(){openTorbox(firstProfile,false,true);}
+    function retry(message){clearTimeout(timer);panel.textContent='';append(panel,el('p','note',message),button('Novi kôd',start,'primary','torbox-retry'));focus(panel.querySelector('button'));}
+    function start(){clearTimeout(timer);panel.textContent='';here.textContent='';append(panel,el('p','loading','Pripremam kôd…'));
+      typeCall({action:'torbox-start'}).then(function(row){if(!alive)return;var until=Date.now()+(row.expires||600)*1000;panel.textContent='';
+        if(!touch)append(panel,codeImage(String(row.qr||''),'QR kôd za prijavu u TorBox'));
+        append(panel,el('p','torbox-code',String(row.code||'')),el('p','note','Kôd za tor.box/link'));
+        if(!M.lite)append(panel,button('Otvori TorBox',function(){window.open(String(row.link),'_blank');},touch?'primary':'quiet','torbox-open'));
+        if(touch){var field=el('input','search-box');field.type='text';field.placeholder='ili zalijepi TorBox API ključ';field.setAttribute('aria-label','TorBox API ključ');field.setAttribute('autocapitalize','none');field.setAttribute('autocomplete','off');field.spellcheck=false;field.setAttribute('enterkeyhint','go');field.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();take('key',{key:field.value});}});append(panel,field);}
+        (function poll(){timer=setTimeout(function(){if(!alive)return;if(busy){poll();return;}if(Date.now()>until){retry('Kôd je istekao');return;}
+          typeCall({action:'torbox-poll',device:row.device}).then(function(r){if(!alive||busy)return;if(r.status==='pending')poll();else finish(r,true);},function(error){if(!alive)return;if(error&&error.code===410)retry('Kôd je istekao');else poll();});},Math.max(3,row.interval||5)*1000);}());
+      },function(){if(alive)retry('Kôd trenutačno nije dostupan');});}
+    start();}
+  // The first screen of a new TV: the logo lands here from the opening, beside the one way in, a TorBox account. An account that
+  // already has profiles goes straight to them; a new one makes its first.
+  function openSetup(){openTorbox(function(row){if(row&&row.profiles&&row.profiles.length){if(config.profiles.length>1&&!kidsOnly())openProfiles();}else firstProfile();},false,true);}
   // The viewer's own profile on a TV that just got its sources: a face, then a name, then the three welcome screens.
   function firstProfile(){if(config.welcomed)return;var p=profile(),layer=pushLayer('profiles','Tvoj profil'),grid=el('div','profile-grid');append(layer.body,el('p','profile-hint','Napravi svoj profil: odaberi patkicu'));
     faceTiles(grid,D.ready.map(function(_,n){return n;}),'first-face-',function(n,own){p.avatar=n;if(own){p.duck=own;p.own=true;}config.welcomed=true;saveSettings();popLayer();render();openWelcome();renameProfile(p);});
@@ -1036,7 +1064,7 @@
     function switchButton(label,value,change,id){var b=button(value(),function(){change();saveSettings();b.textContent=value();b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));},'toggle switch',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(!/^isključ/i.test(value())));return b;}
     var accountBody=section('Račun','account');
     (function(){var me=profile(),mine=avatarIndex(me),head=el('div','profile-head'),picker=el('div','avatar-picker');
-      append(head,avatarNode(me,'account-avatar'),append(el('div'),el('strong','',profileName(me)),el('p','note',me.id==='main'?'Glavni profil':'Profil na ovom uređaju')));append(accountBody,head);if(me.id!=='main'){var codeLine=el('p','profile-code',profileCodeText(me));codeLine.id='profile-code';append(accountBody,codeLine);if(me.cloud)append(accountBody,el('p','note','Na drugom uređaju odaberi „Imam profil" i upiši ovaj kôd da tamo nastaviš gdje si stao'));}append(accountBody,el('p','setting-label','Patkica'));
+      append(head,avatarNode(me,'account-avatar'),append(el('div'),el('strong','',profileName(me)),el('p','note',me.id==='main'?'Glavni profil':'Profil na ovom uređaju')));append(accountBody,head);append(accountBody,el('p','note',signedIn()?'Spremljen uz tvoj TorBox račun. Na drugom uređaju se prijavi istim TorBoxom i nastavi gdje si stao':'Samo na ovom uređaju. Prijavi se s TorBoxom da ga imaš svugdje'));append(accountBody,el('p','setting-label','Patkica'));
       var own=D.clean(me.duck);function dress(id){saveSettings();touchProfile();render();focus(app.querySelector('[data-focus="'+id+'"]'));}
       function pick(id,label,duckLook,on,act){var b=button('',act,'avatar-choice',id);b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(on));append(b,face(duckLook));append(picker,b);}
       if(own)pick('avatar-own','Moja patkica',own,!!me.own,function(){me.own=true;dress('avatar-own');});
@@ -1080,8 +1108,8 @@
     if(!touchScreen())settingRow(deviceBody,'Mobitel kao daljinski',button(remoteId()?'Prikaži kôd':'Poveži mobitel',openRemote,'quiet','remote-open'));
     if(nativeLevel)settingRow(deviceBody,'Aplikacija na televizoru',nativeLevel<NATIVE_LATEST?button('Nadogradi',openUpdate,'quiet','native-update'):el('span','note','Najnovija verzija'));
     var sources=section('TorBox','addons');
-    append(sources,el('p','note',hasSources()?'TorBox je povezan. Ključ ostaje samo na ovom uređaju':'Poveži svoj TorBox da gledaš filmove i serije'));
-    append(actions(sources),button(hasSources()?'Promijeni TorBox ključ':'Poveži TorBox',function(){openTorbox();},'quiet','torbox-connect'));
+    append(sources,el('p','note',hasSources()?'Prijavljen si s TorBoxom. Profili se spremaju uz tvoj TorBox račun':'Prijavi se s TorBoxom da gledaš filmove i serije i imaš profile na svim uređajima'));
+    append(actions(sources),button(hasSources()?'Prijavi se drugim TorBoxom':'Prijavi se s TorBoxom',function(){openTorbox();},'quiet','torbox-connect'));
     if(state.errors.length)append(sources,textBlock('Nedostupni izvori',state.errors.map(function(e){return (e.url?hostName(e.url)+': ':'')+e.error;}).join(' '),'message error'));
     settingRow(section('O aplikaciji','about'),'ChillDuck 0.7.7',button('Otvori',openDiagnostics,'quiet','open-diagnostics'));
     // On a phone the categories are a list and each opens as its own page; styles.css shows this button only there.
@@ -1093,7 +1121,15 @@
     append(l.body,dl,button('Test slike i zvuka',function(){openStreams(sample,sample.id);},'quiet','sample-test'));initialFocus(l.node);
   }
 
+  // TorBox Stream (TorBox Pro): a TorBox source comes back as HLS that TorBox converts for this device, so codecs no longer decide whether
+  // a film plays. Without Pro, or when it fails, the source plays directly as before; a "not on your plan" answer is remembered for a day.
+  var tbStreamBroken=false;
+  function tbStreamable(plan){return !plan._tb&&!plan.error&&!!torboxKey()&&/\/resolve\/torbox\//.test(plan.url||'')&&!tbStreamBroken&&Date.now()-(config.tbStreamOff||0)>864e5;}
   function startPlayer(meta,videoId,stream,plan,episode,playContext){
+    if(tbStreamable(plan)){var direct=Object.assign({},plan,{_tb:true}),hints=stream&&stream.behaviorHints||{},from=state.layers[state.layers.length-1],gone=function(){return state.player||state.layers[state.layers.length-1]!==from;};toast('Pripremam video…');
+      Promise.race([new Promise(function(_,no){setTimeout(no,25000);}),typeCall({action:'torbox-stream',key:torboxKey(),url:plan.url,file:String(hints.filename||''),audio:config.kidsDub&&kidsOnly()?['hr']:config.audioLanguage==='en'?['en']:[],height:networkPolicy().quality})]).then(function(r){if(gone())return; // the viewer left while TorBox was preparing it
+        startPlayer(meta,videoId,stream,Object.assign({},plan,{url:String(r.url),hls:true,_tb:true,_tbFrom:direct}),episode,playContext);
+      },function(error){var code=error&&error.code;if(code===402){config.tbStreamOff=Date.now();saveSettings();}if(code!==409&&code!==404)tbStreamBroken=true; /* only "not cached" and "which file" are about this one source; anything else stops trying until the app restarts */if(!gone())startPlayer(meta,videoId,stream,direct,episode,playContext);});return;}
     if(eggTune){try{eggTune.pause();}catch(_){}eggTune=null;}
     var startKey=viewerScope()+'|'+videoId+'|'+plan.url,startTimer=null;if(!meta._sample)store.write('starting',{key:startKey,quality:E.quality(stream),dub:!!dubFor(meta)&&E.dubbedIn(stream,dubFor(meta)).length>0});
     metrics.start('video');requests.cancelBackground();M.playback(true);var layer=pushLayer('player',meta.name);layer.node.textContent='';var node=layer.node,video=el('video');node.tabIndex=-1;video.preload='auto';video.setAttribute('playsinline','');video.playsInline=true;video.controls=false;video.muted=false;video.defaultMuted=false;try{video.volume=1;}catch(_){}
@@ -1152,7 +1188,8 @@
       var before=history[meta.type+':'+videoId];history[meta.type+':'+videoId]={time:video.ended?0:video.currentTime,duration:isFinite(video.duration)?video.duration:0,at:now,meta:C.cleanMeta(meta),videoId:videoId,done:video.ended||isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration*.9||!!(before&&before.done)};
       var keys=Object.keys(history).sort(function(a,b){return history[b].at-history[a].at;});keys.slice(150).forEach(function(k){delete history[k];});store.write(dataKey('history'),history);touchProfile();
     }
-    function fail(message){if(closed||fatalMessage)return;sourceFailures[viewerScope()+'|'+videoId+'|'+plan.url]=true;if(tryNextSource(false))return;fatalMessage=message;health.pause();video.pause();status.textContent=message;showControls();focus(nextSource);}
+    function fail(message){if(closed||fatalMessage)return;if(plan._tbFrom&&!switchingSource){tbStreamBroken=true;switchingSource=true;var point=Number(video.currentTime)||Number(playContext.resumeTime)||0;popLayer();startPlayer(meta,videoId,stream,plan._tbFrom,episode,Object.assign({},playContext,{resumeTime:point}));return;} // TorBox Stream failed: the same source, played directly
+      sourceFailures[viewerScope()+'|'+videoId+'|'+plan.url]=true;if(tryNextSource(false))return;fatalMessage=message;health.pause();video.pause();status.textContent=message;showControls();focus(nextSource);}
     function tryNextSource(manual){if(closed||switchingSource||!playContext||!manual&&(!playContext.automatic||playContext.attempt>=3)||state.layers[state.layers.length-1]!==layer)return false;playContext.failed[plan.url]=true;var other=playContext.candidates.find(function(entry){return !playContext.failed[entry.plan.url]&&!sourceFailures[viewerScope()+'|'+videoId+'|'+entry.plan.url];});if(!other)return false;switchingSource=true;var point=Number(video.currentTime)||Number(playContext.resumeTime)||0,context=Object.assign({},playContext,{entry:other,attempt:playContext.attempt+1,resumeTime:point});popLayer();startPlayer(meta,videoId,other.stream,other.plan,episode,context);return true;}
     function cancelNext(restore){clearInterval(nextTimer);nextTimer=null;nextPanel.hidden=true;ratePanel.hidden=true;if(restore!==false&&nextPanel.contains(document.activeElement))focus(track);}
     function goNext(automatic){if(closed||!(next||nextFilm)||state.layers[state.layers.length-1]!==layer)return;cancelNext(false);if(automatic===true&&!autoplay.next()){askNap();return;}if(nextFilm){var film=nextFilm;closeToDetail();popLayer();openDetails(film,true,null,true);return;}closeToDetail();openStreams(meta,next.id,next,automatic===true||config.oneClick);}
@@ -1242,6 +1279,6 @@
   window.addEventListener('offline',function(){toast('Mrežna veza je prekinuta. Provjeri vezu televizora.');});
   window.addEventListener('online',function(){toast('Mrežna veza je ponovno dostupna');});
   applyZoom();window.addEventListener('resize',applyZoom);startIntro();remoteListen();setTimeout(nagUpdate,8000);
-  loadCatalogs();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(config.profiles.length>1&&!kidsOnly())openProfiles();pullProfile();if(!hasSources()&&!state.layers.length)openSetup();
+  loadCatalogs();if(!store.available())warnStorage();checkUpdate();if(config.kidsDub)loadDubList();if(config.profiles.length>1&&!kidsOnly())openProfiles();syncAccount();if(!hasSources()&&!state.layers.length)openSetup();
   (function(){var open=/^#open=(movie|series):(tt\d+)$/.exec(location.hash);if(!open)return;try{window.history.replaceState(null,'',location.pathname+location.search);}catch(_){}window.lumaOpen(open[1],open[2]);}());
 }());

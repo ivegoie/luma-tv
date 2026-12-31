@@ -54,6 +54,8 @@
   function rank(entries,options){options=options||{};var max=options.maxQuality||2160,support=Object.create(null),costs=new WeakMap();function canPlay(type){if(!options.canPlay)return true;if(!(type in support)){var value;try{value=options.canPlay(type);}catch(_){value='';}support[type]=value===true||value==='probably'||value==='maybe';}return support[type];}
     function cost(entry){if(costs.has(entry))return costs.get(entry);var text=streamText(entry.stream),cost=entry.plan.kind==='torrent'?100:0,codecs=audioCodecs(entry.stream);if(entry.stream.behaviorHints&&entry.stream.behaviorHints.notWebReady)cost+=8;
       if(sourceIssue(entry.stream,options))cost+=500;
+      // Torrentio marks a file TorBox already holds "[TB+]" and one it would first have to download "[TB download]": that one cannot start now.
+      if(/\[[A-Z]{2,3} download\]/i.test(String(entry.stream.name||'')))cost+=200;
       var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=dubbedIn(entry.stream,dubs),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
       if(codecs.length&&options.canPlay&&!codecs.some(function(codec){return canPlay('audio/mp4; codecs="'+codec+'"')||(codec==='opus'&&canPlay('audio/webm; codecs="opus"'))||(codec==='flac'&&canPlay('audio/flac'));}))cost+=60;
       if(/\b(?:hevc|h[ ._-]?265|x265)\b/i.test(text)&&!canPlay('video/mp4; codecs="hvc1.1.6.L153.B0"'))cost+=40;

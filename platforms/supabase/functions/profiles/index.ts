@@ -2,18 +2,22 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import QRCode from "npm:qrcode-svg@1.1.0";
 import { subtitle } from "./subtitles.ts";
+import { accountOf, sessionOf, sameText } from "./account.ts";
+import { createStream, torrentioSource } from "./torbox-stream.ts";
 
 // LUMA viewer profiles. This function is the only way to the `profiles` table (row level security lets nobody else in).
-// There are no accounts: a saved profile is changed or read with its own long secret, which the device that made it keeps and
-// another device gets by entering the profile's six-digit code. Making profiles and guessing codes are limited per address.
+// The account is the viewer's TorBox account: signing in proves it to TorBox, and its profiles follow it to every device.
+// Older app versions still save a profile under its own secret and move it by a six-digit code. Both are limited per address.
 const ORIGINS = ["https://ivegoie.github.io", "http://127.0.0.1:4173", "http://localhost:4173"];
 const FIELDS = "id, code, avatar, data, updated_at";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TYPE_PAGE = "https://ivegoie.github.io/luma-tv/type.html#"; // the phone page; the address is fixed here so this cannot draw codes for other sites
 const REMOTE_PAGE = "https://ivegoie.github.io/luma-tv/remote.html#";
 const QUIZ_PAGE = "https://ivegoie.github.io/luma-tv/quiz.html#";
-const KEY_PAGE = "https://ivegoie.github.io/luma-tv/key.html#"; // where a viewer pastes their own TorBox key; the key itself never comes here
+const KEY_PAGE = "https://ivegoie.github.io/luma-tv/key.html#"; // where a viewer pastes their own TorBox key; it reaches this function only on its way to TorBox (torbox-login, torbox-stream), never kept
 const TYPE_LIFE = 20 * 60_000;
+const TORBOX = "https://api.torbox.app/v1/api";
+const PER_ACCOUNT = 12; // profiles one TorBox account may keep
 const OWNER = "luma"; // the account column of every profile made since the Stremio sign-in was removed; codes are unique within it
 
 function headers(req: Request): Record<string, string> {
@@ -99,6 +103,91 @@ Deno.serve(async (req: Request) => {
     catch (error) { console.error("subtitle", String(error)); return reply(500, { error: "subtitle" }); }
   }
 
+  // Signing in with TorBox: the TV shows TorBox's own code, the viewer approves it on tor.box/link, and the TV gets the
+  // account's API key. The key passes through here once and is not kept: the account is a hash of TorBox's user number,
+  // and the session that unlocks its profiles is derived from that hash with a server-only key.
+  if (body.action === "torbox-start") {
+    const ok = await allowed("tbstart:" + who, 20);
+    if (!ok) return reply(ok === null ? 500 : 429, { error: ok === null ? "db" : "wait" });
+    const res = await fetch(`${TORBOX}/user/auth/device/start?app=ChillDuck`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    const d = res && res.ok ? (await res.json()).data : null;
+    if (!d || typeof d.device_code !== "string") return reply(502, { error: "torbox" });
+    const qr = new QRCode({ content: String(d.verification_url), padding: 2, width: 256, height: 256, ecl: "M", join: true, container: "svg-viewbox" }).svg();
+    return reply(200, { device: d.device_code, code: d.code, url: d.friendly_verification_url, link: d.verification_url, interval: d.interval || 5, expires: d.expires_in || 600, qr });
+  }
+  if (body.action === "torbox-poll" || body.action === "torbox-login") {
+    const ok = await allowed("tb:" + who, 300);
+    if (!ok) return reply(ok === null ? 500 : 429, { error: ok === null ? "db" : "wait" });
+    let key = typeof body.key === "string" && /^[A-Za-z0-9._~-]{16,120}$/.test(body.key) ? body.key : "";
+    if (body.action === "torbox-poll") {
+      if (typeof body.device !== "string" || body.device.length > 200) return reply(400, { error: "device" });
+      const res = await fetch(`${TORBOX}/user/auth/device/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device_code: body.device }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
+      const got = res ? await res.json().catch(() => null) : null;
+      if (got && got.error === "DEVICE_CODE_NOT_USED") return reply(200, { status: "pending" });
+      if (!got || !got.success || typeof got.data?.access_token !== "string") return reply(res && (res.status === 404 || got?.error === "DEVICE_CODE_USED") ? 410 : 502, { error: "torbox" });
+      key = got.data.access_token;
+    }
+    if (!key) return reply(400, { error: "key" });
+    const me = await fetch(`${TORBOX}/user/me`, { headers: { authorization: "Bearer " + key }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    const user = me && me.ok ? (await me.json()).data : null;
+    if (!user || user.id == null) return reply(me && (me.status === 401 || me.status === 403) ? 401 : 502, { error: "key" });
+    const account = await accountOf(user.id);
+    const { data: rows, error } = await db.from("profiles").select(FIELDS).eq("account", account).order("created_at");
+    if (error) return reply(500, { error: "db" });
+    return reply(200, { status: "ready", key, account, session: await sessionOf(account), profiles: rows });
+  }
+
+  // A TorBox source played through TorBox Stream: the film arrives as HLS the device can play whatever its codecs (TorBox Pro).
+  if (body.action === "torbox-stream") {
+    const ok = await allowed("tbs:" + who, 120);
+    if (!ok) return reply(ok === null ? 500 : 429, { error: ok === null ? "db" : "wait" });
+    const key = typeof body.key === "string" && /^[A-Za-z0-9._~-]{16,120}$/.test(body.key) ? body.key : "";
+    const source = typeof body.url === "string" && body.url.length < 3000 ? torrentioSource(body.url) : null;
+    if (!key || !source) return reply(400, { error: "source" });
+    const hint = typeof body.file === "string" && body.file.length < 400 ? body.file : source.name;
+    const wants = Array.isArray(body.audio) ? body.audio.filter((x: unknown) => x === "hr" || x === "en").slice(0, 2) : [];
+    const made = await createStream(key, source.hash, hint, wants, body.height);
+    return reply(made.status, made.body);
+  }
+
+  // The profiles of a signed-in TorBox account.
+  const acct = typeof body.account === "string" && /^tb:[0-9a-f]{32}$/.test(body.account) ? body.account : "";
+  if (acct) {
+    if (typeof body.session !== "string" || !sameText(body.session, await sessionOf(acct))) return reply(401, { error: "session" });
+    const rows = () => db.from("profiles"); // a query builder keeps its filters, so each query starts its own
+    const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0;
+    const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
+    const id = typeof body.id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id) ? body.id : "";
+    if (body.action === "list") {
+      const { data: all, error } = await rows().select(FIELDS).eq("account", acct).order("created_at");
+      return error ? reply(500, { error: "db" }) : reply(200, { profiles: all });
+    }
+    if (body.action === "create") {
+      const { count, error: countError } = await rows().select("id", { count: "exact", head: true }).eq("account", acct);
+      if (countError) return reply(500, { error: "db" });
+      if ((count || 0) >= PER_ACCOUNT) return reply(429, { error: "full" });
+      for (let attempt = 0; attempt < 8; attempt++) { // the code is no longer shown, but the table keeps one per profile, unique within the account
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+        const { data: row, error } = await rows().insert({ account: acct, code, avatar, data }).select(FIELDS).single();
+        if (row) return reply(200, row);
+        if (!error || error.code !== "23505") return reply(500, { error: "db" });
+      }
+      return reply(500, { error: "db" });
+    }
+    if (body.action === "push" || body.action === "pull" || body.action === "delete") {
+      if (!id) return reply(400, { error: "id" });
+      const { data: row, error } = body.action === "push"
+        ? await rows().update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", id).eq("account", acct).select(FIELDS).maybeSingle()
+        : body.action === "pull"
+        ? await rows().select(FIELDS).eq("id", id).eq("account", acct).maybeSingle()
+        : await rows().delete().eq("id", id).eq("account", acct).select("id").maybeSingle();
+      if (error) return reply(500, { error: "db" });
+      return row ? reply(200, row) : reply(404, { error: "gone" });
+    }
+    return reply(400, { error: "action" });
+  }
+
+  // Profiles of app versions from before the TorBox sign-in: each unlocked by its own secret, moved by its six-digit code.
   const avatar = Number.isInteger(body.avatar) && body.avatar >= 0 && body.avatar <= 31 ? body.avatar : 0; // which drawn face; the app decides how many exist
   const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : {};
   const hasId = typeof body.id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.id);

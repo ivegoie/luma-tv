@@ -32,7 +32,10 @@
       // Three screens' worth (18) in the rows above the genres, so they do not empty them (an empty genre row never shows, so never loads its catalogue); a genre row has its own catalogue pages behind it (app.js prepareDiscovery) and takes up to 200.
       var taken=Object.create(null);function claim(list,limit,least){var out=[];for(var i=0;i<list.length&&out.length<limit;i++){if(!taken[C.key(list[i])])out.push(list[i]);}if(out.length<(least||1))return [];out.forEach(function(m){taken[C.key(m)]=true;});return out;}
       var recommendedRow=claim(recommended,18);because=because.map(function(row){row.items=claim(row.items,12,3);return row;}).filter(function(row){return row.items.length;});
-      var freshRow=claim(available.filter(function(m){return year(m)>0;}).sort(function(a,b){return year(b)-year(a)||(parseFloat(b.imdbRating)||0)-(parseFloat(a.imdbRating)||0);}),18),popularRow=claim(popular,18);
+      // Novo and Popularno draw on the same few catalogues as the rows above, and early on only a page or two of them has loaded: when fewer
+      // than twelve titles are left for them, they show their own best ones again rather than a row of two.
+      var freshList=available.filter(function(m){return year(m)>0;}).sort(function(a,b){return year(b)-year(a)||(parseFloat(b.imdbRating)||0)-(parseFloat(a.imdbRating)||0);});
+      var freshRow=claim(freshList,18,12);if(!freshRow.length)freshRow=freshList.slice(0,18);var popularRow=claim(popular,18,12);if(!popularRow.length)popularRow=popular.slice(0,18);
       var genreRows=[];Object.keys(grouped).filter(function(k){return grouped[k].length>=3;}).sort(function(a,b){return (profile[b]||0)-(profile[a]||0)||grouped[b].length-grouped[a].length;}).forEach(function(k){if(genreRows.length>=20)return;var items=claim(grouped[k].slice().sort(function(a,b){return score(b)-score(a);}),200+(more[k]||0),4);if(items.length)genreRows.push({id:'genre-'+k,genre:k,title:genreLabel(names[k]),items:items});});
       return {pool:available,recommended:recommendedRow,because:because,fresh:freshRow,popular:popularRow,genres:genreRows,seeds:seeds,preferredGenres:Object.keys(profile).sort(function(a,b){return profile[b]-profile[a];})};
     }
