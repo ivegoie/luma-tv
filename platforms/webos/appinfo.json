@@ -1,1 +1,1 @@
-{"id":"io.github.ivegoie.luma","version":"0.1.0","vendor":"ChillDuck independent project","type":"web","main":"index.html","title":"ChillDuck","icon":"icon.png","largeIcon":"largeIcon.png","appDescription":"An independent TV app for films and series.","disableBackHistoryAPI":true}
+{"id":"io.github.ivegoie.luma","version":"1.0.0","vendor":"ChillDuck independent project","type":"web","main":"index.html","title":"ChillDuck","icon":"icon.png","largeIcon":"largeIcon.png","appDescription":"An independent TV app for films and series.","disableBackHistoryAPI":true,"requiredACG":[]}

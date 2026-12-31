@@ -123,7 +123,7 @@ class Window:
         self.label(self.body,"Unesi PIN s televizora",size=28,bold=True)
         self.label(self.body,self.tv.name+"  ·  "+self.tv.host,color=MUTED)
         self.pin=tk.Entry(self.body,font=("Helvetica",34),justify="center",bg=PANEL,fg=FG,insertbackground=FG,relief="flat",width=8,validate="key",validatecommand=(self.root.register(lambda v:len(v)<=4 and (v.isascii() and v.isdecimal() or not v)),"%P"));self.pin.pack(fill="x",ipady=12,pady=(10,17));self.pin.focus_set()
-        self.primary=self.button(self.body,"Instaliraj LUMU",self.install);self.primary.pack(fill="x",pady=8)
+        self.primary=self.button(self.body,"Instaliraj ChillDuck",self.install);self.primary.pack(fill="x",pady=8)
         self.retry=self.button(self.body,"Zatraži novi PIN",self.request_pin,quiet=True);self.retry.pack(anchor="w",pady=5)
         self.progress=ttk.Progressbar(self.body,mode="indeterminate");self.progress.pack(fill="x",pady=15)
         self.error=self.label(self.body,"",size=12,color=MUTED)
@@ -139,12 +139,12 @@ class Window:
         self.installing=False;self.clear(2)
         self.label(self.body,"ChillDuck je već na TV-u." if result.already else "ChillDuck je na tvom TV-u.",size=29,bold=True)
         self.label(self.body,"Pokreni ChillDuck ikonu i poveži svoj TorBox. Računalo nakon instalacije možeš ugasiti.",color=MUTED)
-        self.primary=self.button(self.body,"Otvori LUMU na TV-u",self.launch);self.primary.pack(fill="x",pady=(22,12))
+        self.primary=self.button(self.body,"Otvori ChillDuck na TV-u",self.launch);self.primary.pack(fill="x",pady=(22,12))
         self.button(self.body,"Zatvori",self.close,quiet=True).pack(fill="x")
         self.progress=ttk.Progressbar(self.body,mode="indeterminate");self.progress.pack(fill="x",pady=20)
         self.error=self.label(self.body,"",size=12,color=MUTED)
 
-    def launch(self):self.work(self.backend.launch,lambda _:self.status("Naredba za pokretanje poslana je televizoru."),"Pokrećem LUMU…")
+    def launch(self):self.work(self.backend.launch,lambda _:self.status("Naredba za pokretanje poslana je televizoru."),"Pokrećem ChillDuck…")
 
     def enter(self):
         if self.busy:return

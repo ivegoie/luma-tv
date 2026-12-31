@@ -10,7 +10,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 import urllib.request
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -68,12 +67,11 @@ def build():
         arch='arm64' if platform.machine()=='arm64' else 'x64'
         archive=out/f'ChillDuck-Setup-Mac-{arch}.app.zip'
         run('ditto','-c','-k','--sequesterRsrc','--keepParent',app,archive)
-        with tempfile.TemporaryDirectory(prefix='luma-setup-dmg-') as tmp:
-            stage=Path(tmp)/'ChillDuck Setup';stage.mkdir()
-            run('ditto',app,stage/app.name)
-            (stage/'Applications').symlink_to('/Applications',target_is_directory=True)
-            shutil.copy2(ROOT/'README.md',stage/'README.md')
-            run('hdiutil','create','-volname','ChillDuck Setup','-srcfolder',stage,'-format','UDZO','-ov',out/f'ChillDuck-Setup-Mac-{arch}.dmg')
+        # dmgbuild writes the window layout itself, so no Finder scripting is needed on a headless build machine.
+        background=ROOT/'build/dmg-background.tiff'
+        run('tiffutil','-cathidpicheck',ROOT/'assets/dmg-background.png',ROOT/'assets/dmg-background@2x.png','-out',background,stdout=subprocess.DEVNULL)
+        run(sys.executable,'-m','dmgbuild','-s',ROOT/'packaging/dmg_settings.py','-D',f'app={app}','-D',f'background={background}',
+            '-D',f'icon={ROOT/"build/ChillDuck Setup.icns"}','ChillDuck Setup',out/f'ChillDuck-Setup-Mac-{arch}.dmg')
         run('hdiutil','verify',out/f'ChillDuck-Setup-Mac-{arch}.dmg')
     hashes=[]
     for file in sorted(out.iterdir()):

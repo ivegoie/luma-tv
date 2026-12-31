@@ -41,7 +41,7 @@ h2{margin:0 0 16px;font-size:20px;line-height:28px;font-weight:600}
 .text-button{border:0;padding:8px 12px;border-radius:8px;background:var(--raised);font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;transition:background-color 140ms var(--ease)}
 .text-button:hover{background:var(--raised-2)}
 .route{max-width:44rem;margin:16px 0 24px;font-size:16px;line-height:24px;color:var(--text-2)}
-/* The thin red line is LUMA's mark of progress: under a poster in the app, across the steps here. */
+/* The thin red line is ChillDuck's mark of progress: under a poster in the app, across the steps here. */
 .progress{display:grid;gap:8px;font-size:14px;line-height:20px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .progress-line{height:4px;border-radius:2px;background:var(--raised-2);overflow:hidden}
 .progress-line i{display:block;height:100%;width:100%;border-radius:2px;background:var(--red);transform-origin:left;transition:transform 300ms var(--ease)}

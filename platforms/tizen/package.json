@@ -1,0 +1,11 @@
+{
+  "name": "chillduck-tizen",
+  "appName": "ChillDuck",
+  "version": "1.0.0",
+  "description": "ChillDuck on Samsung TVs through TizenBrew: opens the hosted app and gives it the remote's media keys.",
+  "packageType": "mods",
+  "websiteURL": "https://ivegoie.github.io/luma-tv/",
+  "main": "inject.js",
+  "keys": ["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop", "MediaFastForward", "MediaRewind"],
+  "license": "MIT"
+}
