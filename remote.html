@@ -128,7 +128,7 @@
         b.addEventListener('click',function(){send('open',{type:m.type,id:m.id});hint.textContent=document.getElementById('now').hidden?m.name+' se otvara na televizoru':'Prvo zaustavi film na televizoru';});found.appendChild(b);});});}
   box.addEventListener('input',function(){clearTimeout(typing);typing=setTimeout(look,450);});
   document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(typing);look();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();else stop();});connect();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){if(ws){var old=ws;ws=null;try{old.close();}catch(_){}}connect();}else stop();});connect();
 }());
 </script>
 </body>
