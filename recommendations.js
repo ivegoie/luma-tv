@@ -20,7 +20,7 @@
       seeds.forEach(function(seed,i){var weight=1/(1+i*.2);genres(seed.meta).forEach(function(k){profile[k]=(profile[k]||0)+weight;});types[seed.meta.type]=(types[seed.meta.type]||0)+weight;});
       Object.keys(opinions).forEach(function(key){var vote=opinions[key];if(!vote||vote.value!==1||!vote.meta)return;var meta=metadata[key]||byKey[key]||vote.meta;if(skip&&skip(meta))return;genres(meta).forEach(function(k){profile[k]=(profile[k]||0)+1.8;});types[meta.type]=(types[meta.type]||0)+.8;});
       pool.forEach(function(m){genres(m).forEach(function(k){frequency[k]=(frequency[k]||0)+1;});});
-      function eligible(m){return (!type||m.type===type)&&year(m)<=currentYear&&!(opinions[C.key(m)]&&opinions[C.key(m)].value===-1);}
+      function eligible(m){return (!type||m.type===type)&&year(m)<=currentYear&&!(Date.parse(m.released||'')>Date.now())&&!(opinions[C.key(m)]&&opinions[C.key(m)].value===-1);}
       var scores=new Map(); // sorts ask for a title's score at every comparison; it cannot change within one build
       function score(m){var value=scores.get(m);if(value!==undefined)return value;value=0;genres(m).forEach(function(k){value+=(profile[k]||0)*8/Math.sqrt(frequency[k]||1);});value+=(types[m.type]||0)*.15+(parseFloat(m.imdbRating)||0)*.07;scores.set(m,value);return value;}
       var available=pool.filter(eligible),unwatched=available.filter(function(m){return !seen[C.key(m)];}),recommended=unwatched.slice().sort(function(a,b){return score(b)-score(a);});
