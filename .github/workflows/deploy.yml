@@ -5,8 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -18,7 +16,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Test
         run: npm run check
       - name: Lint (ES5 for old TVs)
@@ -28,6 +26,11 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    # Only the deploy job may publish; the test job installs packages and gets no write access.
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     timeout-minutes: 10
     environment:
       name: github-pages

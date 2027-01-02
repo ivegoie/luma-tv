@@ -69,7 +69,7 @@ async function open(browser, options) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(APP, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 20000 });
+  if (!options.settings || !options.settings.profiles) await page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 20000 });
   return { ctx, page, errors };
 }
 const step = async (page, name, fn) => { try { return await fn(); } catch (e) { await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'e2e-fail.png') }).catch(() => {}); e.message = name + ': ' + e.message + ' (top layer: ' + (await top(page).catch(() => '?')) + ', focus: ' + (await focused(page).catch(() => '?')) + ')'; throw e; } };
@@ -141,6 +141,23 @@ test('app in a browser', async (t) => {
         assert.deepStrictEqual(errors, [], 'no script errors');
         await ctx.close();
       }
+    });
+
+    await t.test('Switching profile redraws the rows', async () => {
+      const two = { profiles: [{ id: 'main', avatar: null, name: 'Test' }, { id: 'p2', avatar: null, name: 'Drugi' }] };
+      const { ctx, page, errors } = await open(browser, { viewport: { width: 1440, height: 900 }, settings: two });
+      await step(page, 'Tko gleda? opens at start', () => page.waitForSelector('[data-focus="profile-1"]', { timeout: 10000 }));
+      await page.click('[data-focus="profile-1"]');
+      await step(page, 'rows for the chosen profile', () => page.waitForFunction(() => !document.querySelector('.layer') && document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 10000 }));
+      // Switching again from Postavke: the rows already on screen are drawn again
+      await page.evaluate(() => document.querySelectorAll('.shelf').forEach((n) => { n.dataset.old = '1'; }));
+      await page.evaluate(() => [...document.querySelectorAll('nav button, .rail button')].find((b) => b.textContent.trim() === 'Postavke').click());
+      await step(page, 'Promijeni profil', () => page.click('[data-focus="profile-switch"]', { timeout: 10000 }));
+      await step(page, 'picker', () => page.click('[data-focus="profile-0"]', { timeout: 10000 }));
+      await step(page, 'rows drawn again after the switch', () => page.waitForFunction(() => !document.querySelector('.shelf[data-old]') && document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 10000 }));
+      assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('luma-tv:v1:settings')).profile), 'main');
+      assert.deepStrictEqual(errors, [], 'no script errors');
+      await ctx.close();
     });
 
     assert.deepStrictEqual([...new Set(missing)], [], 'every file the app asks for exists');
