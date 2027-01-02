@@ -6,8 +6,8 @@ android {
         applicationId 'io.github.ivegoie.lumatv'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '0.4.1'
+        versionCode 6
+        versionName '0.4.2'
         // -Pdevtools builds a copy whose page can be inspected over adb; the published APK is built without it.
         buildConfigField 'boolean', 'DEVTOOLS', project.hasProperty('devtools') ? 'true' : 'false'
     }

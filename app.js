@@ -1358,6 +1358,7 @@
   ['mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){autoplay.reset();},{passive:true});});['mousemove','mousedown','touchstart'].forEach(function(type){document.addEventListener(type,function(){if(!stopSaver())idleReset();},{passive:true});});idleReset();
   document.addEventListener('keydown',function(){autoplay.reset();},true);document.addEventListener('keydown',function(e){if(introOn||keysHeld||stopSaver()){e.preventDefault();e.stopPropagation();return;}idleReset();if([13,37,38,39,40].indexOf(e.keyCode)>=0)metrics.input(e.timeStamp);
     var code=e.keyCode||e.which,editing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+    if(e.key==='MediaRewind'||nativeLevel&&code===227)code=412;else if(e.key==='MediaFastForward'||nativeLevel&&code===228)code=417; // Android TV's WebView sends ◀◀ ▶▶ with its own numbers
     if(code>=48&&code<=57)eggDigit(String(code-48));else if(code>=96&&code<=105)eggDigit(String(code-96));
     // Full-screen trailer covers the page: the first key only brings the page back. OK still opens the title, media keys still control the trailer.
     if(heroTrailerFull()&&[13,32,415,19,179,10252,413].indexOf(code)<0){e.preventDefault();e.stopPropagation();stopHeroTrailer();return;}

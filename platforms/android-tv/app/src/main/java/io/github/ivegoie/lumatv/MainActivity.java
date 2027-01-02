@@ -28,6 +28,8 @@ import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -80,6 +82,10 @@ public final class MainActivity extends Activity {
                 return !("https".equals(url.getScheme()) && "ivegoie.github.io".equals(url.getHost()) && url.getPath()!=null && url.getPath().startsWith("/luma-tv/"));
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) { if(request.isForMainFrame()) showError(); }
+            // A 404 or 503 page (GitHub Pages mid-deploy) has no way back: the same retry panel as an offline start.
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) { if(request.isForMainFrame()&&response.getStatusCode()>=400) showError(); }
+            // The page's process died (often memory on small TVs): a fresh WebView instead of the whole app closing.
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) { restart(); return true; }
         });
         root.addView(web, new LinearLayout.LayoutParams(-1,-1)); setContentView(root);
         web.loadUrl(startUrl(getIntent())); web.requestFocus();
@@ -179,6 +185,9 @@ public final class MainActivity extends Activity {
             if(BuildConfig.DEVTOOLS) { android.database.Cursor mine=resolver.query(rows,new String[]{TvContract.WatchNextPrograms.COLUMN_TITLE,TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,TvContract.WatchNextPrograms.COLUMN_INTENT_URI},null,null,null); StringBuilder seen=new StringBuilder(); if(mine!=null){ while(mine.moveToNext()) seen.append(mine.getString(0)).append(" @").append(mine.getInt(1)).append(" ").append(mine.getString(2)).append(" | "); mine.close(); } android.util.Log.i("LUMA","watch next: "+seen); }
         } catch(Exception problem) { if(BuildConfig.DEVTOOLS) android.util.Log.w("LUMA","watch next failed",problem); } // a TV without this list (or without the permission) simply shows nothing
     }
+    private void restart() {
+        root.removeView(web); web.destroy(); web=null; recreate();
+    }
     private void showError() {
         if(errorPanel!=null) return;
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(80,80,80,80);
@@ -191,7 +200,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() { if(errorPanel!=null) finish(); else key(27); }
     @Override public boolean onKeyDown(int code,KeyEvent event) {
-        if(errorPanel==null){switch(code){case KeyEvent.KEYCODE_MEDIA_PLAY:key(415);return true;case KeyEvent.KEYCODE_MEDIA_PAUSE:key(19);return true;case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:key(179);return true;case KeyEvent.KEYCODE_MEDIA_STOP:key(413);return true;default:break;}}
+        if(errorPanel==null){switch(code){case KeyEvent.KEYCODE_MEDIA_PLAY:key(415);return true;case KeyEvent.KEYCODE_MEDIA_PAUSE:key(19);return true;case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:key(179);return true;case KeyEvent.KEYCODE_MEDIA_STOP:key(413);return true;case KeyEvent.KEYCODE_MEDIA_REWIND:key(412);return true;case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:key(417);return true;default:break;}}
         return super.onKeyDown(code,event);
     }
     @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
