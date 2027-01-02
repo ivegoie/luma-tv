@@ -6785,7 +6785,7 @@
     }
     if (id === 'kids' && dubList) {
       var dubbed = dubList.filter(function (m) {
-        return m._tvDub && experience.rating(m) !== -1;
+        return m._tvDub && experience.rating(m) !== -1 && (!kidsOnly() || kidSafe(m));
       });
       dubbed.forEach(function (m) {
         m._dub = dubTags(m._tvDub);

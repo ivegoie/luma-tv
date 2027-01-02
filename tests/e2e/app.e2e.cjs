@@ -27,6 +27,12 @@ function meta(type, id) {
   if (type === 'series') out.videos = [1, 2, 3].map((n) => ({ id: id + ':1:' + n, season: 1, episode: n, title: 'Epizoda ' + n, released: '2020-01-0' + n + 'T00:00:00.000Z' }));
   return out;
 }
+// The first title of the shipped dub-hr.json: a ready English file and a Croatian dub TorBox must fetch first.
+const DUBBED_ID = new RegExp('/' + require('../../dub-hr.json').items[0].id + '\\b');
+const DUBBED = { streams: [
+  { name: 'Torrentio\n1080p [TB+]', title: 'Film.2018.1080p.BluRay.x264.AAC\n👤 60 💾 2 GB\n🇬🇧', url: 'https://video.test/en.mp4', behaviorHints: { filename: 'Film.2018.1080p.BluRay.x264.AAC.mp4' } },
+  { name: 'Torrentio\n1080p [TB download]', title: 'Film.(2018).1080p.crtani.film.hrvatski.sink\n👤 4 💾 1.6 GB\n🇭🇷', url: 'https://video.test/hr.mp4', behaviorHints: { filename: 'Film.2018.1080p.hrvatski.sink.mp4' } }
+] };
 const STREAMS = { streams: [
   { name: 'Torrentio\n1080p [TB+]', title: 'Film.2024.1080p.WEB-DL.x264.AAC\n💾 2.1 GB', url: 'https://video.test/a.mp4', behaviorHints: { filename: 'Film.2024.1080p.WEB-DL.x264.AAC.mp4' } },
   { name: 'Torrentio\n720p [TB+]', title: 'Film.2024.720p.WEB-DL.x264.AAC\n💾 1.0 GB', url: 'https://video.test/b.mp4', behaviorHints: { filename: 'Film.2024.720p.WEB-DL.x264.AAC.mp4' } },
@@ -53,7 +59,7 @@ async function answer(route) {
     return route.fulfill({ status: 404, body: '' });
   }
   if (url.hostname === 'torrentio.strem.fun' && /\/manifest\.json$/.test(url.pathname)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: 'com.stremio.torrentio.addon', version: '0.0.15', name: 'Torrentio', resources: ['stream'], types: ['movie', 'series'], idPrefixes: ['tt'], catalogs: [] }) });
-  if (url.hostname === 'torrentio.strem.fun' && /\/stream\//.test(url.pathname)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(STREAMS) });
+  if (url.hostname === 'torrentio.strem.fun' && /\/stream\//.test(url.pathname)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(DUBBED_ID.test(url.pathname) ? DUBBED : STREAMS) });
   if (url.hostname === 'video.test') {
     const range = /bytes=(\d+)-(\d*)/.exec(req.headers()['range'] || '');
     if (!range) return route.fulfill({ status: 200, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' }, body: CLIP });
@@ -216,6 +222,19 @@ test('app in a browser', async (t) => {
       await page.keyboard.press('Escape');
       await step(page, 'Moja lista is empty and still shown', () => page.waitForSelector('.empty-state [data-focus="saved-search"]', { timeout: 10000 }));
       assert.ok(await page.evaluate(() => !document.querySelector('.layer')), 'no layer left open');
+      assert.deepStrictEqual(errors, [], 'no script errors');
+      await ctx.close();
+    });
+
+    await t.test('Djeca: Sinkronizirani crtići, played dubbed', async () => {
+      const { ctx, page, errors } = await open(browser, { viewport: { width: 1920, height: 1080 }, userAgent: TV });
+      await page.evaluate(() => [...document.querySelectorAll('nav button, .rail button')].find((b) => /Djeca/.test(b.textContent + b.getAttribute('aria-label'))).click());
+      await step(page, 'the dubbed row with HRV cards', () => page.waitForFunction(() => [...document.querySelectorAll('.shelf')].some((s) => /Sinkronizirani crtići/.test(s.textContent) && s.querySelector('.dub-badge')), null, { timeout: 15000 }));
+      await page.evaluate(() => [...document.querySelectorAll('.shelf')].find((s) => /Sinkronizirani crtići/.test(s.textContent)).querySelector('.card').focus());
+      await page.keyboard.press('Enter');
+      await step(page, 'details', () => page.waitForFunction(() => document.activeElement && document.activeElement.dataset.focus === 'detail-play', null, { timeout: 10000 }));
+      await page.keyboard.press('Enter');
+      await step(page, 'the Croatian dub plays, not the ready English file', () => page.waitForFunction(() => { const v = document.querySelector('.layer.player video'); return v && /hr\.mp4/.test(v.currentSrc || v.src); }, null, { timeout: 15000 }));
       assert.deepStrictEqual(errors, [], 'no script errors');
       await ctx.close();
     });
