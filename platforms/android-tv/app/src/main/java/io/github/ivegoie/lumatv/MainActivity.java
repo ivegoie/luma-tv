@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setMediaPlaybackRequiresUserGesture(false);
         // Chromecast/Google TV user agents lack "TV"; the frontend needs it to pick its light TV mode.
-        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/4"); // the number tells the page which native requests this build understands
+        settings.setUserAgentString(settings.getUserAgentString()+" LumaAndroidTV/5"); // the number tells the page which native requests this build understands
         settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebChromeClient(new WebChromeClient() {

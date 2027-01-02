@@ -826,7 +826,7 @@
   function stopSaver(){if(!saver)return false;clearInterval(saver.timer);saver.node.remove();saver=null;idleReset();return true;}
   // Shown once on a device, right after its first profile is made: what a newcomer needs to know, in three short screens.
   // The first Android build only said "LumaAndroidTV"; later ones add the level of native requests they understand.
-  var NATIVE_LATEST=4,nativeMatch=/LumaAndroidTV(?:\/(\d+))?/.exec(navigator.userAgent),nativeLevel=nativeMatch?Number(nativeMatch[1])||1:0,watchNextSent='';
+  var NATIVE_LATEST=5,nativeMatch=/LumaAndroidTV(?:\/(\d+))?/.exec(navigator.userAgent),nativeLevel=nativeMatch?Number(nativeMatch[1])||1:0,watchNextSent='';
   // The Android app cannot learn about a newer build by itself; the page knows which one is the latest and says so, at most once a day.
   function openUpdate(){var layer=pushLayer('confirm','Nova verzija aplikacije');append(layer.body,el('p','','Izašla je novija ChillDuck aplikacija za ovaj televizor'));
     var now=nativeLevel>=3?button('Nadogradi sada',function(){popLayer();tellNative({do:'update'});toast('Preuzimam novu verziju…');},'primary','update-now'):null,later=button('Kasnije',popLayer,now?'quiet':'primary','update-later');if(now)append(layer.body,now);
