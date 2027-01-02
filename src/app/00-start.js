@@ -179,6 +179,7 @@
       .join(', ');
   }
   function dubFor(meta) {
+    if (meta && meta._dub) return DUB_ORDER; // opened from a row of dubbed titles: the dubbed source first
     return config.kidsDub &&
       meta &&
       (meta.genres || []).some(function (g) {

@@ -90,3 +90,25 @@ test('for children: family, kids or dubbed, never horror, thriller, crime or war
   assert.strictEqual(V.kidSafe({ genres: ['Thriller'], _dub: true }), false);
   assert.strictEqual(V.kidSafe(null), false);
 });
+
+test('dubbed cartoons: a requested dub beats a ready English file, and more seeders start sooner', () => {
+  const E = require('../experience.js');
+  const mk = (name, title, file) => ({ addon: 'Torrentio', plan: { kind: 'url' }, stream: { name: 'Torrentio\n' + name, title, url: 'https://x/' + file, behaviorHints: { filename: file } } });
+  const entries = [
+    mk('1080p [TB+]', 'Grinch.2018.1080p.BluRay.x264.AAC\n👤 50 💾 2 GB\n🇬🇧', 'en.mp4'),
+    mk('1080p [TB download]', 'Grinch.(2018).1080p.hrvatski.sink\n👤 1 💾 1.6 GB\n🇭🇷', 'hr1.mp4'),
+    mk('1080p [TB download]', 'Grinch.(2018).1080p.hrvatski.sink\n👤 8 💾 1.6 GB\n🇭🇷', 'hr8.mp4')
+  ];
+  assert.deepStrictEqual(E.rank(entries, { dub: ['hr', 'bs', 'sr'] }).map((e) => e.stream.behaviorHints.filename), ['hr8.mp4', 'hr1.mp4', 'en.mp4']);
+  assert.strictEqual(E.rank(entries, {})[0].stream.behaviorHints.filename, 'en.mp4', 'without a dub asked for, the ready file first');
+});
+
+test('the shipped dubbed list: every title has a seeded dubbed torrent a TV plays', () => {
+  const list = require('../dub-hr.json');
+  assert.ok(list.items.length >= 50, 'a real list');
+  for (const m of list.items) {
+    assert.ok(/^tt\d+$/.test(m.id), m.name);
+    assert.ok(m.seeds >= list.minSeeds, m.name + ' has enough seeders');
+    assert.ok(Array.isArray(m.dub) && m.dub.length, m.name + ' says which dub');
+  }
+});

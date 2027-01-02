@@ -69,7 +69,7 @@
     function cost(entry){if(costs.has(entry))return costs.get(entry);var text=streamText(entry.stream),cost=entry.plan.kind==='torrent'?100:0,codecs=audioCodecs(entry.stream);if(entry.stream.behaviorHints&&entry.stream.behaviorHints.notWebReady)cost+=8;
       if(sourceIssue(entry.stream,options))cost+=500;
       // Torrentio marks a file TorBox already holds "[TB+]" and one it would first have to download "[TB download]": that one cannot start now.
-      if(/\[[A-Z]{2,3} download\]/i.test(String(entry.stream.name||'')))cost+=200;
+      if(/\[[A-Z]{2,3} download\]/i.test(String(entry.stream.name||''))){var seeds=/\uD83D\uDC64\s*(\d+)/.exec(String(entry.stream.title||entry.stream.description||''));cost+=200+(seeds?Math.max(0,10-Number(seeds[1]))*4:40);} // to download first: the more seeders, the sooner it starts
       var dubs=[].concat(options.dub||[]);if(dubs.length){var spoken=dubbedIn(entry.stream,dubs),choice=-1;dubs.forEach(function(d,i){if(choice<0&&spoken.indexOf(d)>=0)choice=i;});cost+=choice<0?1000:choice*20;} // a requested dub outranks quality; with none available the order is unchanged
       if(codecs.length&&options.canPlay&&!codecs.some(function(codec){return canPlay('audio/mp4; codecs="'+codec+'"')||(codec==='opus'&&canPlay('audio/webm; codecs="opus"'))||(codec==='flac'&&canPlay('audio/flac'));}))cost+=60;
       var verdict=options.health?healthVerdict(options.health[healthKey(entry.stream,options.tv)]):0;if(verdict>0)cost-=30;else if(verdict<0)cost+=400; // what other devices found

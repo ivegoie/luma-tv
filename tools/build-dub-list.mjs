@@ -1,6 +1,6 @@
 // Builds dub-hr.json: children's and animated titles for which a Croatian, Bosnian or Serbian dubbed source is publicly listed.
-// LUMA shows these on the Djeca page when the viewer asks for Croatian dubbing (and only after the device has confirmed a
-// playable dubbed source in the viewer's own addons).
+// tools/check-dub-sources.mjs then keeps only titles with a seeded dubbed torrent a TV can play. ChillDuck shows them on Djeca
+// as "Sinkronizirani crtići", and all of Djeca when the viewer asks for Croatian dubbing.
 //
 //   node tools/build-dub-list.mjs         top up: check only titles never checked before, keep what is already listed
 //   node tools/build-dub-list.mjs --all   start over: check every title again and replace the list

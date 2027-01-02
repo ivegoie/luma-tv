@@ -14,6 +14,7 @@
           var full = C.cleanMeta(data.meta, a.url);
           if (full && C.key(full) === C.key(meta)) {
             recommendations.enrich(full);
+            if (meta._dub) full._dub = meta._dub;
             return full;
           }
           return next(i + 1);

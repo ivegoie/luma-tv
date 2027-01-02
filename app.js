@@ -179,6 +179,7 @@
       .join(', ');
   }
   function dubFor(meta) {
+    if (meta && meta._dub) return DUB_ORDER; // opened from a row of dubbed titles: the dubbed source first
     return config.kidsDub &&
       meta &&
       (meta.genres || []).some(function (g) {
@@ -6416,7 +6417,7 @@
     var st = dubState();
     return st.run
       ? (dubList || []).filter(function (m) {
-          return !st.seen[m.id] && !dubSkip[m.id];
+          return !m._tvDub && !st.seen[m.id] && !dubSkip[m.id];
         })
       : [];
   }
@@ -6556,15 +6557,20 @@
               return m && /^tt\d+$/.test(m.id);
             })
             .slice(0, 1500);
+          var checkedAhead = Object.create(null);
+          raw.forEach(function (m) {
+            if (m.seeds > 0) checkedAhead[m.id] = Array.isArray(m.dub) && m.dub.length ? m.dub : ['hr'];
+          });
           dubList = C.uniqueMetas(raw, 'luma:dub');
           dubList.forEach(function (m) {
+            if (checkedAhead[m.id]) m._tvDub = checkedAhead[m.id];
             if (!m.background) m.background = 'https://images.metahub.space/background/medium/' + m.id + '/img';
           });
         },
         function () {
           dubFailed = Date.now();
           setTimeout(function () {
-            if (config.kidsDub && !dubList) {
+            if ((config.kidsDub || state.page === 'kids') && !dubList) {
               loadDubList();
             }
           }, 31000);
@@ -6593,10 +6599,10 @@
     }
     var checked = dubState(),
       confirmed = dubList.filter(function (m) {
-        return checked.ok[m.id];
+        return m._tvDub || checked.ok[m.id];
       });
     confirmed.forEach(function (m) {
-      m._dub = dubTags(checked.ok[m.id]);
+      m._dub = dubTags(checked.ok[m.id] || m._tvDub);
     });
     dubStrip(content);
     dubKick();
@@ -6714,7 +6720,10 @@
       renderDubbed(screen);
       return;
     }
-    if (state.page === 'kids') screen.classList.add('kids-screen');
+    if (state.page === 'kids') {
+      screen.classList.add('kids-screen');
+      loadDubList();
+    }
     var id = state.page,
       page = genrePages[id],
       cache = genrePageRows(id),
@@ -6773,6 +6782,15 @@
     var listed = [];
     function add(row, key) {
       if (row._load || row.items.length) listed.push([row, key]);
+    }
+    if (id === 'kids' && dubList) {
+      var dubbed = dubList.filter(function (m) {
+        return m._tvDub && experience.rating(m) !== -1;
+      });
+      dubbed.forEach(function (m) {
+        m._dub = dubTags(m._tvDub);
+      });
+      add({ title: 'Sinkronizirani crtići', items: dubbed }, 'dubbed');
     }
     if (model.preferredGenres.length) add({ title: 'Preporučeno za tebe', items: model.recommended }, 'recommended');
     rows.filter(top).forEach(function (row, i) {
@@ -7048,6 +7066,7 @@
           var full = C.cleanMeta(data.meta, a.url);
           if (full && C.key(full) === C.key(meta)) {
             recommendations.enrich(full);
+            if (meta._dub) full._dub = meta._dub;
             return full;
           }
           return next(i + 1);
