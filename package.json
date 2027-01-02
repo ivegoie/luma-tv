@@ -16,7 +16,9 @@
   },
   "devDependencies": {
     "eslint": "^9.39.5",
+    "espree": "^11.2.0",
     "globals": "^17.15.1",
-    "playwright-core": "^1.56.1"
+    "playwright-core": "^1.56.1",
+    "terser": "^5.51.4"
   }
 }

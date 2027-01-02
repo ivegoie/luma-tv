@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright-core');
 
-const ROOT = path.resolve(__dirname, '..', '..');
+const ROOT = path.resolve(__dirname, '..', '..', process.env.SITE_DIR || ''); // SITE_DIR=_site tests the published build
 const APP = 'http://app.test/';
 const CATALOG = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/';
 const POOL = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'pool.json'), 'utf8'));
