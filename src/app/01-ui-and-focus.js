@@ -26,19 +26,8 @@
     return JSON.stringify([bookmarks, history, config.profile]);
   }
   function latestProgress(meta) {
-    var entries = Object.keys(history)
-      .map(function (k) {
-        return history[k];
-      })
-      .filter(function (h) {
-        return h && h.meta && C.key(h.meta) === C.key(meta);
-      });
-    entries.sort(function (a, b) {
-      return b.at - a.at;
-    });
-    var h = entries[0];
-    return h && h.time > 0 && !(h.duration > 0 && h.time >= h.duration * 0.9) ? h : null;
-  } // the newest decides: finished or in the credits is not resumed
+    return V.latestProgress(history, meta);
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);

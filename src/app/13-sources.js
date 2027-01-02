@@ -473,45 +473,5 @@
   }
 
   function episodeForPlay(meta, resumeId) {
-    var last =
-      !resumeId &&
-      Object.keys(history)
-        .map(function (k) {
-          return history[k];
-        })
-        .filter(function (h) {
-          return h && h.meta && C.key(h.meta) === C.key(meta);
-        })
-        .sort(function (a, b) {
-          return b.at - a.at;
-        })[0];
-    if (last && last.done) {
-      var after = E.nextEpisode(meta, last.videoId);
-      if (after) return after;
-    } // watched to the end (saved at 0:00): the next one
-    var selected = resumeId || (last || {}).videoId,
-      ordered = meta.videos
-        .filter(function (e) {
-          return (
-            Number(e.season) > 0 &&
-            Number(e.episode) > 0 &&
-            e.available !== false &&
-            (!e.released || !isFinite(Date.parse(e.released)) || Date.parse(e.released) <= Date.now())
-          );
-        })
-        .slice()
-        .sort(function (a, b) {
-          return Number(a.season) - Number(b.season) || Number(a.episode) - Number(b.episode);
-        }),
-      resume = ordered.find(function (e) {
-        return e.id === selected;
-      });
-    var exact =
-      selected &&
-      meta.videos.find(function (e) {
-        return e.id === selected;
-      });
-    if (exact) return exact;
-    if (resume) return resume;
-    return ordered[0] || null;
+    return V.episodeForPlay(meta, history, resumeId);
   }

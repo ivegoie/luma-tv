@@ -7,6 +7,7 @@
     T = window.LumaTrailers,
     M = window.LumaMotion,
     R = window.LumaRecommendations,
+    V = window.LumaViewing,
     E = window.LumaExperience,
     app = document.getElementById('app'),
     overlay = document.getElementById('overlay');
@@ -83,15 +84,7 @@
     return !!profile().kids;
   }
   function kidSafe(meta) {
-    if (!meta) return false;
-    var keys = (meta.genres || []).map(R.genreKey);
-    if (
-      keys.some(function (k) {
-        return /^(horror|thriller|crime|war|warpolitics)$/.test(k);
-      })
-    )
-      return false;
-    return !!meta._dub || keys.indexOf('family') >= 0 || keys.indexOf('kids') >= 0;
+    return V.kidSafe(meta);
   }
   // A profile wears a ready-made duck (avatar) or, with `own` on, the one its viewer put together (duck); that one is kept when another is picked.
   function look(p) {

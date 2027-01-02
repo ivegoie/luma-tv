@@ -20,15 +20,10 @@
   }
   // Saved and uploaded titles keep no episode list: details and play always fetch the full title, and a series' list is tens of KB.
   function slimMeta(m) {
-    return m && m.videos && m.videos.length ? Object.assign({}, m, { videos: [] }) : m;
+    return V.slimMeta(m);
   }
   function slimHistory(h) {
-    var out = {};
-    Object.keys(h || {}).forEach(function (k) {
-      var e = h[k];
-      out[k] = e && e.meta ? Object.assign({}, e, { meta: slimMeta(e.meta) }) : e;
-    });
-    return out;
+    return V.slimHistory(h);
   }
   // Another device saved this profile since this one last read it: its history, list and seen marks are merged in before pushing again.
   function mergeRemote(p, row) {
@@ -37,27 +32,15 @@
       hk = keyFor(p, 'history'),
       bk = keyFor(p, 'bookmarks'),
       sk = keyFor(p, 'seen');
-    var local = active ? history : store.read(hk, {}) || {},
-      remote = d.history && typeof d.history === 'object' && !Array.isArray(d.history) ? d.history : {};
-    Object.keys(remote).forEach(function (k) {
-      var r = remote[k],
-        l = local[k];
-      if (r && (!l || (Number(r.at) || 0) > (Number(l.at) || 0))) local[k] = r;
-    });
-    store.write(hk, local);
-    var list = active ? bookmarks : store.read(bk, []) || [];
-    (Array.isArray(d.bookmarks) ? d.bookmarks : []).forEach(function (m) {
-      if (
-        m &&
-        !list.some(function (x) {
-          return C.key(x) === C.key(m);
-        })
-      )
-        list.push(m);
-    });
-    store.write(bk, list.slice(0, 150));
-    if (d.seen && typeof d.seen === 'object' && !Array.isArray(d.seen))
-      store.write(sk, Object.assign({}, d.seen, store.read(sk, {}) || {}));
+    var h = V.mergeHistory(active ? history : store.read(hk, {}), d.history),
+      b = V.mergeBookmarks(active ? bookmarks : store.read(bk, []), d.bookmarks);
+    if (active) {
+      history = h;
+      bookmarks = b;
+    }
+    store.write(hk, h);
+    store.write(bk, b);
+    store.write(sk, V.mergeSeen(store.read(sk, {}) || {}, d.seen));
   }
   var staleTries = 0;
   function pushProfile(other, done) {

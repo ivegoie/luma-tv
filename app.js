@@ -7,6 +7,7 @@
     T = window.LumaTrailers,
     M = window.LumaMotion,
     R = window.LumaRecommendations,
+    V = window.LumaViewing,
     E = window.LumaExperience,
     app = document.getElementById('app'),
     overlay = document.getElementById('overlay');
@@ -83,15 +84,7 @@
     return !!profile().kids;
   }
   function kidSafe(meta) {
-    if (!meta) return false;
-    var keys = (meta.genres || []).map(R.genreKey);
-    if (
-      keys.some(function (k) {
-        return /^(horror|thriller|crime|war|warpolitics)$/.test(k);
-      })
-    )
-      return false;
-    return !!meta._dub || keys.indexOf('family') >= 0 || keys.indexOf('kids') >= 0;
+    return V.kidSafe(meta);
   }
   // A profile wears a ready-made duck (avatar) or, with `own` on, the one its viewer put together (duck); that one is kept when another is picked.
   function look(p) {
@@ -496,19 +489,8 @@
     return JSON.stringify([bookmarks, history, config.profile]);
   }
   function latestProgress(meta) {
-    var entries = Object.keys(history)
-      .map(function (k) {
-        return history[k];
-      })
-      .filter(function (h) {
-        return h && h.meta && C.key(h.meta) === C.key(meta);
-      });
-    entries.sort(function (a, b) {
-      return b.at - a.at;
-    });
-    var h = entries[0];
-    return h && h.time > 0 && !(h.duration > 0 && h.time >= h.duration * 0.9) ? h : null;
-  } // the newest decides: finished or in the credits is not resumed
+    return V.latestProgress(history, meta);
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -2469,15 +2451,10 @@
   }
   // Saved and uploaded titles keep no episode list: details and play always fetch the full title, and a series' list is tens of KB.
   function slimMeta(m) {
-    return m && m.videos && m.videos.length ? Object.assign({}, m, { videos: [] }) : m;
+    return V.slimMeta(m);
   }
   function slimHistory(h) {
-    var out = {};
-    Object.keys(h || {}).forEach(function (k) {
-      var e = h[k];
-      out[k] = e && e.meta ? Object.assign({}, e, { meta: slimMeta(e.meta) }) : e;
-    });
-    return out;
+    return V.slimHistory(h);
   }
   // Another device saved this profile since this one last read it: its history, list and seen marks are merged in before pushing again.
   function mergeRemote(p, row) {
@@ -2486,27 +2463,15 @@
       hk = keyFor(p, 'history'),
       bk = keyFor(p, 'bookmarks'),
       sk = keyFor(p, 'seen');
-    var local = active ? history : store.read(hk, {}) || {},
-      remote = d.history && typeof d.history === 'object' && !Array.isArray(d.history) ? d.history : {};
-    Object.keys(remote).forEach(function (k) {
-      var r = remote[k],
-        l = local[k];
-      if (r && (!l || (Number(r.at) || 0) > (Number(l.at) || 0))) local[k] = r;
-    });
-    store.write(hk, local);
-    var list = active ? bookmarks : store.read(bk, []) || [];
-    (Array.isArray(d.bookmarks) ? d.bookmarks : []).forEach(function (m) {
-      if (
-        m &&
-        !list.some(function (x) {
-          return C.key(x) === C.key(m);
-        })
-      )
-        list.push(m);
-    });
-    store.write(bk, list.slice(0, 150));
-    if (d.seen && typeof d.seen === 'object' && !Array.isArray(d.seen))
-      store.write(sk, Object.assign({}, d.seen, store.read(sk, {}) || {}));
+    var h = V.mergeHistory(active ? history : store.read(hk, {}), d.history),
+      b = V.mergeBookmarks(active ? bookmarks : store.read(bk, []), d.bookmarks);
+    if (active) {
+      history = h;
+      bookmarks = b;
+    }
+    store.write(hk, h);
+    store.write(bk, b);
+    store.write(sk, V.mergeSeen(store.read(sk, {}) || {}, d.seen));
   }
   var staleTries = 0;
   function pushProfile(other, done) {
@@ -4013,19 +3978,10 @@
   }
   function continueRow() {
     var progress = {},
-      newest = {},
-      items = Object.keys(history)
-        .sort(function (a, b) {
-          return history[b].at - history[a].at;
-        })
-        .map(function (key) {
-          var h = history[key];
-          if (!h || !h.meta) return null;
-          var t = C.key(h.meta);
-          if (newest[t]) return null;
-          newest[t] = true;
-          if (!(h.cloud ? h.time > 0 && !(h.duration > 0 && h.time >= h.duration * 0.9) : C.resumePoint(h, h.duration)))
-            return null;
+      items = V.continueEntries(history, function (h) {
+        return C.resumePoint(h, h.duration);
+      })
+        .map(function (h) {
           var meta = C.cleanMeta(h.meta);
           if (
             !meta ||
@@ -8053,47 +8009,7 @@
   }
 
   function episodeForPlay(meta, resumeId) {
-    var last =
-      !resumeId &&
-      Object.keys(history)
-        .map(function (k) {
-          return history[k];
-        })
-        .filter(function (h) {
-          return h && h.meta && C.key(h.meta) === C.key(meta);
-        })
-        .sort(function (a, b) {
-          return b.at - a.at;
-        })[0];
-    if (last && last.done) {
-      var after = E.nextEpisode(meta, last.videoId);
-      if (after) return after;
-    } // watched to the end (saved at 0:00): the next one
-    var selected = resumeId || (last || {}).videoId,
-      ordered = meta.videos
-        .filter(function (e) {
-          return (
-            Number(e.season) > 0 &&
-            Number(e.episode) > 0 &&
-            e.available !== false &&
-            (!e.released || !isFinite(Date.parse(e.released)) || Date.parse(e.released) <= Date.now())
-          );
-        })
-        .slice()
-        .sort(function (a, b) {
-          return Number(a.season) - Number(b.season) || Number(a.episode) - Number(b.episode);
-        }),
-      resume = ordered.find(function (e) {
-        return e.id === selected;
-      });
-    var exact =
-      selected &&
-      meta.videos.find(function (e) {
-        return e.id === selected;
-      });
-    if (exact) return exact;
-    if (resume) return resume;
-    return ordered[0] || null;
+    return V.episodeForPlay(meta, history, resumeId);
   }
   // The last five searches of this profile, kept on the device; a search counts once Traži is pressed or a result is opened.
   function recentSearches() {

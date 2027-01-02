@@ -610,19 +610,10 @@
   }
   function continueRow() {
     var progress = {},
-      newest = {},
-      items = Object.keys(history)
-        .sort(function (a, b) {
-          return history[b].at - history[a].at;
-        })
-        .map(function (key) {
-          var h = history[key];
-          if (!h || !h.meta) return null;
-          var t = C.key(h.meta);
-          if (newest[t]) return null;
-          newest[t] = true;
-          if (!(h.cloud ? h.time > 0 && !(h.duration > 0 && h.time >= h.duration * 0.9) : C.resumePoint(h, h.duration)))
-            return null;
+      items = V.continueEntries(history, function (h) {
+        return C.resumePoint(h, h.duration);
+      })
+        .map(function (h) {
           var meta = C.cleanMeta(h.meta);
           if (
             !meta ||
