@@ -1063,7 +1063,7 @@ html:not(.tv-lite) .maker-side .maker-save{background:#f5f5f7;color:#111}
 .rail-arrow.is-prev{left:0}.rail-arrow.is-next{right:0}
 .rail-arrow:before{content:'';width:.8rem;height:.8rem;border:solid currentColor;border-width:0 .18rem .18rem 0;transform:rotate(-45deg)}
 .rail-arrow.is-prev:before{transform:rotate(135deg)}
-.shelf:hover .rail-arrow{opacity:1}
+.shelf:hover .rail-arrow{opacity:1}.shelf.at-start .rail-arrow.is-prev,.shelf.at-end .rail-arrow.is-next{opacity:0;pointer-events:none}
 }
 @media(max-width:600px){.rail-arrow{display:none!important}}
 /* One press on Play: the source is chosen behind the film's own picture, never as a list scrolling by. */

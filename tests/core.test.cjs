@@ -74,3 +74,4 @@ test('short videos resume beyond their midpoint',()=>{assert.equal(C.resumePoint
 test('times over an hour read as hours, minutes and seconds',()=>{
   assert.deepEqual([0,61,3599,3600,7560].map(C.formatTime),['0:00','1:01','59:59','1:00:00','2:06:00']);
 });
+test('one failed write does not hide what storage already holds',()=>{const map=new Map([['luma-tv:v1:settings','{"a":1}']]);const s=C.storageAdapter({setItem(k,v){if(k.endsWith('big'))throw new Error('quota');map.set(k,v);},getItem:k=>map.get(k)??null,removeItem:k=>map.delete(k)});s.write('big',[1]);assert.equal(s.available(),false);assert.deepEqual(s.read('settings',null),{a:1});assert.deepEqual(s.read('big',[]),[1]);});

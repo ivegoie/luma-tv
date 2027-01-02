@@ -44,7 +44,7 @@ async function imdbIds(kind: Kind, ids: number[]): Promise<Map<number, string>> 
   for (let i = 0; i < missing.length; i += 8) {
     await Promise.all(missing.slice(i, i + 8).map(async (id) => {
       const ext = await tmdb(`/${t}/${id}/external_ids`, {}, 30 * 86400_000).catch(() => undefined);
-      if (ext === undefined) return; // TMDB did not answer: asked again next time
+      if (ext === undefined) { (out as any).partial = true; return; } // TMDB did not answer: asked again next time
       const imdb = ext && typeof ext.imdb_id === "string" && /^tt\d+$/.test(ext.imdb_id) ? ext.imdb_id : "";
       out.set(id, imdb);
       if (imdb) { known.set(key(id), imdb); found.push({ key: key(id), imdb }); } // a title without one yet may get one later
@@ -62,7 +62,9 @@ async function catalog(kind: Kind, id: string, extra: Record<string, string>, la
   const results = (await Promise.all(pages.map((page) => tmdb(query.path, { ...query.params, language: lang, page: String(page) }, extra.search ? 3600_000 : 6 * 3600_000))))
     .flatMap((r) => r && Array.isArray(r.results) ? r.results : []).filter((x) => x && Number.isInteger(x.id) && x.poster_path && !x.adult);
   const ids = await imdbIds(kind, results.map((x) => x.id)), seen = new Set<string>();
-  return results.map((x) => listItem(kind, x, ids.get(x.id) || "")).filter((m) => m.id && !seen.has(m.id) && seen.add(m.id));
+  const metas = results.map((x) => listItem(kind, x, ids.get(x.id) || "")).filter((m) => m.id && !seen.has(m.id) && seen.add(m.id));
+  if ((ids as any).partial) Object.defineProperty(metas, "partial", { value: true }); // not sent; only shortens how long the row is kept
+  return metas;
 }
 
 async function meta(kind: Kind, id: string, lang: string) {
@@ -108,6 +110,7 @@ async function cached<T>(key: string, life: number, make: () => Promise<T>): Pro
   if (data) return data.body as T;
   const body = await make();
   if (body != null && !(Array.isArray(body) && !body.length)) { // an empty row or a missing title is asked again next time
+    if ((body as any).partial) life = Math.min(life, 600); // some titles missing only because TMDB did not answer: kept 10 minutes
     const write = db.from("catalog_cache").upsert({ key, body, until: new Date(Date.now() + life * 1000).toISOString() }).then(async () => {
       if (Math.random() < 0.02) await db.from("catalog_cache").delete().lt("until", new Date().toISOString()); // now and then, drop what expired
     });
@@ -243,7 +246,8 @@ Deno.serve(async (req: Request) => {
   }
   const health = /^\/health\/([^/]+)\.json$/.exec(path);
   if (health) {
-    const title = decodeURIComponent(health[1]);
+    let title = "";
+    try { title = decodeURIComponent(health[1]); } catch { /* broken escape: answered below as a bad title */ }
     if (!TITLE.test(title)) return reply(400, { error: "title" });
     try { return reply(200, await tally(title), 300); } catch (e) { console.error("health", String(e)); return reply(200, { source: {}, subtitle: {} }); }
   }
@@ -261,12 +265,15 @@ Deno.serve(async (req: Request) => {
   if (!TOKEN) return reply(503, { error: "tmdb-token-missing" });
   try {
     if (r.resource === "subtitles") { // a titlovi.com failure is answered empty but not cached, so the next play asks again
-      try { return reply(200, { subtitles: await cached(`${path}?subs`, 86400, () => subtitles(r.kind, r.id)) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
+      try { return reply(200, { subtitles: await cached(`/subtitles/${r.kind}/${r.id}?subs`, 86400, () => subtitles(r.kind, r.id)) }, 3600); } catch (e) { console.error("titlovi", String(e)); return reply(200, { subtitles: [] }); }
     }
     // How long an answer is served from catalog_cache before TMDB is asked again: rows and searches a day, a film a month
     // (its details hardly change), a series two days (new episodes).
     const key = `${path}?${lang}`, day = 86400;
-    if (r.resource === "catalog") return reply(200, { metas: await cached(key, day, () => catalog(r.kind, r.id, r.extra, lang)) }, day);
+    if (r.resource === "catalog") { // an empty row is not kept by browsers either, so it is asked again
+      const metas = await cached(key, day, () => catalog(r.kind, r.id, r.extra, lang));
+      return reply(200, { metas }, !metas.length ? 0 : (metas as any).partial ? 600 : day);
+    }
     const life = r.kind === "movie" ? 30 * day : 2 * day, m = await cached(key, life, () => meta(r.kind, r.id, lang));
     return m ? reply(200, { meta: m }, life) : reply(404, { error: "not-found" });
   } catch (error) {

@@ -45,13 +45,18 @@ export function pick(names: string[], season?: number, episode?: number): string
   if (!subs.length) return null;
   if (season != null && episode != null) {
     const s = String(season), e = String(episode), mark = new RegExp(`(^|[^0-9])(s0?${s}[ ._-]*e0?${e}|0?${s}x0?${e})([^0-9]|$)`, "i");
-    return subs.find((n) => mark.test(n.split("/").pop() || "")) || null;
+    const hits = subs.filter((n) => mark.test(n.split("/").pop() || ""));
+    return hits.find((n) => /\.srt$/i.test(n)) || hits[0] || null; // .srt first: a MicroDVD .sub has no cue times and is refused
   }
   return subs.find((n) => /\.srt$/i.test(n)) || subs[0];
 }
 
 // A real subtitle has cue times; titlovi.com answers a bad request with a short text ("Wrong parameters.").
-export const isSubtitle = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes.subarray(0, 65536)).includes("-->");
+// Its placeholder for unsupported clients is a real but tiny file ("Koristiš plugin koji nije podržan"): refused too.
+export const isSubtitle = (bytes: Uint8Array) => {
+  const head = new TextDecoder("latin1").decode(bytes.subarray(0, 65536));
+  return bytes.byteLength >= 1024 && head.includes("-->") && !/titlovi_titl_plugin_message|kodi\.titlovi\.com/i.test(head);
+};
 
 // The text as UTF-8 without a BOM: titlovi.com files are often Windows-1250 (č, ć, š, ž, đ).
 export function utf8(bytes: Uint8Array): Uint8Array {

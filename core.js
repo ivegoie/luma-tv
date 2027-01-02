@@ -159,7 +159,7 @@
     try { storage.setItem('luma-tv:probe','1'); storage.removeItem('luma-tv:probe'); } catch (_) { available = false; }
     return {
       available:function(){return available;},
-      read:function(k, fallback){try { var value = available ? storage.getItem('luma-tv:v1:'+k) : memory[k]; return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; }},
+      read:function(k, fallback){try { var value = Object.prototype.hasOwnProperty.call(memory,k) ? memory[k] : storage.getItem('luma-tv:v1:'+k); /* a failed write must not hide what is stored: profiles would upload empty copies */ return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; }},
       write:function(k,v){var raw=JSON.stringify(v); memory[k]=raw; try { if(available)storage.setItem('luma-tv:v1:'+k,raw); } catch (_) {available=false;}}
     };
   }

@@ -109,6 +109,8 @@
   // A held arrow repeats, like on a real remote.
   var repeat=null;function stop(){clearTimeout(repeat);repeat=null;[].forEach.call(document.querySelectorAll('.held'),function(n){n.classList.remove('held');});}
   [].forEach.call(document.querySelectorAll('[data-k]'),function(b){var k=b.getAttribute('data-k');
+    if(!b.hasAttribute('data-hold')){b.addEventListener('click',function(){send('key',{k:k});});return;}
+    b.style.touchAction='none';
     b.addEventListener('pointerdown',function(e){e.preventDefault();stop();b.classList.add('held');send('key',{k:k});if(b.hasAttribute('data-hold'))repeat=setTimeout(function again(){send('key',{k:k});repeat=setTimeout(again,140);},420);});
     b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();send('key',{k:k});}});});
   ['pointerup','pointercancel','blur'].forEach(function(type){window.addEventListener(type,stop);});document.addEventListener('contextmenu',function(e){e.preventDefault();});
@@ -120,7 +122,7 @@
       var all=[],n=Math.max(lists[0].length,lists[1].length);for(var i=0;i<n;i++){if(lists[0][i])all.push(lists[0][i]);if(lists[1][i])all.push(lists[1][i]);}
       all=all.filter(function(m){return m&&/^tt\d+$/.test(m.id)&&(m.type==='movie'||m.type==='series')&&m.poster;}).slice(0,12);hint.textContent=all.length?'Dodirni naslov da se otvori na televizoru':'Nema naslova za ovaj upit';
       all.forEach(function(m){var b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');b.type='button';img.src=m.poster;img.alt='';img.onerror=function(){b.remove();};name.textContent=m.name;b.setAttribute('aria-label',m.name);b.appendChild(img);b.appendChild(name);
-        b.addEventListener('click',function(){send('open',{type:m.type,id:m.id});hint.textContent=m.name+' se otvara na televizoru';});found.appendChild(b);});});}
+        b.addEventListener('click',function(){send('open',{type:m.type,id:m.id});hint.textContent=document.getElementById('now').hidden?m.name+' se otvara na televizoru':'Prvo zaustavi film na televizoru';});found.appendChild(b);});});}
   box.addEventListener('input',function(){clearTimeout(typing);typing=setTimeout(look,450);});
   document.getElementById('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(typing);look();if(box.value.trim()){send('text',{text:box.value.trim()});box.blur();}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)connect();else stop();});connect();

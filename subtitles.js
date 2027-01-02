@@ -94,8 +94,8 @@
       x.onload=function(){if(x.status<200||x.status>=300){reject(new Error('Titlovi nisu dostupni.'));return;}try{var bytes=x.response;if(!bytes||bytes.byteLength>2000000)throw new Error('Neispravna datoteka titlova.');var text;
         if(typeof TextDecoder!=='undefined'){var charset=String(encoding||'utf-8').toLowerCase().replace(/^cp(\d+)$/,'windows-$1'),u8=new Uint8Array(bytes);
           if(u8[0]===255&&u8[1]===254)charset='utf-16le';else if(u8[0]===254&&u8[1]===255)charset='utf-16be';else if(u8[0]===239&&u8[1]===187&&u8[2]===191)charset='utf-8';
-          try{text=new TextDecoder(charset).decode(bytes);}catch(_){text=new TextDecoder('utf-8').decode(bytes);}
-          if(text.indexOf('\uFFFD')>=0)text=new TextDecoder('windows-1250').decode(bytes);}
+          if(charset==='utf-8'){try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch(_){text=new TextDecoder('windows-1250').decode(bytes);}} // only invalid UTF-8 is another code page; one stray \uFFFD in a valid file is not
+          else{try{text=new TextDecoder(charset).decode(bytes);}catch(_){text=new TextDecoder('utf-8').decode(bytes);}if(text.indexOf('\uFFFD')>=0)text=new TextDecoder('windows-1250').decode(bytes);}}
         else {var u=new Uint8Array(bytes),raw='';for(var i=0;i<u.length;i++)raw+=String.fromCharCode(u[i]);try{text=decodeURIComponent(escape(raw));}catch(_){text=raw;}}
         resolve(text);
       }catch(e){reject(e);}};

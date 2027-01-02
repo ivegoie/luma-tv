@@ -55,11 +55,11 @@ test('titlovi.com results become subtitle entries for the right episode, a seaso
 });
 test('the file inside an archive is the episode asked for, or the first subtitle',{skip},()=>{
   const names=['__MACOSX/x.srt','Show.S02E06.srt','Show.S02E07.720p.srt','Show.2x17.srt','readme.nfo'];
-  assert.equal(L().pick(names,2,7),'Show.S02E07.720p.srt');assert.equal(L().pick(names,2,17),'Show.2x17.srt');assert.equal(L().pick(names,3,1),null);
+  assert.equal(L().pick(names,2,7),'Show.S02E07.720p.srt');assert.equal(L().pick(names,2,17),'Show.2x17.srt');assert.equal(L().pick(names,3,1),null);assert.equal(L().pick(['Show.S01E02.sub','Show.S01E02.srt'],1,2),'Show.S01E02.srt');
   assert.equal(L().pick(['a.nfo','Film.1999.srt']),'Film.1999.srt');assert.equal(L().pick(['a.nfo']),null);
 });
 test('only a file with cue times counts as a subtitle',{skip},()=>{
-  const b=s=>new TextEncoder().encode(s);assert.equal(L().isSubtitle(b('Wrong parameters.')),false);assert.equal(L().isSubtitle(b('1\r\n00:00:01,000 --> 00:00:02,000\r\nBok\r\n')),true);
+  const b=s=>new TextEncoder().encode(s);assert.equal(L().isSubtitle(b('Wrong parameters.')),false);const cue='1\r\n00:00:01,000 --> 00:00:02,000\r\nBok\r\n\r\n';assert.equal(L().isSubtitle(b(cue.repeat(40))),true);assert.equal(L().isSubtitle(b(cue)),false);assert.equal(L().isSubtitle(b(('1\r\n00:00:01,000 --> 00:00:09,000\r\nKoristiš plugin koji nije podržan. titlovi_titl_plugin_message\r\n\r\n').repeat(20))),false);
 });
 test('a Windows-1250 subtitle becomes UTF-8, a UTF-8 one loses only its BOM',{skip},()=>{
   const d=b=>new TextDecoder().decode(L().utf8(b));

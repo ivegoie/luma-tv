@@ -28,7 +28,7 @@
     Object.keys(hints).forEach(function(l){if(hints[l].test(text))add(l);});
     // Source lists put the Croatian flag on Serbian and Bosnian dubs too ("crtani.film.srpski.sink"); the name decides.
     if((out.indexOf('sr')>=0||out.indexOf('bs')>=0)&&!/\b(?:HRV|Croatian|hrvatski)\b/i.test(text))out=out.filter(function(l){return l!=='hr';});
-    var tokens=text.match(/(?:^|[.\[\](+ /_-])(?:EN|RU|JA|KO|FR|DE|ES|IT|PT|HI|ZH|PL|TR|UK)(?=$|[.\[\]) +/_-])/g)||[]; // no bare HR: that is DTS-HR audio or a release group, not Croatian
+    var tokens=text.match(/(?:^|[.\[\](+ /_-])(?:EN|RU|JA|KO|FR|DE|ES|PT|HI|ZH|PL|TR)(?=$|[.\[\]) +/_-])/g)||[]; // no bare HR (DTS-HR audio or a release group), UK (The.Office.UK) or IT (The.IT.Crowd): titles, not languages
     tokens.forEach(function(token){add(token.replace(/[^A-Z]/g,''));});return out;
   }
   // Which of the wanted languages a file is really dubbed in. A flag alone is not proof: source lists also flag subtitle languages

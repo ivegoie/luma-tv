@@ -1,12 +1,15 @@
 /* Search verifies title or cast matches; unrelated popular rows stay excluded. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'));else root.LumaSearch=factory(root.LumaCore);}(typeof window!=='undefined'?window:this,function(C){
   'use strict';
-  function normalize(value){var s=String(value||'').toLowerCase();if(s.normalize)s=s.normalize('NFKD');return s.replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9\u00c0-\u02ff\u0370-\u052f\u0590-\u06ff\u0900-\u1fff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+/g,' ').trim().replace(/\s+/g,' ');}
+  function normalize(value){var s=String(value||'').toLowerCase().replace(/đ/g,'d');if(s.normalize)s=s.normalize('NFKD');return s.replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9\u00c0-\u02ff\u0370-\u052f\u0590-\u06ff\u0900-\u1fff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+/g,' ').trim().replace(/\s+/g,' ');}
   function distance(a,b,limit){if(Math.abs(a.length-b.length)>limit)return limit+1;var previous=[],i,j;for(j=0;j<=b.length;j++)previous[j]=j;for(i=1;i<=a.length;i++){var next=[i],least=i;for(j=1;j<=b.length;j++){next[j]=Math.min(next[j-1]+1,previous[j]+1,previous[j-1]+Number(a[i-1]!==b[j-1]));least=Math.min(least,next[j]);}if(least>limit)return limit+1;previous=next;}return previous[b.length];}
   var STOP=/^(the|a|an|of|and|or|in|on|to)$/;
   // "Fast & Furious" and "The Fast and the Furious" are the title people mean by "fast and furious": compare without the filler words.
   function core(text){var kept=text.split(' ').filter(function(p){return !STOP.test(p);});return kept.length?kept.join(' '):text;}
-  function score(meta,query){var q=normalize(query),year='',parts=q.split(' ');if(parts.length>1){var years=parts.filter(function(p){return /^(18|19|20)\d{2}$/.test(p);});if(years.length===1){year=years[0];q=parts.filter(function(p){return p!==year;}).join(' ');}}
+  function score(meta,query){var q=normalize(query),year='',parts=q.split(' ');if(parts.length>1){var years=parts.filter(function(p){return /^(18|19|20)\d{2}$/.test(p);});
+      // "Blade Runner 2049", "Wonder Woman 1984": a number that is part of the title is not a year filter
+      var inTitle=years.length===1&&[meta.name,meta.originalTitle,meta.original_name].concat(Array.isArray(meta.aliases)?meta.aliases:[]).some(function(n){return (' '+normalize(n)+' ').indexOf(' '+years[0]+' ')>=0;});
+      if(years.length===1&&!inTitle){year=years[0];q=parts.filter(function(p){return p!==year;}).join(' ');}}
     if(!q)return 0;var qc=core(q),release=String(meta.releaseInfo||meta.year||'');if(year&&release&&release.indexOf(year)<0)return 0;
     var names=[meta.name,meta.originalTitle,meta.original_name].concat(Array.isArray(meta.aliases)?meta.aliases:[]),best=0;
     names.slice(0,12).forEach(function(name){var n=normalize(name);if(!n)return;var nc=core(n);if(n===q||nc===qc){best=Math.max(best,10000);return;}if(n.indexOf(q+' ')===0||nc.indexOf(qc+' ')===0){best=Math.max(best,8500);return;}
