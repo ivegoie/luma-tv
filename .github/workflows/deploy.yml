@@ -11,7 +11,22 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - name: Test
+        run: npm run check
+      - name: Lint (ES5 for old TVs)
+        run: npm run lint
+      - name: App in a browser (offline)
+        run: CHROME="$(command -v google-chrome || true)" npm run e2e
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -21,8 +36,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Test
-        run: npm run check
       - name: Stamp build
         # The app compares its own ?v= with version.json and reloads when idle (app.js checkUpdate).
         run: |

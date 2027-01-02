@@ -178,8 +178,8 @@
         if(direction==='up'){if(!railNav)focus(navHere());return;}
         var topShelf=app.querySelector('.shelf:not([hidden])');if(topShelf){if(topShelf._lumaMount)topShelf._lumaMount();var topCard=topShelf.querySelector('.rail button:not([disabled])');if(topCard){focus(topCard);return;}}}
       if(rail&&!horizontal&&(rail.classList.contains('grid')||rail.classList.contains('wide'))){
-        var spot=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},mine=spot(active),mid=mine.left+mine.width/2;
-        var closest=function(list){return list.sort(function(a,b){var ra=spot(a),rb=spot(b);return Math.abs(ra.left+ra.width/2-mid)-Math.abs(rb.left+rb.width/2-mid);})[0];};
+        var spot=function(b){return (b.closest('.card-slot')||b).getBoundingClientRect();},mine=spot(active),middle=mine.left+mine.width/2;
+        var closest=function(list){return list.sort(function(a,b){var ra=spot(a),rb=spot(b);return Math.abs(ra.left+ra.width/2-middle)-Math.abs(rb.left+rb.width/2-middle);})[0];};
         var line=function(list,far){var tops=list.map(function(b){return spot(b).top;}),edge=far?Math.max.apply(null,tops):Math.min.apply(null,tops);return list.filter(function(b){return Math.abs(spot(b).top-edge)<mine.height/2;});};
         // another line of the same (opened) row first
         var own=Array.prototype.slice.call(rail.querySelectorAll('button:not([disabled])')).filter(function(b){var r=spot(b);return step>0?r.top>mine.top+mine.height/2:r.top<mine.top-mine.height/2;});
@@ -458,7 +458,7 @@
     cloud({action:'pull',id:p.cloud.id},p).then(function(row){if(profile()!==p||p.dirty||state.player||row.updated_at===p.cloud.at)return;applyProfile(p,row);restoreGuest();doneCache=lineCache=null;activeViewSignature=currentViewSignature();renderSoon();},function(error){if(error&&error.code===404&&profile()===p&&!removedElsewhere(p)){delete p.cloud;touchProfile();}});}
   // Saved in this account and gone from it: another device removed it, so it leaves this one too (made again only for an older, account-less save).
   function removedElsewhere(p){if(!p.cloud||!p.cloud.account||!config.account||p.cloud.account!==config.account.id)return false;forgetProfile(p);toast('Profil je uklonjen na drugom uređaju');return true;}
-  function reloadViewer(){restoreGuest();accountViews();doneCache=lineCache=null;activeViewSignature=currentViewSignature();state.page='home';heroEntries.home=true;loadCatalogs();}
+  function reloadViewer(){restoreGuest();doneCache=lineCache=null;activeViewSignature=currentViewSignature();state.page='home';heroEntries.home=true;loadCatalogs();}
   function switchProfile(id){if(state.player||id===config.profile)return;if(!config.profiles.some(function(p){return p.id===id;})){toast('Taj profil više ne postoji');openProfiles();return;} // a tile left over from before a sync: that profile is gone
     if(pushTimer)pushProfile();if(config.profiles.some(function(p){return p.id===config.profile;}))keepPrefs();config.profile=id;usePrefs(profile());saveSettings();if(config.kidsDub)loadDubList();reloadViewer();pullProfile();setTimeout(releaseNotice,1500);}
   // With the library out of sight nobody may stay on the main profile: move to this device's profile, or have one made.
@@ -1032,8 +1032,8 @@
       if(!m._sample&&!kidsOnly()&&config.profiles.length>1){var together=button('',function(){shareTitle(m,together);},'quiet rate','detail-shared');append(together,icon('people'));together.setAttribute('aria-label','Zajednička lista');together.setAttribute('aria-pressed',String(isShared(m)));append(actions,together);}
       if(m.type==='series'&&(full||m.videos.length))renderEpisodes(layer,m);if(full&&kept.length===2)append(layer.body,kept[0],kept[1]);else if(full){var serial=el('section','shelf similar'),alike=el('section','shelf similar');serial.hidden=alike.hidden=true;append(layer.body,serial,alike);tmdbExtras(m).then(function(extras){return serial.isConnected?collectionRow(serial,m,extras):{};}).then(function(skip){if(alike.isConnected)similarRow(alike,m,skip||{});});}if(m._sample)append(layer.body,el('p','note','Probni MP4 niske rezolucije. Uspjeh ovog testa ne potvrđuje 4K, HEVC ili druge izvore.'));
     }
-    fill(meta);focus(home());append(layer.body,el('p','loading','Učitavam detalje…'));
-    getMeta(meta).then(function(m){if(!layer.node.isConnected)return;var was=document.activeElement,key=was&&layer.node.contains(was)&&was.dataset.focus!=='detail-back'?was.dataset.focus:'';full=true;fill(m);if(state.layers[state.layers.length-1]===layer){var ep=m.type==='series'?episodeForPlay(m,resumeId):null;if(play&&ep)openStreams(m,ep.id,ep,config.oneClick);else if(play&&m.type!=='series'&&!notOutYet(m))openStreams(m,resumeId||m.id,null,config.oneClick||!!auto);else focus(key&&layer.node.querySelector('[data-focus="'+key+'"]')||home());}});
+    fill(meta);var landed=home();focus(landed);append(layer.body,el('p','loading','Učitavam detalje…'));
+    getMeta(meta).then(function(m){if(!layer.node.isConnected)return;var was=document.activeElement,key=was&&layer.node.contains(was)&&was.dataset.focus!=='detail-back'?was.dataset.focus:'';full=true;fill(m);if(state.layers[state.layers.length-1]===layer){var ep=m.type==='series'?episodeForPlay(m,resumeId):null;if(play&&ep)openStreams(m,ep.id,ep,config.oneClick);else if(play&&m.type!=='series'&&!notOutYet(m))openStreams(m,resumeId||m.id,null,config.oneClick||!!auto);else focus(key&&!(landed&&landed.dataset.focus===key)&&layer.node.querySelector('[data-focus="'+key+'"]')||home());}});
   }
   function renderEpisodes(layer,meta){
     var area=el('section','episode-area');append(area,el('h2','','Epizode'));
