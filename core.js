@@ -165,7 +165,7 @@
   }
   function resumePoint(progress, duration) {
     if (!progress || !isFinite(progress.time) || progress.time < 10) return 0;
-    if (isFinite(duration) && duration > 0 && progress.time > duration - Math.min(30,duration*0.1)) return 0;
+    if (isFinite(duration) && duration > 0 && (progress.time > duration - Math.min(30,duration*0.1) || progress.time >= duration*0.9)) return 0; // 90%: the credits, already counted as watched
     return progress.time;
   }
   function formatTime(s) {

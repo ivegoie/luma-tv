@@ -45,7 +45,7 @@
     function clear(){run++;clearTimeout(timer);clearTimeout(playRetry);playRetry=null;if(hls){hls.destroy();hls=null;}if(player){try{player.destroy();}catch(_){}player=null;}if(video){video.pause();video.removeAttribute('src');video.load();video=null;}mount.textContent='';playing=false;started=false;}
     function watchdog(id){clearTimeout(timer);timer=setTimeout(function(){if(!closed&&id===run)advance('Trailer se ne može pokrenuti na ovom uređaju.');},18000);}
     function blocked(){clearTimeout(timer);playing=false;report('blocked','Pritisni Pokreni trailer. Uređaj ne dopušta da se sam pokrene sa zvukom.');}
-    function play(){if(closed)return;held=false;var playRun=run;clearTimeout(playRetry);playRetry=null;if(options.allowed&&!options.allowed()){playRetry=setTimeout(function(){if(!closed&&playRun===run)play();},120);return;}if(player){try{muted?player.mute():player.unMute();player.playVideo();}catch(_){blocked();}}else if(video){video.muted=muted;var p=video.play();if(p&&p.catch)p.catch(function(e){if(closed||playRun!==run||e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')blocked();else advance('Format trailera nije podržan.');});}}
+    function play(){if(closed)return;held=false;var playRun=run;if(!started)watchdog(run);clearTimeout(playRetry);playRetry=null;if(options.allowed&&!options.allowed()){playRetry=setTimeout(function(){if(!closed&&playRun===run)play();},120);return;}if(player){try{muted?player.mute():player.unMute();player.playVideo();}catch(_){blocked();}}else if(video){video.muted=muted;var p=video.play();if(p&&p.catch)p.catch(function(e){if(closed||playRun!==run||e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')blocked();else advance('Format trailera nije podržan.');});}}
     function advance(reason){clear();if(closed)return;index++;if(index>=items.length){report('unavailable',reason||'Trailer nije dostupan za ovaj naslov.');return;}var item=items[index],id=run;if(options.onSource)options.onSource(item);report('loading','Učitavam trailer…');watchdog(id);
       if(item.kind==='youtube'){
         loadYouTube().then(function(YT){if(closed||id!==run)return;
@@ -66,7 +66,7 @@
       }
     }
     advance();
-    function stopNow(){held=true;if(player){try{player.pauseVideo();}catch(_){}}if(video)video.pause();} // YT adds pauseVideo only once ready
+    function stopNow(){held=true;if(!started)clearTimeout(timer);if(player){try{player.pauseVideo();}catch(_){}}if(video)video.pause();} // YT adds pauseVideo only once ready
     return {play:play,toggle:function(){if(playing)stopNow();else play();},pause:stopNow,sound:function(){muted=!muted;if(player){try{muted?player.mute():player.unMute();}catch(_){}}if(video)video.muted=muted;report(playing?'playing':'paused',muted?'Trailer · bez zvuka':'Trailer · zvuk uključen');},destroy:function(){closed=true;clear();}};
   }
   function visibleEnough(rect,width,height){var w=Math.max(0,Math.min(rect.right,width)-Math.max(rect.left,0)),h=Math.max(0,Math.min(rect.bottom,height)-Math.max(rect.top,0));return rect.width>=200&&rect.height>=200&&w*h>rect.width*rect.height*.5;}
