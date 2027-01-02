@@ -79,7 +79,7 @@ Izravni video/HLS trailer ima prednost kad ga metapodaci dodatka već sadrže. Z
 
 [Otvori mobilni vodič](https://ivegoie.github.io/luma-tv/setup/). Odaberi iPhone ili Android te sustav televizora; prikazuje se jedan korak odjednom. Vodič pokriva Google/Android TV, VIDAA, webOS, Tizen, Fire OS, Vega, Roku, tvOS i druge sustave. Status dostupnosti razlikuje pripremljen projekt, objavljen paket i potvrđenu instalaciju. Nema tvrdnje o univerzalnoj mobilnoj web instalaciji.
 
-Izvorni TV projekti nalaze se u `platforms/`. Probni Android TV / Google TV APK objavljen je na `https://ivegoie.github.io/luma-tv/luma.apk` i provjeren u Google TV emulatoru, ne na fizičkom televizoru. IPK još nije objavljen niti ispitan. Za VIDAA je zadržan postojeći Sidee pomoćnik. Izrada IPK paketa ostaje odgođena. Za novi desktop LUMA Setup postoji zasebna izrada s pravom čitanja repozitorija.
+Izvorni TV projekti nalaze se u `platforms/`. Android TV / Google TV APK objavljen je na `https://ivegoie.github.io/luma-tv/luma.apk` i provjeren u Google TV emulatoru, ne na fizičkom televizoru. IPK još nije objavljen niti ispitan. Za VIDAA je zadržan postojeći Sidee pomoćnik. Izrada IPK paketa ostaje odgođena. Za novi desktop LUMA Setup postoji zasebna izrada s pravom čitanja repozitorija.
 
 ## LUMA Setup za Windows i Mac
 

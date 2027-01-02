@@ -6,13 +6,14 @@ android {
         applicationId 'io.github.ivegoie.lumatv'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '0.4.2'
+        versionCode 7
+        versionName '0.4.3'
         // -Pdevtools builds a copy whose page can be inspected over adb; the published APK is built without it.
         buildConfigField 'boolean', 'DEVTOOLS', project.hasProperty('devtools') ? 'true' : 'false'
     }
-    // Release signing is configured separately before publishing an installable APK.
     buildFeatures { buildConfig true }
-    buildTypes { release { minifyEnabled false } }
+    // The published APK is a release build (not debuggable, so no run-as or page inspection on a TV) signed with the key the
+    // earlier builds used: a new key could not install over them, and every TV would lose its settings.
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

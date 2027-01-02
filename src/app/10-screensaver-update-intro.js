@@ -72,7 +72,7 @@
   }
   // Shown once on a device, right after its first profile is made: what a newcomer needs to know, in three short screens.
   // The first Android build only said "LumaAndroidTV"; later ones add the level of native requests they understand.
-  var NATIVE_LATEST = 5,
+  var NATIVE_LATEST = 6,
     nativeMatch = /LumaAndroidTV(?:\/(\d+))?/.exec(navigator.userAgent),
     nativeLevel = nativeMatch ? Number(nativeMatch[1]) || 1 : 0,
     watchNextSent = '';
