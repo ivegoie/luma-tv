@@ -28,12 +28,12 @@
     return {by:function(amount){return to((target==null?Number(options.video.currentTime)||0:target)+amount);},to:to,commit:commit,pending:function(){return target;},destroy:function(){closed=true;clear(timer);target=null;}};
   }
   function watchdog(options){
-    var now=options.now||Date.now,lastAt=now(),lastTime=0,started=false,progressed=false,active=true,failed=false,waitingAt=null,episodes=[],buffering=false;
+    var now=options.now||Date.now,lastAt=now(),lastTime=0,started=false,progressed=false,active=true,failed=false,waitingAt=null,episodes=[],buffering=false,afterSeek=false;
     function show(value){if(value===buffering)return;buffering=value;if(options.buffering)options.buffering(value);}
     function reset(){lastAt=now();lastTime=Number(options.video.currentTime)||0;waitingAt=null;show(false);}
-    return {playing:function(){started=true;active=true;},pause:function(){active=false;waitingAt=null;show(false);},resume:function(){active=true;reset();},seek:reset,
+    return {playing:function(){started=true;active=true;},pause:function(){active=false;waitingAt=null;show(false);},resume:function(){active=true;reset();},seek:function(){reset();afterSeek=true;},
       tick:function(){if(failed||!active||options.video.ended)return;var stamp=now(),time=Number(options.video.currentTime)||0;
-        if(time>lastTime+.04){progressed=true;if(waitingAt!=null){episodes.push({at:stamp,ms:stamp-waitingAt});waitingAt=null;}lastAt=stamp;lastTime=time;show(false);}
+        if(time>lastTime+.04){progressed=true;if(waitingAt!=null){if(!afterSeek)episodes.push({at:stamp,ms:stamp-waitingAt});waitingAt=null;}afterSeek=false;lastAt=stamp;lastTime=time;show(false);}
         else {if(time<lastTime-.5)reset();if(started&&options.video.paused)return;if(waitingAt==null)waitingAt=stamp;show(stamp-lastAt>900);}
         episodes=episodes.filter(function(e){return stamp-e.at<60000;});var stalled=stamp-lastAt>=(progressed?(options.timeout||20000):(options.startupTimeout||options.timeout||20000)),repeated=episodes.length>=3&&episodes.reduce(function(n,e){return n+e.ms;},0)>=(options.repeatThreshold||12000);
         if(stalled||repeated){failed=true;show(false);options.fail(repeated?'repeated-buffering':'stalled');}

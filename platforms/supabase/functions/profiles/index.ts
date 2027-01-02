@@ -197,6 +197,13 @@ Deno.serve(async (req: Request) => {
     if (body.action === "create") {
       const { count, error: countError } = await rows().select("id", { count: "exact", head: true }).eq("account", acct);
       if (countError) return reply(500, { error: "db" });
+      // A create whose answer was lost comes again with the same client tag: it gets the row already made instead of a second one.
+      const client = typeof data.client === "string" && /^[\w:-]{4,60}$/.test(data.client) ? data.client : "";
+      if (client) {
+        const { data: made, error: madeError } = await rows().select(FIELDS).eq("account", acct).eq("data->>client", client).limit(1).maybeSingle();
+        if (madeError) return reply(500, { error: "db" });
+        if (made) return reply(200, made);
+      }
       if ((count || 0) >= PER_ACCOUNT) return reply(429, { error: "full" });
       for (let attempt = 0; attempt < 8; attempt++) { // the code is no longer shown, but the table keeps one per profile, unique within the account
         const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
