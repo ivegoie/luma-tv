@@ -237,6 +237,7 @@
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      if (pushTimer) pushProfile(); // a like or a save made just before the app is closed still reaches the account
       stopPreviews();
       var layer = state.layers[state.layers.length - 1],
         trailer = layer && layer.trailer && layer.trailer();

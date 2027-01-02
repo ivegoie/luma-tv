@@ -10,6 +10,7 @@ const { chromium } = require('playwright-core');
 const ROOT = path.resolve(__dirname, '..', '..', process.env.SITE_DIR || ''); // SITE_DIR=_site tests the published build
 const APP = 'http://app.test/';
 const CATALOG = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/';
+const TYPE_API = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/profiles';
 const POOL = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'pool.json'), 'utf8'));
 const MANIFEST = fs.readFileSync(path.join(__dirname, 'fixtures', 'manifest.json'), 'utf8');
 const CLIP = fs.readFileSync(path.join(__dirname, 'fixtures', 'clip.webm')); // 40 s, 160×90, VP9 and Opus
@@ -77,8 +78,9 @@ function settings(extra) {
 }
 
 async function open(browser, options) {
-  const ctx = await browser.newContext(Object.assign({}, options, { settings: undefined }));
+  const ctx = await browser.newContext(Object.assign({}, options, { settings: undefined, route: undefined }));
   await ctx.route('**/*', answer);
+  if (options.route) await ctx.route(TYPE_API, options.route); // a stand-in for the profiles service
   await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('e2e')) { localStorage.clear(); localStorage.setItem('luma-tv:v1:settings', JSON.stringify(s)); sessionStorage.setItem('e2e', '1'); } sessionStorage.setItem('luma-intro', '1'); } catch (_) {} }, settings(options.settings));
   const page = await ctx.newPage();
   const errors = [];
@@ -237,6 +239,53 @@ test('app in a browser', async (t) => {
       await step(page, 'the Croatian dub plays, not the ready English file', () => page.waitForFunction(() => { const v = document.querySelector('.layer.player video'); return v && /hr\.mp4/.test(v.currentSrc || v.src); }, null, { timeout: 15000 }));
       assert.deepStrictEqual(errors, [], 'no script errors');
       await ctx.close();
+    });
+
+    await t.test('Account: a like and Moja lista made on the phone show on the TV after a restart', async () => {
+      // In-memory profiles service: list, create, push (refused over a newer save, like the real one), pull.
+      const rows = [];
+      let clock = Date.parse('2027-01-01T00:00:00Z');
+      const service = async (route) => {
+        const b = JSON.parse(route.request().postData() || '{}');
+        const reply = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+        const row = rows.find((r) => r.id === b.id);
+        const save = (r) => Object.assign(r, { data: b.data, avatar: b.avatar, updated_at: new Date((clock += 1000)).toISOString() });
+        if (b.action === 'list') return reply(200, { profiles: rows });
+        if (b.action === 'create') return reply(200, rows.find((r) => r.data.client === b.data.client) || rows[rows.push(save({ id: '00000000-0000-4000-8000-00000000000' + rows.length })) - 1]);
+        if (b.action === 'pull') return row ? reply(200, row) : reply(404, {});
+        if (b.action === 'push') return !row ? reply(404, {}) : b.at && b.at !== row.updated_at ? reply(409, { error: 'stale' }) : reply(200, save(row));
+        return reply(400, {});
+      };
+      const account = { account: { id: 'tb:e2e', session: 's1.e2e' }, profiles: [{ id: 'main', avatar: null, name: 'Ivan' }] };
+      const stored = (page) => page.evaluate(() => ({ list: JSON.parse(localStorage.getItem('luma-tv:v1:bookmarks') || '[]').map((m) => m.id), votes: Object.keys(localStorage).filter((k) => /experience:/.test(k)).map((k) => JSON.parse(localStorage.getItem(k)).ratings || {}) }));
+
+      const tv = await open(browser, { viewport: { width: 1920, height: 1080 }, userAgent: TV, settings: account, route: service });
+      await step(tv.page, 'the TV saves its profile to the account', () => tv.page.waitForFunction(() => JSON.parse(localStorage.getItem('luma-tv:v1:settings')).profiles[0].cloud, null, { timeout: 15000 }));
+
+      const phone = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, settings: { account: account.account, profiles: [{ id: 'main', avatar: null }] }, route: service });
+      await step(phone.page, 'the phone takes the account profile', () => phone.page.waitForFunction(() => JSON.parse(localStorage.getItem('luma-tv:v1:settings')).profiles[0].cloud, null, { timeout: 15000 }));
+      await phone.page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 5, null, { timeout: 20000 });
+      await phone.page.evaluate(() => document.querySelector('.shelf .card').click());
+      await step(phone.page, 'details on the phone', () => phone.page.waitForSelector('[data-focus="detail-like"]', { timeout: 10000 }));
+      await phone.page.click('[data-focus="detail-like"]');
+      await phone.page.click('[data-focus="detail-save"]');
+      const mine = await stored(phone.page);
+      assert.ok(mine.list.length === 1 && mine.votes.some((r) => Object.keys(r).length), 'the phone kept the like and Moja lista');
+      // Closed right away: hidden before the 6-second timer, the change still goes up
+      await phone.page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+      await step(phone.page, 'the change reaches the account at once', async () => { for (let i = 0; i < 30 && !(rows[0].data.bookmarks || []).length; i++) await phone.page.waitForTimeout(100); assert.ok((rows[0].data.bookmarks || []).length, 'bookmarks on the server'); });
+      const saved = rows[0].data.bookmarks[0].id;
+
+      // The TV likes something else just before it is switched off (its own timer never fires), then starts again
+      await tv.page.evaluate(() => { const c = [...document.querySelectorAll('.shelf .card')][3]; c.click(); });
+      await step(tv.page, 'details on the TV', () => tv.page.waitForSelector('[data-focus="detail-like"]', { timeout: 10000 }));
+      await tv.page.click('[data-focus="detail-like"]');
+      await tv.page.reload({ waitUntil: 'load' });
+      await step(tv.page, 'after the restart the TV has the phone\'s Moja lista and both likes', () => tv.page.waitForFunction((want) => { const l = JSON.parse(localStorage.getItem('luma-tv:v1:bookmarks') || '[]').map((m) => m.id); const v = Object.keys(localStorage).filter((k) => /experience:/.test(k)).map((k) => JSON.parse(localStorage.getItem(k)).ratings || {}); const n = v.reduce((a, r) => a + Object.keys(r).filter((k) => r[k].value === 1).length, 0); return l.indexOf(want) >= 0 && n >= 2; }, saved, { timeout: 20000 }));
+      await step(tv.page, 'and the account has both likes too', async () => { for (let i = 0; i < 80; i++) { const r = rows[0].data.experience && rows[0].data.experience.ratings || {}; if (Object.keys(r).filter((k) => r[k].value === 1).length >= 2) return; await tv.page.waitForTimeout(100); } assert.fail('the account lacks a like'); });
+      assert.deepStrictEqual(tv.errors.concat(phone.errors), [], 'no script errors');
+      await tv.ctx.close();
+      await phone.ctx.close();
     });
 
     await t.test('Kids profile: Postavke ask for the PIN', async () => {

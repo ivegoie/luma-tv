@@ -41,6 +41,9 @@
     store.write(hk, h);
     store.write(bk, b);
     store.write(sk, V.mergeSeen(store.read(sk, {}) || {}, d.seen));
+    var ek = 'experience:' + scopeOf(p.id);
+    store.write(ek, V.mergeExperience(store.read(ek, {}), d.experience));
+    if (active) experience.reload();
   }
   var staleTries = 0;
   function pushProfile(other, done) {

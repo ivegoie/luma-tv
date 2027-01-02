@@ -2473,6 +2473,9 @@
     store.write(hk, h);
     store.write(bk, b);
     store.write(sk, V.mergeSeen(store.read(sk, {}) || {}, d.seen));
+    var ek = 'experience:' + scopeOf(p.id);
+    store.write(ek, V.mergeExperience(store.read(ek, {}), d.experience));
+    if (active) experience.reload();
   }
   var staleTries = 0;
   function pushProfile(other, done) {
@@ -10828,6 +10831,7 @@
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      if (pushTimer) pushProfile(); // a like or a save made just before the app is closed still reaches the account
       stopPreviews();
       var layer = state.layers[state.layers.length - 1],
         trailer = layer && layer.trailer && layer.trailer();

@@ -49,6 +49,21 @@
     return isMap(remote) ? Object.assign({}, remote, isMap(local) ? local : {}) : local;
   }
 
+  // Likes and dislikes of two devices: per title the later vote wins, a removed vote included ({value:0} keeps when it was removed).
+  function mergeExperience(local, remote) {
+    if (!isMap(remote)) return local;
+    if (!isMap(local)) return remote;
+    var out = Object.assign({}, remote, local),
+      ratings = Object.assign({}, isMap(remote.ratings) ? remote.ratings : {});
+    Object.keys(isMap(local.ratings) ? local.ratings : {}).forEach(function (k) {
+      var mine = local.ratings[k],
+        theirs = ratings[k];
+      if (!theirs || !(theirs.at > (mine && mine.at))) ratings[k] = mine;
+    });
+    out.ratings = ratings;
+    return out;
+  }
+
   // Stopped in the credits (the last tenth) counts as finished.
   function unfinished(h) {
     return !!h && h.time > 0 && !(h.duration > 0 && h.time >= h.duration * 0.9);
@@ -139,6 +154,7 @@
     mergeHistory: mergeHistory,
     mergeBookmarks: mergeBookmarks,
     mergeSeen: mergeSeen,
+    mergeExperience: mergeExperience,
     unfinished: unfinished,
     latestProgress: latestProgress,
     episodeForPlay: episodeForPlay,

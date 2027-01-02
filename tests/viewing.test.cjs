@@ -112,3 +112,15 @@ test('the shipped dubbed list: every title has a seeded dubbed torrent a TV play
     assert.ok(Array.isArray(m.dub) && m.dub.length, m.name + ' says which dub');
   }
 });
+
+test('likes from two devices: the later vote wins, a removal included', () => {
+  const V = require('../viewing.js');
+  const phone = { order: ['a'], ratings: { 'movie:tt1': { value: 1, at: 200, meta: { id: 'tt1' } }, 'movie:tt2': { value: 0, at: 300 } } };
+  const tv = { order: ['b'], ratings: { 'movie:tt2': { value: 1, at: 100, meta: { id: 'tt2' } }, 'movie:tt3': { value: -1, at: 50, meta: { id: 'tt3' } } } };
+  const merged = V.mergeExperience(tv, phone);
+  assert.strictEqual(merged.ratings['movie:tt1'].value, 1, 'a like made on the phone reaches the TV');
+  assert.strictEqual(merged.ratings['movie:tt2'].value, 0, 'a like removed later on the phone stays removed');
+  assert.strictEqual(merged.ratings['movie:tt3'].value, -1, 'the TV keeps its own dislike');
+  assert.deepStrictEqual(merged.order, ['b'], 'the rest stays this device\'s');
+  assert.strictEqual(V.mergeExperience(tv, null), tv);
+});
