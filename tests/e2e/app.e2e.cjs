@@ -12,12 +12,15 @@ const APP = 'http://app.test/';
 const CATALOG = 'https://nhhwewykhznnlsorgtax.supabase.co/functions/v1/catalog/';
 const POOL = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'pool.json'), 'utf8'));
 const MANIFEST = fs.readFileSync(path.join(__dirname, 'fixtures', 'manifest.json'), 'utf8');
+const CLIP = fs.readFileSync(path.join(__dirname, 'fixtures', 'clip.webm')); // 40 s, 160×90, VP9 and Opus
+const SRT = Array.from({ length: 19 }, (_, i) => (i + 1) + '\n00:00:' + String(i * 2 + 1).padStart(2, '0') + ',000 --> 00:00:' + String(i * 2 + 2).padStart(2, '0') + ',900\nProbni titl ' + (i + 1) + '\n').join('\n');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqPtfDwAEgAH+ZkT3tgAAAABJRU5ErkJggg==', 'base64');
 const TV = 'Mozilla/5.0 (Linux; Android 12; BRAVIA 4K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
 function hash(text) { let h = 0; for (const c of text) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 function row(type, key) { const list = POOL.filter((m) => m.type === type); const start = hash(key) % list.length; return list.slice(start).concat(list.slice(0, start)).slice(0, 40); }
+function search(type, q) { return POOL.filter((m) => m.type === type && m.name.toLowerCase().includes(q.toLowerCase())); }
 function meta(type, id) {
   const m = POOL.find((x) => x.id === id) || Object.assign({}, POOL.find((x) => x.type === type), { id });
   const out = Object.assign({}, m, { type, app_extras: { recommendations: row(type, 'rec' + id).filter((x) => x.id !== id).slice(0, 8) } });
@@ -43,15 +46,21 @@ async function answer(route) {
     const rest = req.url().slice(CATALOG.length).split('?')[0];
     let m;
     if (rest === 'manifest.json') return route.fulfill({ contentType: 'application/json', body: MANIFEST });
-    if ((m = /^catalog\/(movie|series)\/([^/]+)(?:\/(.+))?\.json$/.exec(rest))) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ metas: /skip=([4-9]\d|\d{3,})/.test(m[3] || '') ? [] : row(m[1], rest) }) });
+    if ((m = /^catalog\/(movie|series)\/([^/]+)(?:\/(.+))?\.json$/.exec(rest))) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ metas: /skip=([4-9]\d|\d{3,})/.test(m[3] || '') ? [] : /search=/.test(m[3] || '') ? search(m[1], decodeURIComponent(/search=([^/&]*)/.exec(m[3])[1])) : row(m[1], rest) }) });
     if ((m = /^meta\/(movie|series)\/([^/]+)\.json$/.exec(rest))) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ meta: meta(m[1], m[2]) }) });
-    if (/^subtitles\//.test(rest)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ subtitles: [] }) });
+    if (/^subtitles\//.test(rest)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ subtitles: [{ id: 's1', lang: 'hrv', url: 'https://subs.test/a.srt', releaseName: 'Film.2024.1080p.WEB-DL' }] }) });
     if (/^health\//.test(rest)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) });
     return route.fulfill({ status: 404, body: '' });
   }
   if (url.hostname === 'torrentio.strem.fun' && /\/manifest\.json$/.test(url.pathname)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ id: 'com.stremio.torrentio.addon', version: '0.0.15', name: 'Torrentio', resources: ['stream'], types: ['movie', 'series'], idPrefixes: ['tt'], catalogs: [] }) });
   if (url.hostname === 'torrentio.strem.fun' && /\/stream\//.test(url.pathname)) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(STREAMS) });
-  if (url.hostname === 'video.test') return new Promise(() => {}); // video never loads: the preparing screen stays up
+  if (url.hostname === 'video.test') {
+    const range = /bytes=(\d+)-(\d*)/.exec(req.headers()['range'] || '');
+    if (!range) return route.fulfill({ status: 200, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes' }, body: CLIP });
+    const from = Number(range[1]), to = range[2] ? Math.min(Number(range[2]), CLIP.length - 1) : CLIP.length - 1;
+    return route.fulfill({ status: 206, contentType: 'video/webm', headers: { 'accept-ranges': 'bytes', 'content-range': 'bytes ' + from + '-' + to + '/' + CLIP.length }, body: CLIP.subarray(from, to + 1) });
+  }
+  if (url.hostname === 'subs.test') return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: SRT });
   if (/\.(jpe?g|png|webp)$/i.test(url.pathname) || url.hostname === 'image.tmdb.org') return route.fulfill({ contentType: 'image/png', body: PIXEL });
   return route.abort(); // profiles, shared learning reports, video, trailers, realtime: never reach anything real
 }
@@ -72,7 +81,7 @@ async function open(browser, options) {
   if (!options.settings || !options.settings.profiles) await page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 20000 });
   return { ctx, page, errors };
 }
-const step = async (page, name, fn) => { try { return await fn(); } catch (e) { await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'e2e-fail.png') }).catch(() => {}); e.message = name + ': ' + e.message + ' (top layer: ' + (await top(page).catch(() => '?')) + ', focus: ' + (await focused(page).catch(() => '?')) + ')'; throw e; } };
+const step = async (page, name, fn) => { try { return await fn(); } catch (e) { await page.screenshot({ path: path.join(require('node:os').tmpdir(), 'e2e-fail.png') }).catch(() => {}); console.error('e2e step failed: ' + name + ' (top layer: ' + (await top(page).catch(() => '?')) + ', focus: ' + (await focused(page).catch(() => '?')) + ')'); e.message = name + ': ' + e.message + ' (top layer: ' + (await top(page).catch(() => '?')) + ', focus: ' + (await focused(page).catch(() => '?')) + ')'; throw e; } };
 const top = (page) => page.evaluate(() => { const l = [...document.querySelectorAll('.layer')].pop(); return l ? l.className : ''; });
 const focused = (page) => page.evaluate(() => document.activeElement && (document.activeElement.dataset.focus || document.activeElement.className));
 
@@ -156,6 +165,72 @@ test('app in a browser', async (t) => {
       await step(page, 'picker', () => page.click('[data-focus="profile-0"]', { timeout: 10000 }));
       await step(page, 'rows drawn again after the switch', () => page.waitForFunction(() => !document.querySelector('.shelf[data-old]') && document.querySelectorAll('.shelf .card').length > 20, null, { timeout: 10000 }));
       assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('luma-tv:v1:settings')).profile), 'main');
+      assert.deepStrictEqual(errors, [], 'no script errors');
+      await ctx.close();
+    });
+
+    await t.test('Player: plays, remote seeks and pauses, Back returns to details', async () => {
+      const { ctx, page, errors } = await open(browser, { viewport: { width: 1920, height: 1080 }, userAgent: TV });
+      await page.focus('.shelf .card');
+      await page.keyboard.press('Enter');
+      await step(page, 'details', () => page.waitForFunction(() => document.activeElement && document.activeElement.dataset.focus === 'detail-play', null, { timeout: 10000 }));
+      await page.keyboard.press('Enter');
+      await step(page, 'video plays', () => page.waitForFunction(() => { const v = document.querySelector('.layer.player video'); return v && v.currentTime > 1 && !v.paused; }, null, { timeout: 15000 }));
+      await page.waitForTimeout(4000); // the controls fade, so the arrows seek
+      const before = await page.evaluate(() => document.querySelector('.layer.player video').currentTime);
+      await page.keyboard.press('ArrowRight');
+      await step(page, 'ArrowRight seeks forward', () => page.waitForFunction((t0) => document.querySelector('.layer.player video').currentTime >= t0 + 5, before, { timeout: 5000 }));
+      await page.keyboard.press('Space');
+      await step(page, 'Space pauses', () => page.waitForFunction(() => document.querySelector('.layer.player video').paused, null, { timeout: 5000 }));
+      await page.keyboard.press('Space');
+      await step(page, 'Space plays again', () => page.waitForFunction(() => !document.querySelector('.layer.player video').paused, null, { timeout: 5000 }));
+      await step(page, 'subtitles shown', () => page.waitForFunction(() => [...document.querySelectorAll('.layer.player *')].some((n) => n.children.length === 0 && /Probni titl/.test(n.textContent)) || [...document.querySelectorAll('.layer.player video')].some((v) => [...v.textTracks].some((t) => t.mode === 'showing')), null, { timeout: 10000 }));
+      await page.keyboard.press('Escape');
+      await step(page, 'Back: details', () => page.waitForFunction(() => /\bdetail\b/.test(([...document.querySelectorAll('.layer')].pop() || {}).className || ''), null, { timeout: 10000 }));
+      assert.deepStrictEqual(errors, [], 'no script errors');
+      await ctx.close();
+    });
+
+    await t.test('Search and Moja lista', async () => {
+      const { ctx, page, errors } = await open(browser, { viewport: { width: 1440, height: 900 } });
+      const nav = (label) => page.evaluate((text) => [...document.querySelectorAll('nav button, .rail button')].find((b) => b.textContent.trim() === text).click(), label);
+      // Search finds a title by name
+      const name = POOL.find((m) => m.type === 'movie' && /^[A-Za-z]{4,}/.test(m.name)).name.split(' ')[0];
+      await nav('Traži');
+      await step(page, 'search box', () => page.waitForSelector('[data-focus="search-input"]', { timeout: 10000 }));
+      await page.fill('[data-focus="search-input"]', name);
+      await step(page, 'search results', () => page.waitForFunction((q) => [...document.querySelectorAll('.card')].some((c) => (c.getAttribute('aria-label') || '').toLowerCase().includes(q.toLowerCase())), name, { timeout: 10000 }));
+      // Moja lista: saved from details, shown on the page, removed again; the page stays and focus is not lost
+      await nav('Početna');
+      await page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 20);
+      const title = await page.evaluate(() => document.querySelector('.shelf .card').getAttribute('aria-label'));
+      await page.click('.shelf .card');
+      await step(page, 'details', () => page.waitForSelector('[data-focus="detail-save"]', { timeout: 10000 }));
+      await page.click('[data-focus="detail-save"]');
+      await page.keyboard.press('Escape');
+      await nav('Moja lista');
+      await step(page, 'saved title on Moja lista', () => page.waitForFunction((t) => [...document.querySelectorAll('.card')].some((c) => c.getAttribute('aria-label') === t), title, { timeout: 10000 }));
+      await page.evaluate((t) => [...document.querySelectorAll('.card')].find((c) => c.getAttribute('aria-label') === t).click(), title);
+      await step(page, 'details again', () => page.waitForSelector('[data-focus="detail-save"]', { timeout: 10000 }));
+      await page.click('[data-focus="detail-save"]');
+      await page.keyboard.press('Escape');
+      await step(page, 'Moja lista is empty and still shown', () => page.waitForSelector('.empty-state [data-focus="saved-search"]', { timeout: 10000 }));
+      assert.ok(await page.evaluate(() => !document.querySelector('.layer')), 'no layer left open');
+      assert.deepStrictEqual(errors, [], 'no script errors');
+      await ctx.close();
+    });
+
+    await t.test('Kids profile: Postavke ask for the PIN', async () => {
+      const kids = { profiles: [{ id: 'main', avatar: null, name: 'Dijete', kids: true }], pin: '1234' };
+      const { ctx, page, errors } = await open(browser, { viewport: { width: 1440, height: 900 }, settings: Object.assign({ oneProfile: true }, kids) });
+      await page.waitForFunction(() => document.querySelectorAll('.shelf .card').length > 5, null, { timeout: 20000 });
+      await page.evaluate(() => [...document.querySelectorAll('nav button, .rail button')].find((b) => b.textContent.trim() === 'Postavke').click());
+      await step(page, 'PIN pad', () => page.waitForSelector('[data-focus="code-1"]', { timeout: 10000 }));
+      for (const d of '9999') await page.click('[data-focus="code-' + d + '"]');
+      await page.waitForTimeout(300);
+      assert.ok(await page.$('[data-focus="code-1"]'), 'a wrong PIN keeps the pad');
+      for (const d of '1234') await page.click('[data-focus="code-' + d + '"]');
+      await step(page, 'Postavke open after the right PIN', () => page.waitForSelector('[data-focus="profile-switch"]', { timeout: 10000 }));
       assert.deepStrictEqual(errors, [], 'no script errors');
       await ctx.close();
     });
