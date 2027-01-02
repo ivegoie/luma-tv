@@ -106,7 +106,11 @@ export async function subtitle(db: SupabaseClient, account: string, body: Record
 
   let job: Job | null = await read(`${key}/job.json`);
   if (!job) {
+    // A second request while the first is still fetching the source (a reopened player, another TV) waits instead of paying again.
+    const lock = await read(`${key}/lock.json`).catch(() => null);
+    if (lock && Date.now() - Number(lock.at) < 60_000) return [200, { status: "working", done: 0, total: 1 }];
     if (!(await db.storage.getBucket(BUCKET)).data) await db.storage.createBucket(BUCKET, { public: false });
+    await write(`${key}/lock.json`, { at: Date.now() });
     const day = new Date().toISOString().slice(0, 10);
     const { data: today } = await files.list(`log/${day}`, { limit: 1000 });
     if ((today || []).length >= ALL_DAY || (today || []).filter((f) => f.name.startsWith(account + "__")).length >= PER_ACCOUNT_DAY) return [429, { error: "limit" }];

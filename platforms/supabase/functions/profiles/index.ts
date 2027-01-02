@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
     const ok = await allowed("tbstart:" + who, 20);
     if (!ok) return reply(ok === null ? 500 : 429, { error: ok === null ? "db" : "wait" });
     const res = await fetch(`${TORBOX}/user/auth/device/start?app=ChillDuck`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
-    const d = res && res.ok ? (await res.json()).data : null;
+    const d = res && res.ok ? (await res.json().catch(() => null))?.data : null;
     if (!d || typeof d.device_code !== "string") return reply(502, { error: "torbox" });
     const qr = new QRCode({ content: String(d.verification_url), padding: 2, width: 256, height: 256, ecl: "M", join: true, container: "svg-viewbox" }).svg();
     return reply(200, { device: d.device_code, code: d.code, url: d.friendly_verification_url, link: d.verification_url, interval: d.interval || 5, expires: d.expires_in || 600, qr });
@@ -129,12 +129,13 @@ Deno.serve(async (req: Request) => {
     }
     if (!key) return reply(400, { error: "key" });
     const me = await fetch(`${TORBOX}/user/me`, { headers: { authorization: "Bearer " + key }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
-    const user = me && me.ok ? (await me.json()).data : null;
+    const user = me && me.ok ? (await me.json().catch(() => null))?.data : null;
     if (!user || user.id == null) return reply(me && (me.status === 401 || me.status === 403) ? 401 : 502, { error: "key" });
     const account = await accountOf(user.id);
     const { data: rows, error } = await db.from("profiles").select(FIELDS).eq("account", account).order("created_at");
     if (error) return reply(500, { error: "db" });
     if (body.proof === true) return reply(200, { status: "ready", account }); // only proving which account a key is (forgotten PIN): no session
+    if (isSession(body.old)) await db.from("sessions").delete().eq("account", account).eq("token_hash", await sessionHash(body.old)); // this device's previous session
     const session = await startSession(account, body.label);
     if (!session) return reply(500, { error: "db" });
     return reply(200, { status: "ready", key, account, session, profiles: rows });
@@ -215,12 +216,19 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === "push" || body.action === "pull" || body.action === "delete") {
       if (!id) return reply(400, { error: "id" });
+      // A push names the save it was built on: over a newer one (another device saved since) it is refused, and the app merges first.
+      const at = body.action === "push" && typeof body.at === "string" && body.at.length < 40 && !isNaN(Date.parse(body.at)) ? body.at : "";
       const { data: row, error } = body.action === "push"
-        ? await rows().update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", id).eq("account", acct).select(FIELDS).maybeSingle()
+        ? await (at ? rows().update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", id).eq("account", acct).eq("updated_at", at) : rows().update({ avatar, data, updated_at: new Date().toISOString() }).eq("id", id).eq("account", acct)).select(FIELDS).maybeSingle()
         : body.action === "pull"
         ? await rows().select(FIELDS).eq("id", id).eq("account", acct).maybeSingle()
         : await rows().delete().eq("id", id).eq("account", acct).select("id").maybeSingle();
       if (error) return reply(500, { error: "db" });
+      if (!row && at) {
+        const { data: still, error: stillError } = await rows().select("id").eq("id", id).eq("account", acct).maybeSingle();
+        if (stillError) return reply(500, { error: "db" });
+        if (still) return reply(409, { error: "stale" });
+      }
       return row ? reply(200, row) : reply(404, { error: "gone" });
     }
     return reply(400, { error: "action" });

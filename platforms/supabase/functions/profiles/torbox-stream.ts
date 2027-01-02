@@ -22,8 +22,9 @@ export function resolutionIndex(height: unknown): number | null {
 export function pickFile(files: TorboxFile[], hint: string): TorboxFile | null {
   const videos = files.filter((f) => VIDEO.test(f.short_name || f.name || "") || /^video\//.test(f.mimetype || ""));
   const want = hint.toLowerCase().split("/").pop() || "";
-  const named = want ? videos.find((f) => (f.short_name || f.name || "").toLowerCase().split("/").pop() === want) : undefined;
-  if (named) return named;
+  const named = want ? videos.filter((f) => (f.short_name || f.name || "").toLowerCase().split("/").pop() === want) : [];
+  if (named.length === 1) return named[0];
+  if (named.length > 1) return null; // Season 1/01.mkv and Season 2/01.mkv: not guessed, the source plays directly
   // Without a name match, a season pack would play some other episode: only a lone real video is taken; otherwise the source plays directly.
   const real = videos.filter((f) => !/\bsample\b/i.test(f.short_name || f.name || ""));
   return real.length === 1 ? real[0] : null;
@@ -86,7 +87,7 @@ export async function createStream(key: string, hash: string, hint: string, want
   if (stream?.error === "PLAN_RESTRICTED_FEATURE" || made?.status === 403) return { status: 402, body: { error: "pro" } };
   let data = stream?.success ? stream.data : null;
   if (!data || typeof data.hls_url !== "string") return { status: 502, body: { error: "stream" } };
-  const audios: Audio[] = data.metadata?.audios || [];
+  const audios: Audio[] = Array.isArray(data.metadata?.audios) ? data.metadata.audios : [];
   const pick = audioIndex(audios, wants);
   if (pick > 0) {
     const again = new URLSearchParams({ token: key, presigned_token: String(data.presigned_token || ""), chosen_audio_index: String(pick) });

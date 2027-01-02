@@ -10,7 +10,7 @@ test('the Torrentio address gives the torrent and file, and nothing else passes 
 
 test('the named episode is picked from a season pack, a lone film without a name, and nothing is guessed',()=>{
   const {pickFile}=T(),files=[{id:0,name:'Pack/Show.S01E01.mkv',size:9},{id:1,name:'Pack/Show.S01E02.mkv',size:5},{id:2,name:'Pack/sample.txt',size:99}];
-  assert.strictEqual(pickFile(files,'Show.S01E02.mkv').id,1);assert.strictEqual(pickFile(files,'Other.mkv'),null,'no guessing inside a season pack');assert.strictEqual(pickFile([{id:5,name:'Film.mkv',size:9},{id:6,name:'Film.sample.mkv',size:1}],'x').id,5);assert.strictEqual(pickFile([{id:3,name:'readme.nfo'}],''),null);
+  assert.strictEqual(pickFile(files,'Show.S01E02.mkv').id,1);assert.strictEqual(pickFile([{id:7,name:'Season 1/01.mkv'},{id:8,name:'Season 2/01.mkv'}],'01.mkv'),null,'the same name in two seasons is not guessed');assert.strictEqual(pickFile(files,'Other.mkv'),null,'no guessing inside a season pack');assert.strictEqual(pickFile([{id:5,name:'Film.mkv',size:9},{id:6,name:'Film.sample.mkv',size:1}],'x').id,5);assert.strictEqual(pickFile([{id:3,name:'readme.nfo'}],''),null);
 });
 
 test('audio follows the wanted language and resolution only ever scales down',()=>{

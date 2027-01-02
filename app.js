@@ -410,12 +410,24 @@
   function keyFor(p,name){return p.id==='main'?name:name+':'+p.id;}
   // A main profile nobody has used yet: not saved, so a new device can take the account's first profile into it.
   function untouched(p){return p.id==='main'&&!p.cloud&&!p.name&&p.avatar==null&&!Object.keys(store.read('history',{})||{}).length&&!store.read('bookmarks',[]).length;}
+  // Saved and uploaded titles keep no episode list: details and play always fetch the full title, and a series' list is tens of KB.
+  function slimMeta(m){return m&&m.videos&&m.videos.length?Object.assign({},m,{videos:[]}):m;}
+  function slimHistory(h){var out={};Object.keys(h||{}).forEach(function(k){var e=h[k];out[k]=e&&e.meta?Object.assign({},e,{meta:slimMeta(e.meta)}):e;});return out;}
+  // Another device saved this profile since this one last read it: its history, list and seen marks are merged in before pushing again.
+  function mergeRemote(p,row){var d=row.data||{},active=profile()===p,hk=keyFor(p,'history'),bk=keyFor(p,'bookmarks'),sk=keyFor(p,'seen');
+    var local=active?history:store.read(hk,{})||{},remote=d.history&&typeof d.history==='object'&&!Array.isArray(d.history)?d.history:{};
+    Object.keys(remote).forEach(function(k){var r=remote[k],l=local[k];if(r&&(!l||(Number(r.at)||0)>(Number(l.at)||0)))local[k]=r;});store.write(hk,local);
+    var list=active?bookmarks:store.read(bk,[])||[];(Array.isArray(d.bookmarks)?d.bookmarks:[]).forEach(function(m){if(m&&!list.some(function(x){return C.key(x)===C.key(m);}))list.push(m);});store.write(bk,list.slice(0,150));
+    if(d.seen&&typeof d.seen==='object'&&!Array.isArray(d.seen))store.write(sk,Object.assign({},d.seen,store.read(sk,{})||{}));}
+  var staleTries=0;
   function pushProfile(other,done){var active=!other||typeof other!=='object'||other===profile(),p=active?profile():other;done=typeof done==='function'?done:function(){};if(active){clearTimeout(pushTimer);pushTimer=null;} // a timer may hand it a number
     if(pushing&&!active){setTimeout(function(){pushProfile(p,done);},2000);return;}if(!syncable(p)||pushing||untouched(p)){done();return;}pushing=true;delete p.dirty;
     if(active)keepPrefs();if(!config.device){config.device=Math.random().toString(36).slice(2,12);store.write('settings',config);} // this device's tag, so a retried create finds its own row
-    var body={action:p.cloud?'push':'create',avatar:avatarIndex(p),data:{client:config.device+':'+p.id,name:p.name||'',duck:D.clean(p.duck),own:!!p.own,kids:!!p.kids,seen:store.read('seen'+(p.id==='main'?'':':'+p.id),{}),prefs:p.prefs,bookmarks:(active?bookmarks:store.read(keyFor(p,'bookmarks'),[])||[]).slice(0,150),history:active?history:store.read(keyFor(p,'history'),{})||{},experience:store.read('experience:'+scopeOf(p.id),{})}};if(p.cloud)body.id=p.cloud.id;
-    var again=false,acct=config.account.id;cloud(body,p).then(function(row){p.cloud={id:row.id,at:row.updated_at,account:acct};},function(error){p.dirty=true;if(error&&error.code===404&&p.cloud){if(removedElsewhere(p))return;delete p.cloud;again=true;}}) // 404: the saved profile no longer exists, so it is made again; any other failure waits for the next change or start
-      .then(fin,fin);function fin(){pushing=false;store.write('settings',config);if(again&&profile()===p)touchProfile();done();}}
+    var body={action:p.cloud?'push':'create',avatar:avatarIndex(p),data:{client:config.device+':'+p.id,name:p.name||'',duck:D.clean(p.duck),own:!!p.own,kids:!!p.kids,seen:store.read('seen'+(p.id==='main'?'':':'+p.id),{}),prefs:p.prefs,bookmarks:(active?bookmarks:store.read(keyFor(p,'bookmarks'),[])||[]).slice(0,150).map(slimMeta),history:slimHistory(active?history:store.read(keyFor(p,'history'),{})||{}),experience:store.read('experience:'+scopeOf(p.id),{})}};if(p.cloud){body.id=p.cloud.id;body.at=p.cloud.at;} // the server refuses (409) a push over a newer save
+    var again=false,stale=false,acct=config.account.id;cloud(body,p).then(function(row){staleTries=0;p.cloud={id:row.id,at:row.updated_at,account:acct};},function(error){p.dirty=true;if(error&&error.code===409&&p.cloud&&staleTries<3){staleTries++;stale=true;return;}if(error&&error.code===404&&p.cloud){if(removedElsewhere(p))return;delete p.cloud;again=true;}}) // 404: the saved profile no longer exists, so it is made again; any other failure waits for the next change or start
+      .then(fin,fin);function fin(){pushing=false;store.write('settings',config);
+      if(stale){cloud({action:'pull',id:p.cloud.id},p).then(function(row){mergeRemote(p,row);p.cloud.at=row.updated_at;p.dirty=true;store.write('settings',config);pushProfile(p,done);},function(){done();});return;}
+      if(again&&profile()===p)touchProfile();done();}}
   // Every profile here that the account lacks, or that changed here, goes up one at a time: one made on the TV shows on the phone without being opened on the TV first.
   function pushAll(){var list=config.profiles.filter(function(p){return syncable(p)&&!untouched(p)&&(!p.cloud||p.dirty);});(function next(){var p=list.shift();if(p)pushProfile(p,next);}());}
   function touchProfile(){var p=profile();p.dirty=true;store.write('settings',config);if(syncable(p)&&!pushTimer)pushTimer=setTimeout(pushProfile,state.player?60000:6000);}
@@ -426,6 +438,7 @@
   function accountSync(rows){var acct=config.account.id,ids={},next=Date.now(),before=profilesSig()+'#'+config.profile;rows.forEach(function(r){ids[r.id]=r;});
     config.profiles.slice().forEach(function(p){if(!p.cloud)return;if(!p.cloud.account){delete p.cloud;p.dirty=true;}else if(p.cloud.account!==acct||!ids[p.cloud.id])forgetProfile(p);});
     rows.forEach(function(r){if(config.profiles.some(function(p){return p.cloud&&p.cloud.id===r.id;}))return;
+      var mine=config.device&&r.data&&config.profiles.filter(function(p){return !p.cloud&&r.data.client===config.device+':'+p.id;})[0];if(mine){mine.cloud={id:r.id,at:r.updated_at,account:acct};mine.dirty=true;return;}
       var main=config.profiles.filter(untouched)[0];
       var target=main||(config.profiles.length<MAX_PROFILES?{id:'p'+(next++),avatar:r.avatar}:null);if(!target)return;if(!main)config.profiles.push(target);applyProfile(target,r);});
     if(!config.profiles.length)config.profiles=[{id:'main',avatar:null}];if(!config.profiles.some(function(p){return p.id===config.profile;}))config.profile=config.profiles[0].id;
@@ -749,7 +762,7 @@
       }).catch(function(){fail('Provjera nije uspjela. Pokušaj ponovno za koju minutu',device);});}
     // TorBox does not publish the key's shape: anything that is safe inside an address and long enough to be a key is tried.
     function take(event,data){var key=String(data.key||'').trim();if(event!=='key'||busy)return;if(!/^[A-Za-z0-9._~-]{16,120}$/.test(key)){answer(false,'To ne izgleda kao TorBox API ključ. Kopiraj ga ponovno');return;}busy=true;here.textContent='Provjeravam ključ…';
-      typeCall({action:'torbox-login',key:key,label:deviceName()}).then(function(row){finish(row,false);},function(error){fail(error&&error.code===401?'TorBox ne prihvaća ovaj ključ':'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});}
+      typeCall({action:'torbox-login',key:key,label:deviceName(),old:config.account&&config.account.session}).then(function(row){finish(row,false);},function(error){fail(error&&error.code===401?'TorBox ne prihvaća ovaj ključ':'Provjera ključa nije uspjela. Pokušaj ponovno za koju minutu');});}
     link=channel('luma-key-'+id,take);
     function retry(message){clearTimeout(timer);panel.textContent='';append(panel,el('p','note',message),button('Novi kôd',start,'primary','torbox-retry'));focus(panel.querySelector('button'));}
     function start(){clearTimeout(timer);panel.textContent='';here.textContent='';append(panel,el('p','loading','Pripremam kôd…'));
@@ -759,7 +772,7 @@
         if(!M.lite)append(panel,button('Otvori TorBox',function(){window.open(String(row.link),'_blank');},touch?'primary':'quiet','torbox-open'));
         if(touch){var field=el('input','search-box');field.type='text';field.placeholder='ili zalijepi TorBox API ključ';field.setAttribute('aria-label','TorBox API ključ');field.setAttribute('autocapitalize','none');field.setAttribute('autocomplete','off');field.spellcheck=false;field.setAttribute('enterkeyhint','go');field.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();take('key',{key:field.value});}});append(panel,field);}
         (function poll(){timer=setTimeout(function(){if(!alive)return;if(busy){poll();return;}if(Date.now()>until){retry('Kôd je istekao');return;}
-          typeCall({action:'torbox-poll',device:row.device,label:deviceName(),proof:!!prove}).then(function(r){if(!alive||busy)return;if(r.status==='pending')poll();else finish(r,true);},function(error){if(!alive)return;if(error&&error.code===410)retry('Kôd je istekao');else poll();});},Math.max(3,row.interval||5)*1000);}());
+          typeCall({action:'torbox-poll',device:row.device,label:deviceName(),proof:!!prove,old:config.account&&config.account.session}).then(function(r){if(!alive||busy)return;if(r.status==='pending')poll();else finish(r,true);},function(error){if(!alive)return;if(error&&error.code===410)retry('Kôd je istekao');else poll();});},Math.max(3,row.interval||5)*1000);}());
       },function(){if(alive)retry('Kôd trenutačno nije dostupan');});}
     start();}
   // The first screen of a new TV: the logo lands here from the opening, beside the one way in, a TorBox account. An account that
@@ -1258,7 +1271,7 @@
     }
     track.addEventListener('click',function(e){showControls();focus(track);var r=track.getBoundingClientRect();if(r.width&&isFinite(video.duration))seeker.to((e.clientX-r.left)/r.width*video.duration,true);});
     function saveProgress(force){if(closed||!started||videoId==='custom-direct'||video.ended&&completionSaved)return;var now=Date.now();if(!force&&now-lastSaved<10000)return;lastSaved=now;if(video.ended)completionSaved=true;
-      var before=history[meta.type+':'+videoId];history[meta.type+':'+videoId]={time:video.ended?0:video.currentTime,duration:isFinite(video.duration)?video.duration:0,at:now,meta:C.cleanMeta(meta),videoId:videoId,done:video.ended||isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration*.9||!!(before&&before.done)};
+      var before=history[meta.type+':'+videoId];history[meta.type+':'+videoId]={time:video.ended?0:video.currentTime,duration:isFinite(video.duration)?video.duration:0,at:now,meta:slimMeta(C.cleanMeta(meta)),videoId:videoId,done:video.ended||isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration*.9||!!(before&&before.done)};
       var keys=Object.keys(history).sort(function(a,b){return history[b].at-history[a].at;});keys.slice(150).forEach(function(k){delete history[k];});store.write(dataKey('history'),history);touchProfile();
     }
     function fail(message){if(closed||fatalMessage)return;if(plan._tbFrom&&!switchingSource){tbStreamBroken=true;switchingSource=true;var point=Number(video.currentTime)||Number(playContext.resumeTime);popLayer();startPlayer(meta,videoId,stream,plan._tbFrom,episode,Object.assign({},playContext,{resumeTime:point}));return;} // TorBox Stream failed: the same source, played directly
