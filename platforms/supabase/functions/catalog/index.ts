@@ -188,8 +188,14 @@ async function subtitleFile(f: { type: number; id: number; season?: number; epis
 // Nothing about the viewer is stored. A device class (@tv/@web) is part of a source's key, since a file one decodes the other may not.
 const TITLE = /^tt\d{1,10}(:\d{1,4}:\d{1,5})?$/, ITEM = /^[\w.:@\/-]{1,220}$/;
 const sent = new Map<string, number[]>();
+// shortcut: the address as the proxy reports it (not verified which header Supabase fills from the connection itself)
+const caller = (req: Request) => req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "?";
+async function reporter(req: Request): Promise<string> { // a short hash: one reporter counts once per source, and no address is kept
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chillduck-health:" + caller(req))));
+  return Array.from(d.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 function tooMany(req: Request): boolean { // shortcut: per-instance memory only, move to a table if reports get abused
-  const who = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "?", now = Date.now(), list = (sent.get(who) || []).filter((t) => now - t < 3600_000);
+  const who = caller(req), now = Date.now(), list = (sent.get(who) || []).filter((t) => now - t < 3600_000);
   list.push(now); sent.set(who, list); if (sent.size > 5000) sent.clear();
   return list.length > 120;
 }
@@ -197,7 +203,7 @@ async function report(req: Request): Promise<number> {
   let b: any; try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch { return 400; }
   if (!b || !["source", "subtitle"].includes(b.kind) || !TITLE.test(b.title || "") || !ITEM.test(b.item || "") || !["ok", "bad"].includes(b.result)) return 400;
   if (tooMany(req)) return 429;
-  const { error } = await db.rpc("health_report", { p_kind: b.kind, p_title: b.title, p_item: b.item, p_ok: b.result === "ok" });
+  const { error } = await db.rpc("health_report", { p_kind: b.kind, p_title: b.title, p_item: b.item, p_ok: b.result === "ok", p_who: await reporter(req) });
   if (error) { console.error("health", error.message); return 502; }
   return 204;
 }
