@@ -165,3 +165,9 @@ Novi odjeljak Djeca radi kao Dokumentarci, nad žanrom Family (ili Kids/Children
 Ispravljeno: „Odbrojavanje" se u Postavkama nije moglo dohvatiti daljinskim jer je gumb bio uži od susjednih; sve kontrole u redovima sada imaju istu širinu.
 
 Provjereno u pregledniku (1920×1080 i 1280×720) tipkama daljinskog i sa Cinemetom; 178 automatskih testova prolazi. Nije ispitano na fizičkom TV-u.
+
+## Kod aplikacije
+
+`app.js` se gradi iz dijelova u `src/app/` (jedna funkcija podijeljena po područjima: profili, početna, detalji, izvori, player…). Mijenja se dio u `src/app/`, pa `npm run build`. Test pada ako `app.js` nije izgrađen iz dijelova.
+
+Prije svake objave GitHub pokreće `npm run check`, `npm run lint` (ES5, zbog starih TV preglednika) i `npm run e2e` (cijela aplikacija u pregledniku, bez interneta). Lokalno: `npm ci`, pa isto; za `npm run e2e` treba Google Chrome ili `CHROME=/putanja/do/chromea`.
